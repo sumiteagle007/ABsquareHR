@@ -94,6 +94,7 @@ jobs:
               "git reset --hard FETCH_HEAD",
               "if [ ! -f .env.uat ] && [ -f /tmp/.env.uat.cicd.bak ]; then cp -a /tmp/.env.uat.cicd.bak .env.uat; fi",
               "sed -i \"s/\\r$//\" infra/docker/init-db.sql infra/docker/Caddyfile.uat",
+              "docker ps -aq --filter \"name=migrator\" | xargs -r docker rm -f || true",
               "rollback() { echo \"ERROR: Health gate failed; rolling back to $PREV_SHA\"; if [ -n \"$PREV_SHA\" ]; then git fetch --depth=1 origin \"$PREV_SHA\" && git reset --hard FETCH_HEAD && docker compose -f docker-compose.uat.yml --env-file .env.uat up -d --build; fi; exit 1; }",
               "docker compose -f docker-compose.uat.yml --env-file .env.uat up -d --build --remove-orphans || rollback",
               "HEALTH_OK=0",
