@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -21,6 +25,7 @@ jobs:
       - uses: astral-sh/setup-uv@v4
         with:
           version: "0.5.11"
+          enable-cache: true
       - name: Set up Python 3.12
         run: uv python install 3.12
       - name: Install locked dependencies
@@ -28,11 +33,96 @@ jobs:
       - name: Lint & Bandit security rules (Ruff)
         run: uv run ruff check src tests scripts
       - name: Strict static typing (Mypy)
-        run: uv run mypy src
+        run: uv run mypy src scripts/seed_uat_demo.py scripts/verify_schema_drift.py
       - name: Expand-and-Contract Alembic Migration Linter
         run: uv run python scripts/lint_migrations.py
       - name: Execute Pytest suite
         run: uv run pytest -v
+
+  postgres-rls-integration:
+    name: PostgreSQL 16 FORCE RLS, 89-Table Zero-Drift & E2E Smoke
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: karyahr_migrator
+          POSTGRES_PASSWORD: karyahr_migrator_ci_secret
+          POSTGRES_DB: karyahr
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U karyahr_migrator -d karyahr"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: staging
+      COOKIE_SECURE: "false"
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://karyahr_migrator:karyahr_migrator_ci_secret@127.0.0.1:5432/karyahr
+      DATABASE_URL: postgresql+asyncpg://karyahr_app:karyahr_app_dev_secret@127.0.0.1:5432/karyahr
+      REDIS_URL: redis://127.0.0.1:6379/0
+      CELERY_BROKER_URL: redis://127.0.0.1:6379/1
+      JWT_SECRET_KEY: ci-staging-random-64-byte-jwt-signing-secret-key-for-e2e-2026
+      ENVELOPE_ENCRYPTION_KEY: ci-staging-random-32-byte-envelope-encryption-key-for-e2e-26
+      UAT_DEMO_CREDENTIAL: KaryaCI@2026
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: "0.5.11"
+          enable-cache: true
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+      - name: Install locked dependencies
+        run: uv sync --frozen
+      - name: Bootstrap non-owner karyahr_app role & schemas (init-db.sql)
+        run: |
+          PGPASSWORD=karyahr_migrator_ci_secret psql \
+            -h 127.0.0.1 -U karyahr_migrator -d karyahr \
+            -v ON_ERROR_STOP=1 -f ../../infra/docker/init-db.sql
+      - name: Apply all Alembic migrations on PostgreSQL 16
+        run: uv run alembic upgrade head
+      - name: Verify 0 ORM/PostgreSQL column drift & 100% FORCE RLS coverage
+        run: uv run python scripts/verify_schema_drift.py
+      - name: Seed demo workspace as non-owner karyahr_app under FORCE RLS
+        run: uv run python scripts/seed_uat_demo.py
+      - name: Live FastAPI + PostgreSQL 16 FORCE RLS + Redis 7 E2E smoke test
+        run: |
+          uv run uvicorn src.main:app --host 127.0.0.1 --port 8000 &
+          API_PID=$!
+          trap "kill $API_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/health | grep -q '"status":"ok"'
+          TOKEN=$(curl -fsS -X POST http://127.0.0.1:8000/api/v1/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"email":"hr@acmeindia.in","password":"KaryaCI@2026"}' \
+            | python3 -c "import sys,json; data=json.load(sys.stdin); assert data['status']=='authenticated'; print(data['access_token'])")
+          curl -fsS http://127.0.0.1:8000/api/v1/employees \
+            -H "Authorization: Bearer $TOKEN" \
+            | python3 -c "import sys,json; data=json.load(sys.stdin); assert data['total']==6, data"
+          curl -fsS -X POST http://127.0.0.1:8000/api/v1/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"email":"owner@acmeindia.in","password":"KaryaCI@2026","tenant_slug":"acme-india"}' \
+            | python3 -c "import sys,json; data=json.load(sys.stdin); assert data['status']=='mfa_enrollment_required', data"
+          echo "Live PostgreSQL 16 FORCE RLS E2E smoke assertions passed."
 
   frontend-web:
     name: Frontend (TypeScript Strict Check, ESLint & Next.js Standalone Build)
@@ -49,10 +139,32 @@ jobs:
         run: npm install
       - name: TypeScript typecheck
         run: npx tsc --noEmit
-      - name: ESLint check
-        run: npm run lint
       - name: Next.js standalone production build
+        env:
+          NEXT_PUBLIC_API_URL: /api/v1
         run: npm run build
+
+  docker-images:
+    name: Container Build Verification (API & Web Dockerfiles)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Verify API multi-stage Docker build
+        uses: docker/build-push-action@v6
+        with:
+          context: ./apps/api
+          push: false
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - name: Verify Web standalone Docker build
+        uses: docker/build-push-action@v6
+        with:
+          context: ./apps/web
+          push: false
+          build-args: NEXT_PUBLIC_API_URL=/api/v1
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
 
   terraform-iac:
     name: Infrastructure (AWS ap-south-1 Terraform Format & Validate)

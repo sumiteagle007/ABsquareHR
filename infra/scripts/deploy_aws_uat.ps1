@@ -73,6 +73,12 @@ $amiId = (aws ssm get-parameter --region $Region --name "/aws/service/canonical/
 $existingInst = (aws ec2 describe-instances --region $Region --filters "Name=tag:Name,Values=karyahr-uat-server" "Name=instance-state-name,Values=pending,running" --query "Reservations[0].Instances[0].InstanceId" --output text).Trim()
 if (-not $existingInst -or $existingInst -eq "None") {
     $blockDevice = "DeviceName=/dev/sda1,Ebs={VolumeSize=25,VolumeType=gp3,Encrypted=true}"
+    $prevP = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $null = aws iam get-instance-profile --instance-profile-name "karyahr-uat-ec2-ssm-profile" 2>$null
+    $hasSsmProfile = ($LASTEXITCODE -eq 0)
+    $ErrorActionPreference = $prevP
+    $profileArgs = if ($hasSsmProfile) { @("--iam-instance-profile", "Name=karyahr-uat-ec2-ssm-profile") } else { @() }
     $runOut = aws ec2 run-instances `
         --region $Region `
         --image-id $amiId `
@@ -80,6 +86,7 @@ if (-not $existingInst -or $existingInst -eq "None") {
         --key-name "karyahr-uat-mumbai" `
         --security-group-ids $sgId `
         --block-device-mappings $blockDevice `
+        @profileArgs `
         --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=karyahr-uat-server},{Key=Environment,Value=uat}]" `
         --query "Instances[0].InstanceId" `
         --output text

@@ -79,10 +79,23 @@ Open `http://localhost:3000/login` (API Swagger UI: `http://localhost:8000/docs`
 ```bash
 cd apps/api
 uv run ruff check src tests scripts
-uv run mypy src scripts/seed_uat_demo.py
+uv run mypy src scripts/seed_uat_demo.py scripts/verify_schema_drift.py
 uv run python scripts/lint_migrations.py
 uv run pytest
 ```
+
+---
+
+## CI/CD Pipeline (GitHub Actions + Passwordless AWS OIDC & SSM)
+
+- **Continuous Integration (`.github/workflows/ci.yml`):** Runs automatically on every push and PR to `main` across 5 parallel gates:
+  1. **Backend Gate:** `ruff` (incl. Bandit security rules), strict `mypy`, Expand-and-Contract Alembic migration linter, and full `pytest` suite.
+  2. **PostgreSQL 16 `FORCE RLS` & Zero-Drift Integration Gate:** Spins up real PostgreSQL 16 + Redis 7 service containers, applies `init-db.sql` + all Alembic migrations, runs `scripts/verify_schema_drift.py` (verifying `0` ORM/DDL column drift and 100% `FORCE RLS` coverage), seeds `acme-india` as non-owner `karyahr_app`, and runs live FastAPI E2E HTTP login/RLS smoke tests.
+  3. **Frontend Gate:** Strict TypeScript (`tsc --noEmit`) and Next.js 15 standalone production build.
+  4. **Docker Buildx Gate:** Multi-stage container build verification for `apps/api` and `apps/web` with GitHub Actions layer caching.
+  5. **Terraform IaC Gate:** `terraform fmt -check` and `terraform validate` for `infra/terraform`.
+- **Automated AWS Mumbai UAT Continuous Deployment (`.github/workflows/cd-uat.yml`):** Triggers automatically whenever CI passes on `main` (or manually via `workflow_dispatch`). Authenticates via **GitHub OIDC** (`aws-actions/configure-aws-credentials@v4` — zero static AWS keys in GitHub Secrets), deploys via **AWS Systems Manager (`AWS-RunShellScript`)** without exposing SSH port `22`, verifies internal & public `/health` + `/login` + `/openapi.json` with automatic rollback on failure, and gracefully skips if the UAT EC2 instance is paused to save Free-Tier hours.
+- **Production Release Pipeline (`.github/workflows/cd-production-ecs.yml`):** Triggered on `v*.*.*` release tags or `workflow_dispatch` (gated by the `production` GitHub Environment). Pushes immutable `:sha-<commit>` images to Amazon ECR (`ap-south-1`), runs the dedicated pre-deploy Expand-and-Contract Alembic one-off ECS Fargate task, and rolls out ECS Fargate services (`api`, `web`, and 4 isolated Celery worker queues).
 
 ---
 
