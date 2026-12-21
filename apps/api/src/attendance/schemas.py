@@ -1,0 +1,155 @@
+"""Pydantic v2 schemas for Attendance, Shifts, Policies, Geofence, Biometrics & Cutoff."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime, time
+from decimal import Decimal
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+
+class ShiftCreateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    start_time: time
+    end_time: time
+    is_night_shift: bool = False
+    grace_mins: int = Field(default=15, ge=0, le=120)
+    min_full_day_mins: int = Field(default=480, ge=60, le=960)
+    min_half_day_mins: int = Field(default=240, ge=30, le=600)
+    ot_eligible: bool = False
+    ot_threshold_mins: int = Field(default=30, ge=0, le=240)
+    ot_multiplier: Decimal = Field(default=Decimal("1.50"), ge=Decimal("1.00"), le=Decimal("3.00"))
+
+
+class ShiftResponse(BaseModel):
+    id: uuid.UUID
+    name: str
+    start_time: time
+    end_time: time
+    is_night_shift: bool
+    grace_mins: int
+    min_full_day_mins: int
+    min_half_day_mins: int
+    ot_eligible: bool
+    ot_threshold_mins: int
+    ot_multiplier: Decimal
+
+
+class AttendancePolicyCreateRequest(BaseModel):
+    scope_level: Literal["company", "branch", "dept", "employee"]
+    scope_ref_id: uuid.UUID | None = None
+    shift_id: uuid.UUID | None = None
+    punch_pairing_mode: Literal["first_last", "paired_hours"] = "first_last"
+    weekly_off_jsonb: dict[str, Any] = Field(default_factory=lambda: {"days": ["SUN"]})
+    late_penalty_jsonb: dict[str, Any] = Field(default_factory=dict)
+    ot_rules_jsonb: dict[str, Any] = Field(default_factory=dict)
+    max_monthly_regularizations: int = Field(default=3, ge=0, le=31)
+
+
+class AttendancePolicyResponse(BaseModel):
+    id: uuid.UUID
+    scope_level: str
+    scope_ref_id: uuid.UUID | None
+    shift_id: uuid.UUID | None
+    punch_pairing_mode: str
+    weekly_off_jsonb: dict[str, Any]
+    max_monthly_regularizations: int
+
+
+class HolidayCreateRequest(BaseModel):
+    branch_id: uuid.UUID | None = None
+    holiday_date: date
+    name: str = Field(min_length=2, max_length=150)
+    is_optional: bool = False
+
+
+class HolidayResponse(BaseModel):
+    id: uuid.UUID
+    branch_id: uuid.UUID | None
+    year: int
+    holiday_date: date
+    name: str
+    is_optional: bool
+
+
+class SelfieUploadUrlResponse(BaseModel):
+    s3_key: str
+    upload_url: str
+    expires_in_seconds: int = 300
+
+
+class PunchRequest(BaseModel):
+    punch_type: Literal["in", "out"]
+    source: Literal["web", "pwa"] = "pwa"
+    client_punch_utc: datetime | None = None
+    is_offline_synced: bool = False
+    lat: Decimal | None = None
+    lng: Decimal | None = None
+    selfie_s3_key: str | None = None
+    is_wfh: bool = False
+
+
+class PunchResponse(BaseModel):
+    id: uuid.UUID
+    employee_id: uuid.UUID
+    punch_time_utc: datetime
+    clock_drift_mins: int
+    verification_status: str
+    work_date: date
+    daily_status: str
+    worked_mins: int
+
+
+class BiometricPushItem(BaseModel):
+    emp_code: str
+    punch_time_utc: datetime
+    punch_type: Literal["in", "out"]
+
+
+class BiometricPushRequest(BaseModel):
+    device_id: str
+    punches: list[BiometricPushItem] = Field(min_length=1, max_length=500)
+
+
+class BiometricPushResponse(BaseModel):
+    accepted_count: int
+    deduplicated_count: int
+
+
+class DailyAttendanceItem(BaseModel):
+    id: uuid.UUID
+    employee_id: uuid.UUID
+    work_date: date
+    status: str
+    worked_mins: int
+    late_mins: int
+    ot_mins: int
+    is_locked: bool
+
+
+class RegularizationCreateRequest(BaseModel):
+    work_date: date
+    requested_in: datetime
+    requested_out: datetime
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class RegularizationResponse(BaseModel):
+    id: uuid.UUID
+    employee_id: uuid.UUID
+    work_date: date
+    approval_status: str
+    reason: str
+
+
+class CutoffLockRequest(BaseModel):
+    start_date: date
+    end_date: date
+
+
+class CutoffLockResponse(BaseModel):
+    locked_records: int
+    start_date: date
+    end_date: date

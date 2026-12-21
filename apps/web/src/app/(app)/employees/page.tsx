@@ -1,0 +1,426 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Download, FileSpreadsheet, Plus, Search } from "lucide-react";
+import { apiFetch, ApiError } from "@/lib/api-client";
+import { useAuth } from "@/lib/auth-context";
+import { AppShell } from "@/components/layout/app-shell";
+import { StatusBadge, type BadgeTone } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DataTable, type DataColumn } from "@/components/ui/data-table";
+import { Drawer } from "@/components/ui/drawer";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toast";
+
+interface EmployeeItem {
+  id: string;
+  emp_code: string;
+  first_name: string;
+  last_name: string;
+  work_email: string;
+  branch_id: string;
+  dept_id: string;
+  designation_id: string;
+  employment_type: string;
+  status: string;
+  doj: string;
+}
+
+interface EmployeeListResponse {
+  items: EmployeeItem[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+interface OrgRef {
+  id: string;
+  name: string;
+}
+
+interface BulkPreview {
+  total_rows: number;
+  valid_count: number;
+  error_count: number;
+  errors: { row_number: number; field: string; message: string }[];
+  valid_rows: unknown[];
+}
+
+const statusTone: Record<string, BadgeTone> = {
+  active: "success",
+  probation: "warning",
+  notice: "info",
+  exited: "danger",
+};
+
+export default function EmployeesPage() {
+  const router = useRouter();
+  const { token, me } = useAuth();
+  const queryClient = useQueryClient();
+  const { pushToast } = useToast();
+
+  const [search, setSearch] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState("");
+  const [page, setPage] = React.useState(1);
+
+  const [addOpen, setAddOpen] = React.useState(false);
+  const [importOpen, setImportOpen] = React.useState(false);
+  const [preview, setPreview] = React.useState<BulkPreview | null>(null);
+
+  const [firstName, setFirstName] = React.useState("");
+  const [lastName, setLastName] = React.useState("");
+  const [workEmail, setWorkEmail] = React.useState("");
+  const [doj, setDoj] = React.useState("");
+  const [branchId, setBranchId] = React.useState("");
+  const [deptId, setDeptId] = React.useState("");
+  const [desigId, setDesigId] = React.useState("");
+  const [annualCtc, setAnnualCtc] = React.useState("0");
+
+  const listQ = useQuery({
+    queryKey: ["employees", me?.tenant_id, search, statusFilter, page],
+    enabled: Boolean(token),
+    queryFn: () => {
+      const params = new URLSearchParams({ page: String(page), page_size: "25" });
+      if (search.trim()) params.set("search", search.trim());
+      if (statusFilter) params.set("status", statusFilter);
+      return apiFetch<EmployeeListResponse>(`/employees?${params.toString()}`, { token });
+    },
+  });
+
+  const branchesQ = useQuery({
+    queryKey: ["org", "branches", me?.tenant_id],
+    enabled: Boolean(token),
+    queryFn: () => apiFetch<OrgRef[]>("/org/branches", { token }),
+  });
+  const deptsQ = useQuery({
+    queryKey: ["org", "departments", me?.tenant_id],
+    enabled: Boolean(token),
+    queryFn: () => apiFetch<OrgRef[]>("/org/departments", { token }),
+  });
+  const desigsQ = useQuery({
+    queryKey: ["org", "designations", me?.tenant_id],
+    enabled: Boolean(token),
+    queryFn: () => apiFetch<OrgRef[]>("/org/designations", { token }),
+  });
+
+  const createEmp = useMutation({
+    mutationFn: () =>
+      apiFetch("/employees", {
+        method: "POST",
+        token,
+        idempotencyKey: crypto.randomUUID(),
+        body: JSON.stringify({
+          first_name: firstName,
+          last_name: lastName,
+          work_email: workEmail,
+          doj,
+          branch_id: branchId,
+          dept_id: deptId,
+          designation_id: desigId,
+          annual_ctc: annualCtc,
+        }),
+      }),
+    onSuccess: () => {
+      setAddOpen(false);
+      setFirstName("");
+      setLastName("");
+      setWorkEmail("");
+      void queryClient.invalidateQueries({ queryKey: ["employees"] });
+      pushToast({ tone: "success", title: "Employee created" });
+    },
+    onError: (err) => {
+      pushToast({
+        tone: "error",
+        title: "Could not create employee",
+        description: err instanceof ApiError ? err.message : undefined,
+      });
+    },
+  });
+
+  const commitImport = useMutation({
+    mutationFn: () =>
+      apiFetch<{ imported_count: number }>("/employees/import/commit", {
+        method: "POST",
+        token,
+        idempotencyKey: crypto.randomUUID(),
+        body: JSON.stringify({ rows: preview?.valid_rows ?? [] }),
+      }),
+    onSuccess: (res) => {
+      setImportOpen(false);
+      setPreview(null);
+      void queryClient.invalidateQueries({ queryKey: ["employees"] });
+      pushToast({
+        tone: "success",
+        title: `Imported ${res.imported_count} employees`,
+      });
+    },
+  });
+
+  const handleFileUpload = async (file: File) => {
+    if (!token) return;
+    const form = new FormData();
+    form.append("file", file);
+    const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+    const resp = await fetch(`${apiBase}/employees/import/preview`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    const data = (await resp.json()) as BulkPreview;
+    setPreview(data);
+  };
+
+  const columns: DataColumn<EmployeeItem>[] = [
+    {
+      key: "emp_code",
+      header: "EMP ID",
+      sortable: true,
+      sortValue: (r) => r.emp_code,
+      render: (r) => <span className="font-mono text-[12px] font-medium">{r.emp_code}</span>,
+    },
+    {
+      key: "name",
+      header: "Employee",
+      sortable: true,
+      sortValue: (r) => `${r.first_name} ${r.last_name}`,
+      render: (r) => (
+        <div>
+          <p className="font-medium">
+            {r.first_name} {r.last_name}
+          </p>
+          <p className="text-[12px] text-[var(--karya-text-muted)]">{r.work_email}</p>
+        </div>
+      ),
+    },
+    {
+      key: "type",
+      header: "Type",
+      render: (r) => <span className="capitalize">{r.employment_type.replace("_", " ")}</span>,
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (r) => (
+        <StatusBadge tone={statusTone[r.status] ?? "neutral"}>{r.status}</StatusBadge>
+      ),
+    },
+    {
+      key: "doj",
+      header: "Date of Joining",
+      align: "right",
+      sortable: true,
+      sortValue: (r) => r.doj,
+      render: (r) => r.doj,
+    },
+  ];
+
+  const canCreate = Boolean(me?.permissions.includes("emp.create"));
+
+  return (
+    <AppShell>
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-[24px] font-semibold tracking-tight">Employees</h1>
+            <p className="text-[14px] text-[var(--karya-text-secondary)]">
+              Role-scoped employee directory with effective-dated history and bulk Excel import.
+            </p>
+          </div>
+          {canCreate && (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => setImportOpen(true)}>
+                <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+                Bulk Import Excel
+              </Button>
+              <Button onClick={() => setAddOpen(true)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add Employee
+              </Button>
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[220px] max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[var(--karya-text-muted)]" />
+            <input
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search name, EMP ID, or email..."
+              className="h-10 w-full rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] pl-9 pr-3 text-[14px]"
+            />
+          </div>
+          <select
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
+            className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+          >
+            <option value="">All Statuses</option>
+            <option value="probation">Probation</option>
+            <option value="active">Active</option>
+            <option value="notice">Notice Period</option>
+            <option value="exited">Exited</option>
+          </select>
+        </div>
+
+        <DataTable
+          columns={columns}
+          rows={listQ.data?.items ?? []}
+          rowKey={(r) => r.id}
+          isLoading={listQ.isLoading}
+          total={listQ.data?.total ?? 0}
+          page={page}
+          onPageChange={setPage}
+          onRowClick={(r) => router.push(`/employees/${r.id}`)}
+          emptyTitle="No employees added yet"
+          emptyDescription="Import your workforce via Excel or add your first employee."
+          emptyAction={
+            canCreate ? (
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => setImportOpen(true)}>
+                  Bulk Import Excel
+                </Button>
+                <Button onClick={() => setAddOpen(true)}>Add Employee</Button>
+              </div>
+            ) : undefined
+          }
+        />
+      </div>
+
+      <Drawer open={addOpen} onClose={() => setAddOpen(false)} title="Add Employee">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            createEmp.mutate();
+          }}
+          className="space-y-4"
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input label="First Name" required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+            <Input label="Last Name" required value={lastName} onChange={(e) => setLastName(e.target.value)} />
+          </div>
+          <Input label="Work Email" type="email" required value={workEmail} onChange={(e) => setWorkEmail(e.target.value)} />
+          <Input label="Date of Joining" type="date" required value={doj} onChange={(e) => setDoj(e.target.value)} />
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <select
+              aria-label="Branch"
+              required
+              value={branchId}
+              onChange={(e) => setBranchId(e.target.value)}
+              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-2 text-[13px]"
+            >
+              <option value="">Select Branch*</option>
+              {(branchesQ.data ?? []).map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Department"
+              required
+              value={deptId}
+              onChange={(e) => setDeptId(e.target.value)}
+              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-2 text-[13px]"
+            >
+              <option value="">Select Dept*</option>
+              {(deptsQ.data ?? []).map((d) => (
+                <option key={d.id} value={d.id}>{d.name}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Designation"
+              required
+              value={desigId}
+              onChange={(e) => setDesigId(e.target.value)}
+              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-2 text-[13px]"
+            >
+              <option value="">Select Role*</option>
+              {(desigsQ.data ?? []).map((ds) => (
+                <option key={ds.id} value={ds.id}>{ds.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <Input
+            label="Annual CTC (INR)"
+            type="number"
+            min="0"
+            value={annualCtc}
+            onChange={(e) => setAnnualCtc(e.target.value)}
+          />
+
+          <div className="flex justify-end gap-2 pt-3">
+            <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>
+            <Button type="submit" loading={createEmp.isPending}>Create Employee</Button>
+          </div>
+        </form>
+      </Drawer>
+
+      <Drawer
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        title="Bulk Employee Import (Excel)"
+        description="Download the template, upload your .xlsx, and inspect row-level validation before committing."
+        width="lg"
+      >
+        <div className="space-y-4">
+          <a
+            href={`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1"}/employees/import/template`}
+            className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--karya-brand)] hover:underline"
+          >
+            <Download className="h-4 w-4" /> Download .xlsx Import Template
+          </a>
+
+          <input
+            type="file"
+            accept=".xlsx"
+            aria-label="Upload employee Excel workbook"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void handleFileUpload(f);
+            }}
+            className="block w-full rounded-[var(--karya-radius-sm)] border border-dashed border-[var(--karya-border-strong)] p-4 text-[13px]"
+          />
+
+          {preview && (
+            <div className="space-y-3">
+              <div className="flex gap-3 text-[13px]">
+                <StatusBadge tone="success">Valid: {preview.valid_count}</StatusBadge>
+                <StatusBadge tone={preview.error_count > 0 ? "danger" : "neutral"}>
+                  Errors: {preview.error_count}
+                </StatusBadge>
+              </div>
+              {preview.errors.length > 0 && (
+                <ul className="max-h-48 space-y-1 overflow-y-auto rounded bg-[var(--karya-danger-bg)] p-3 text-[12px] text-[var(--karya-danger-fg)]">
+                  {preview.errors.map((er, i) => (
+                    <li key={i}>
+                      Row {er.row_number} ({er.field}): {er.message}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex justify-end">
+                <Button
+                  disabled={preview.valid_count === 0 || preview.error_count > 0}
+                  loading={commitImport.isPending}
+                  onClick={() => commitImport.mutate()}
+                >
+                  Commit {preview.valid_count} Valid Employees
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      </Drawer>
+    </AppShell>
+  );
+}

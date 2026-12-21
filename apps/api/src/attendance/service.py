@@ -1,0 +1,776 @@
+"""Attendance service layer: shifts, policies, punches, biometrics, regularizations & cutoff lock."""
+
+from __future__ import annotations
+
+import hashlib
+import uuid
+from datetime import UTC, date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.attendance.engine import (
+    attribute_work_date,
+    compute_daily_attendance,
+    evaluate_offline_drift,
+    haversine_distance_m,
+    is_weekly_off,
+    resolve_effective_policy,
+)
+from src.attendance.models import (
+    AttendanceDaily,
+    AttendancePolicy,
+    AttendancePunch,
+    AttendanceRegularization,
+    BiometricApiKey,
+    HolidayCalendar,
+    Shift,
+)
+from src.attendance.schemas import (
+    AttendancePolicyCreateRequest,
+    AttendancePolicyResponse,
+    BiometricPushRequest,
+    BiometricPushResponse,
+    CutoffLockRequest,
+    CutoffLockResponse,
+    DailyAttendanceItem,
+    HolidayCreateRequest,
+    HolidayResponse,
+    PunchRequest,
+    PunchResponse,
+    RegularizationCreateRequest,
+    RegularizationResponse,
+    SelfieUploadUrlResponse,
+    ShiftCreateRequest,
+    ShiftResponse,
+)
+from src.core.database import TenantContext
+from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from src.employees.models import Employee
+from src.identity.service import write_audit_log
+from src.onboarding.models import ShiftRoster
+from src.org.models import Branch
+from src.workflows.service import start_approval_instance
+
+
+async def _get_actor_employee(session: AsyncSession, ctx: TenantContext) -> Employee:
+    emp = (
+        await session.execute(
+            select(Employee).where(
+                Employee.tenant_id == ctx.tenant_id,
+                Employee.membership_id == ctx.membership_id,
+                Employee.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if emp is None:
+        raise NotFoundError("No employee profile linked to your login membership.")
+    return emp
+
+
+async def _recompute_daily_for_date(
+    *,
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    employee: Employee,
+    branch: Branch,
+    work_date: date,
+) -> AttendanceDaily:
+    policies = (
+        await session.execute(
+            select(AttendancePolicy).where(
+                AttendancePolicy.tenant_id == tenant_id,
+                AttendancePolicy.deleted_at.is_(None),
+            )
+        )
+    ).scalars().all()
+    policy = resolve_effective_policy(
+        list(policies),
+        employee_id=employee.id,
+        dept_id=employee.dept_id,
+        branch_id=employee.branch_id,
+    )
+
+    # BUG-107 / REQ-ATT-003: Prioritize date-specific rotational ShiftRoster over static policy shift
+    roster = (
+        await session.execute(
+            select(ShiftRoster)
+            .where(
+                ShiftRoster.tenant_id == tenant_id,
+                ShiftRoster.employee_id == employee.id,
+                ShiftRoster.roster_date == work_date,
+                ShiftRoster.deleted_at.is_(None),
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+    shift: Shift | None = None
+    if roster is not None:
+        shift = (
+            await session.execute(
+                select(Shift).where(Shift.id == roster.shift_id, Shift.tenant_id == tenant_id)
+            )
+        ).scalar_one_or_none()
+    if shift is None and policy and policy.shift_id:
+        shift = (
+            await session.execute(
+                select(Shift).where(Shift.id == policy.shift_id, Shift.tenant_id == tenant_id)
+            )
+        ).scalar_one_or_none()
+    if shift is None:
+        shift = (
+            await session.execute(
+                select(Shift).where(Shift.tenant_id == tenant_id, Shift.deleted_at.is_(None))
+            )
+        ).scalars().first()
+
+    shift_start = shift.start_time if shift else time(9, 30)
+    shift_end = shift.end_time if shift else time(18, 30)
+    is_night = shift.is_night_shift if shift else False
+    grace_mins = shift.grace_mins if shift else 15
+    min_full = shift.min_full_day_mins if shift else 480
+    min_half = shift.min_half_day_mins if shift else 240
+    ot_eligible = shift.ot_eligible if shift else False
+    ot_thresh = shift.ot_threshold_mins if shift else 30
+    pairing_mode = policy.punch_pairing_mode if policy else "first_last"
+    weekly_off_cfg = policy.weekly_off_jsonb if policy else {"days": ["SUN"]}
+
+    tz = ZoneInfo(branch.timezone or "Asia/Kolkata")
+    window_start_utc = datetime.combine(work_date - timedelta(days=1), time.min, tzinfo=tz).astimezone(UTC)
+    window_end_utc = datetime.combine(work_date + timedelta(days=2), time.max, tzinfo=tz).astimezone(UTC)
+
+    raw_punches = (
+        await session.execute(
+            select(AttendancePunch).where(
+                AttendancePunch.tenant_id == tenant_id,
+                AttendancePunch.employee_id == employee.id,
+                AttendancePunch.punch_time_utc >= window_start_utc,
+                AttendancePunch.punch_time_utc <= window_end_utc,
+            )
+        )
+    ).scalars().all()
+
+    matched_local: list[tuple[datetime, str]] = []
+    for p in raw_punches:
+        local_dt = p.punch_time_utc.astimezone(tz)
+        if attribute_work_date(
+            punch_local_dt=local_dt,
+            shift_start=shift_start,
+            shift_end=shift_end,
+            is_night_shift=is_night,
+        ) == work_date:
+            matched_local.append((local_dt, p.punch_type))
+
+    # BUG-106: Prioritize branch-specific holiday over company-wide holiday without MultipleResultsFound
+    holiday = (
+        await session.execute(
+            select(HolidayCalendar)
+            .where(
+                HolidayCalendar.tenant_id == tenant_id,
+                HolidayCalendar.holiday_date == work_date,
+                HolidayCalendar.deleted_at.is_(None),
+                (HolidayCalendar.branch_id == employee.branch_id)
+                | (HolidayCalendar.branch_id.is_(None)),
+            )
+            .order_by(HolidayCalendar.branch_id.is_(None).asc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+    effective_weekly_off = (
+        True
+        if (roster is not None and roster.is_weekly_off)
+        else is_weekly_off(work_date, weekly_off_cfg)
+    )
+
+    computed = compute_daily_attendance(
+        matched_local,
+        work_date=work_date,
+        shift_start=shift_start,
+        shift_end=shift_end,
+        is_night_shift=is_night,
+        grace_mins=grace_mins,
+        min_full_day_mins=min_full,
+        min_half_day_mins=min_half,
+        ot_eligible=ot_eligible,
+        ot_threshold_mins=ot_thresh,
+        pairing_mode=pairing_mode,
+        is_holiday=holiday is not None,
+        is_weekly_off_day=effective_weekly_off,
+    )
+
+    daily = (
+        await session.execute(
+            select(AttendanceDaily).where(
+                AttendanceDaily.tenant_id == tenant_id,
+                AttendanceDaily.employee_id == employee.id,
+                AttendanceDaily.work_date == work_date,
+            )
+        )
+    ).scalar_one_or_none()
+
+    if daily is None:
+        daily = AttendanceDaily(
+            tenant_id=tenant_id,
+            employee_id=employee.id,
+            shift_id=shift.id if shift else None,
+            work_date=work_date,
+            status=computed.status,
+            worked_mins=computed.worked_mins,
+            late_mins=computed.late_mins,
+            ot_mins=computed.ot_mins,
+            is_locked=False,
+        )
+        session.add(daily)
+    else:
+        if daily.is_locked:
+            raise ConflictError("Attendance for this date is locked for payroll.", code="ATTENDANCE_LOCKED")
+        daily.shift_id = shift.id if shift else None
+        daily.status = computed.status
+        daily.worked_mins = computed.worked_mins
+        daily.late_mins = computed.late_mins
+        daily.ot_mins = computed.ot_mins
+    await session.flush()
+    return daily
+
+
+async def list_shifts(session: AsyncSession, ctx: TenantContext) -> list[ShiftResponse]:
+    rows = (
+        await session.execute(
+            select(Shift).where(Shift.tenant_id == ctx.tenant_id, Shift.deleted_at.is_(None)).order_by(Shift.name)
+        )
+    ).scalars().all()
+    return [
+        ShiftResponse(
+            id=s.id,
+            name=s.name,
+            start_time=s.start_time,
+            end_time=s.end_time,
+            is_night_shift=s.is_night_shift,
+            grace_mins=s.grace_mins,
+            min_full_day_mins=s.min_full_day_mins,
+            min_half_day_mins=s.min_half_day_mins,
+            ot_eligible=s.ot_eligible,
+            ot_threshold_mins=s.ot_threshold_mins,
+            ot_multiplier=s.ot_multiplier,
+        )
+        for s in rows
+    ]
+
+
+async def create_shift(
+    session: AsyncSession, ctx: TenantContext, payload: ShiftCreateRequest
+) -> ShiftResponse:
+    s = Shift(
+        tenant_id=ctx.tenant_id,
+        name=payload.name.strip(),
+        start_time=payload.start_time,
+        end_time=payload.end_time,
+        is_night_shift=payload.is_night_shift,
+        grace_mins=payload.grace_mins,
+        min_full_day_mins=payload.min_full_day_mins,
+        min_half_day_mins=payload.min_half_day_mins,
+        ot_eligible=payload.ot_eligible,
+        ot_threshold_mins=payload.ot_threshold_mins,
+        ot_multiplier=payload.ot_multiplier,
+        created_by=ctx.identity_id,
+        updated_by=ctx.identity_id,
+    )
+    session.add(s)
+    await session.flush()
+    return ShiftResponse(
+        id=s.id,
+        name=s.name,
+        start_time=s.start_time,
+        end_time=s.end_time,
+        is_night_shift=s.is_night_shift,
+        grace_mins=s.grace_mins,
+        min_full_day_mins=s.min_full_day_mins,
+        min_half_day_mins=s.min_half_day_mins,
+        ot_eligible=s.ot_eligible,
+        ot_threshold_mins=s.ot_threshold_mins,
+        ot_multiplier=s.ot_multiplier,
+    )
+
+
+async def list_policies(session: AsyncSession, ctx: TenantContext) -> list[AttendancePolicyResponse]:
+    rows = (
+        await session.execute(
+            select(AttendancePolicy).where(
+                AttendancePolicy.tenant_id == ctx.tenant_id, AttendancePolicy.deleted_at.is_(None)
+            )
+        )
+    ).scalars().all()
+    return [
+        AttendancePolicyResponse(
+            id=p.id,
+            scope_level=p.scope_level,
+            scope_ref_id=p.scope_ref_id,
+            shift_id=p.shift_id,
+            punch_pairing_mode=p.punch_pairing_mode,
+            weekly_off_jsonb=p.weekly_off_jsonb,
+            max_monthly_regularizations=p.max_monthly_regularizations,
+        )
+        for p in rows
+    ]
+
+
+async def create_policy(
+    session: AsyncSession, ctx: TenantContext, payload: AttendancePolicyCreateRequest
+) -> AttendancePolicyResponse:
+    p = AttendancePolicy(
+        tenant_id=ctx.tenant_id,
+        scope_level=payload.scope_level,
+        scope_ref_id=payload.scope_ref_id,
+        shift_id=payload.shift_id,
+        punch_pairing_mode=payload.punch_pairing_mode,
+        weekly_off_jsonb=payload.weekly_off_jsonb,
+        late_penalty_jsonb=payload.late_penalty_jsonb,
+        ot_rules_jsonb=payload.ot_rules_jsonb,
+        max_monthly_regularizations=payload.max_monthly_regularizations,
+        created_by=ctx.identity_id,
+        updated_by=ctx.identity_id,
+    )
+    session.add(p)
+    await session.flush()
+    return AttendancePolicyResponse(
+        id=p.id,
+        scope_level=p.scope_level,
+        scope_ref_id=p.scope_ref_id,
+        shift_id=p.shift_id,
+        punch_pairing_mode=p.punch_pairing_mode,
+        weekly_off_jsonb=p.weekly_off_jsonb,
+        max_monthly_regularizations=p.max_monthly_regularizations,
+    )
+
+
+async def list_holidays(
+    session: AsyncSession, ctx: TenantContext, year: int | None = None
+) -> list[HolidayResponse]:
+    stmt = select(HolidayCalendar).where(
+        HolidayCalendar.tenant_id == ctx.tenant_id, HolidayCalendar.deleted_at.is_(None)
+    )
+    if year is not None:
+        stmt = stmt.where(HolidayCalendar.year == year)
+    rows = (await session.execute(stmt.order_by(HolidayCalendar.holiday_date))).scalars().all()
+    return [
+        HolidayResponse(
+            id=h.id,
+            branch_id=h.branch_id,
+            year=h.year,
+            holiday_date=h.holiday_date,
+            name=h.name,
+            is_optional=h.is_optional,
+        )
+        for h in rows
+    ]
+
+
+async def create_holiday(
+    session: AsyncSession, ctx: TenantContext, payload: HolidayCreateRequest
+) -> HolidayResponse:
+    h = HolidayCalendar(
+        tenant_id=ctx.tenant_id,
+        branch_id=payload.branch_id,
+        year=payload.holiday_date.year,
+        holiday_date=payload.holiday_date,
+        name=payload.name.strip(),
+        is_optional=payload.is_optional,
+        created_by=ctx.identity_id,
+        updated_by=ctx.identity_id,
+    )
+    session.add(h)
+    await session.flush()
+    return HolidayResponse(
+        id=h.id,
+        branch_id=h.branch_id,
+        year=h.year,
+        holiday_date=h.holiday_date,
+        name=h.name,
+        is_optional=h.is_optional,
+    )
+
+
+def create_selfie_upload_spec(ctx: TenantContext) -> SelfieUploadUrlResponse:
+    """Issue tenant-prefixed S3 key & direct-to-S3 PUT URL spec (FastAPI never proxies selfie bytes)."""
+    obj_id = uuid.uuid4()
+    s3_key = f"tenants/{ctx.tenant_id}/attendance-selfies/{obj_id}.webp"
+    # In production, signed via boto3 S3 client generate_presigned_url('put_object')
+    upload_url = f"https://karyahr-uploads.s3.ap-south-1.amazonaws.com/{s3_key}?X-Amz-Expires=300"
+    return SelfieUploadUrlResponse(s3_key=s3_key, upload_url=upload_url, expires_in_seconds=300)
+
+
+async def record_punch(
+    *,
+    session: AsyncSession,
+    ctx: TenantContext,
+    payload: PunchRequest,
+    client_ip: str | None,
+) -> PunchResponse:
+    emp = await _get_actor_employee(session, ctx)
+    branch = (
+        await session.execute(
+            select(Branch).where(Branch.id == emp.branch_id, Branch.tenant_id == ctx.tenant_id)
+        )
+    ).scalar_one()
+
+    # IP whitelist check for non-WFH web punches
+    if payload.source == "web" and not payload.is_wfh and branch.allowed_ips_jsonb:
+        if client_ip not in branch.allowed_ips_jsonb:
+            raise ForbiddenError(
+                "Web clock-in is restricted to office Wi-Fi IP addresses.",
+                code="IP_NOT_WHITELISTED",
+            )
+
+    # Geo-fence check for non-WFH PWA punches
+    if (
+        not payload.is_wfh
+        and branch.lat is not None
+        and branch.lng is not None
+        and branch.geofence_radius_m is not None
+    ):
+        if payload.lat is None or payload.lng is None:
+            raise ConflictError("GPS coordinates are required for office check-in.", code="GPS_REQUIRED")
+        dist = haversine_distance_m(payload.lat, payload.lng, branch.lat, branch.lng)
+        if dist > branch.geofence_radius_m:
+            raise ForbiddenError(
+                f"You are {dist}m from branch '{branch.name}' (limit {branch.geofence_radius_m}m).",
+                code="OUTSIDE_GEOFENCE",
+            )
+
+    server_now = datetime.now(UTC)
+    punch_time = payload.client_punch_utc or server_now
+    drift_mins, ver_status = evaluate_offline_drift(
+        client_punch_utc=punch_time,
+        server_received_utc=server_now,
+        is_offline_synced=payload.is_offline_synced,
+    )
+
+    punch = AttendancePunch(
+        tenant_id=ctx.tenant_id,
+        employee_id=emp.id,
+        punch_time_utc=punch_time,
+        server_received_utc=server_now,
+        clock_drift_mins=drift_mins,
+        is_offline_synced=payload.is_offline_synced,
+        verification_status=ver_status,
+        punch_type=payload.punch_type,
+        source=payload.source,
+        lat=payload.lat,
+        lng=payload.lng,
+        selfie_s3_key=payload.selfie_s3_key,
+        is_wfh=payload.is_wfh,
+        ip_address=client_ip,
+    )
+    session.add(punch)
+    await session.flush()
+
+    tz = ZoneInfo(branch.timezone or "Asia/Kolkata")
+    work_dt = punch_time.astimezone(tz).date()
+    daily = await _recompute_daily_for_date(
+        session=session,
+        tenant_id=ctx.tenant_id,
+        employee=emp,
+        branch=branch,
+        work_date=work_dt,
+    )
+
+    return PunchResponse(
+        id=punch.id,
+        employee_id=emp.id,
+        punch_time_utc=punch.punch_time_utc,
+        clock_drift_mins=drift_mins,
+        verification_status=ver_status,
+        work_date=daily.work_date,
+        daily_status=daily.status,
+        worked_mins=daily.worked_mins,
+    )
+
+
+async def ingest_biometric_push(
+    *,
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    raw_api_key: str,
+    payload: BiometricPushRequest,
+) -> BiometricPushResponse:
+    key_hash = hashlib.sha256(raw_api_key.encode("utf-8")).hexdigest()
+    device_key = (
+        await session.execute(
+            select(BiometricApiKey).where(
+                BiometricApiKey.tenant_id == tenant_id,
+                BiometricApiKey.device_id == payload.device_id,
+                BiometricApiKey.key_hash == key_hash,
+                BiometricApiKey.revoked_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if device_key is None:
+        raise ForbiddenError("Invalid or revoked biometric device API key.", code="INVALID_BIOMETRIC_KEY")
+
+    accepted = 0
+    deduped = 0
+    for item in payload.punches:
+        emp = (
+            await session.execute(
+                select(Employee).where(
+                    Employee.tenant_id == tenant_id,
+                    Employee.emp_code == item.emp_code,
+                    Employee.deleted_at.is_(None),
+                )
+            )
+        ).scalar_one_or_none()
+        if emp is None:
+            continue
+
+        existing = (
+            await session.execute(
+                select(AttendancePunch.id).where(
+                    AttendancePunch.tenant_id == tenant_id,
+                    AttendancePunch.employee_id == emp.id,
+                    AttendancePunch.punch_time_utc == item.punch_time_utc,
+                    AttendancePunch.source == "api",
+                )
+            )
+        ).scalar_one_or_none()
+        if existing is not None:
+            deduped += 1
+            continue
+
+        session.add(
+            AttendancePunch(
+                tenant_id=tenant_id,
+                employee_id=emp.id,
+                punch_time_utc=item.punch_time_utc,
+                punch_type=item.punch_type,
+                source="api",
+                device_id=payload.device_id,
+                verification_status="verified",
+            )
+        )
+        accepted += 1
+
+    return BiometricPushResponse(accepted_count=accepted, deduplicated_count=deduped)
+
+
+async def list_daily_attendance(
+    *,
+    session: AsyncSession,
+    ctx: TenantContext,
+    start_date: date,
+    end_date: date,
+    employee_id: uuid.UUID | None = None,
+) -> list[DailyAttendanceItem]:
+    stmt = select(AttendanceDaily).where(
+        AttendanceDaily.tenant_id == ctx.tenant_id,
+        AttendanceDaily.work_date >= start_date,
+        AttendanceDaily.work_date <= end_date,
+        AttendanceDaily.deleted_at.is_(None),
+    )
+    if employee_id is not None:
+        stmt = stmt.where(AttendanceDaily.employee_id == employee_id)
+    rows = (await session.execute(stmt.order_by(AttendanceDaily.work_date.desc()))).scalars().all()
+    return [
+        DailyAttendanceItem(
+            id=d.id,
+            employee_id=d.employee_id,
+            work_date=d.work_date,
+            status=d.status,
+            worked_mins=d.worked_mins,
+            late_mins=d.late_mins,
+            ot_mins=d.ot_mins,
+            is_locked=d.is_locked,
+        )
+        for d in rows
+    ]
+
+
+async def submit_regularization(
+    *,
+    session: AsyncSession,
+    ctx: TenantContext,
+    payload: RegularizationCreateRequest,
+) -> RegularizationResponse:
+    emp = await _get_actor_employee(session, ctx)
+
+    daily = (
+        await session.execute(
+            select(AttendanceDaily).where(
+                AttendanceDaily.tenant_id == ctx.tenant_id,
+                AttendanceDaily.employee_id == emp.id,
+                AttendanceDaily.work_date == payload.work_date,
+            )
+        )
+    ).scalar_one_or_none()
+    if daily is not None and daily.is_locked:
+        raise ConflictError(
+            "Attendance for this date is locked for payroll. Process via LOP reversal next cycle.",
+            code="ATTENDANCE_LOCKED",
+        )
+
+    month_start = payload.work_date.replace(day=1)
+    month_count = (
+        await session.execute(
+            select(func.count(AttendanceRegularization.id)).where(
+                AttendanceRegularization.tenant_id == ctx.tenant_id,
+                AttendanceRegularization.employee_id == emp.id,
+                AttendanceRegularization.work_date >= month_start,
+                AttendanceRegularization.work_date <= payload.work_date,
+                AttendanceRegularization.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one()
+
+    policies = (
+        await session.execute(
+            select(AttendancePolicy).where(
+                AttendancePolicy.tenant_id == ctx.tenant_id, AttendancePolicy.deleted_at.is_(None)
+            )
+        )
+    ).scalars().all()
+    eff_policy = resolve_effective_policy(
+        list(policies), employee_id=emp.id, dept_id=emp.dept_id, branch_id=emp.branch_id
+    )
+    cap = eff_policy.max_monthly_regularizations if eff_policy else 3
+    if month_count >= cap:
+        raise ConflictError(
+            f"Monthly regularization limit ({cap}) reached for this period.",
+            code="REGULARIZATION_CAP_EXCEEDED",
+        )
+
+    reg = AttendanceRegularization(
+        tenant_id=ctx.tenant_id,
+        employee_id=emp.id,
+        work_date=payload.work_date,
+        requested_in=payload.requested_in,
+        requested_out=payload.requested_out,
+        reason=payload.reason.strip(),
+        approval_status="pending",
+        created_by=ctx.identity_id,
+        updated_by=ctx.identity_id,
+    )
+    session.add(reg)
+    await session.flush()
+
+    mgr_mid: uuid.UUID | None = None
+    if emp.manager_id is not None:
+        mgr = (
+            await session.execute(
+                select(Employee.membership_id).where(
+                    Employee.id == emp.manager_id, Employee.tenant_id == ctx.tenant_id
+                )
+            )
+        ).scalar_one_or_none()
+        mgr_mid = mgr
+
+    await start_approval_instance(
+        session=session,
+        tenant_id=ctx.tenant_id,
+        entity_type="attendance_regularization",
+        entity_id=reg.id,
+        requester_membership_id=ctx.membership_id,
+        candidate_approvers=[mgr_mid],
+    )
+
+    return RegularizationResponse(
+        id=reg.id,
+        employee_id=reg.employee_id,
+        work_date=reg.work_date,
+        approval_status=reg.approval_status,
+        reason=reg.reason,
+    )
+
+
+async def finalize_regularization_decision(
+    *,
+    session: AsyncSession,
+    ctx: TenantContext,
+    reg_id: uuid.UUID,
+    approved: bool,
+) -> None:
+    reg = (
+        await session.execute(
+            select(AttendanceRegularization).where(
+                AttendanceRegularization.id == reg_id,
+                AttendanceRegularization.tenant_id == ctx.tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if reg is None:
+        return
+
+    reg.approval_status = "approved" if approved else "rejected"
+    if not approved:
+        return
+
+    emp = (
+        await session.execute(
+            select(Employee).where(Employee.id == reg.employee_id, Employee.tenant_id == ctx.tenant_id)
+        )
+    ).scalar_one()
+    branch = (
+        await session.execute(
+            select(Branch).where(Branch.id == emp.branch_id, Branch.tenant_id == ctx.tenant_id)
+        )
+    ).scalar_one()
+
+    for ptype, ptime in (("in", reg.requested_in), ("out", reg.requested_out)):
+        session.add(
+            AttendancePunch(
+                tenant_id=ctx.tenant_id,
+                employee_id=emp.id,
+                punch_time_utc=ptime,
+                punch_type=ptype,
+                source="regularization",
+                verification_status="verified",
+            )
+        )
+    await session.flush()
+    await _recompute_daily_for_date(
+        session=session,
+        tenant_id=ctx.tenant_id,
+        employee=emp,
+        branch=branch,
+        work_date=reg.work_date,
+    )
+
+
+async def lock_attendance_cutoff(
+    *,
+    session: AsyncSession,
+    ctx: TenantContext,
+    payload: CutoffLockRequest,
+) -> CutoffLockResponse:
+    rows = (
+        await session.execute(
+            select(AttendanceDaily).where(
+                AttendanceDaily.tenant_id == ctx.tenant_id,
+                AttendanceDaily.work_date >= payload.start_date,
+                AttendanceDaily.work_date <= payload.end_date,
+            )
+        )
+    ).scalars().all()
+    for row in rows:
+        row.is_locked = True
+        row.updated_by = ctx.identity_id
+
+    await write_audit_log(
+        session=session,
+        tenant_id=ctx.tenant_id,
+        actor_identity_id=ctx.identity_id,
+        action="attendance.cutoff_locked",
+        entity_type="attendance_daily",
+        after_jsonb={
+            "start_date": payload.start_date.isoformat(),
+            "end_date": payload.end_date.isoformat(),
+            "count": len(rows),
+        },
+        support_grant_id=ctx.support_grant_id,
+    )
+    return CutoffLockResponse(
+        locked_records=len(rows),
+        start_date=payload.start_date,
+        end_date=payload.end_date,
+    )

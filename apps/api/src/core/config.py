@@ -1,0 +1,74 @@
+"""Application configuration loaded from environment variables."""
+
+from __future__ import annotations
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEV_ENVIRONMENTS: frozenset[str] = frozenset({"development", "dev", "test", "local"})
+_DEV_JWT_DEFAULT = "dev-only-change-me-in-production-32bytes-minimum"
+_DEV_ENC_DEFAULT = "dev-only-fernet-or-32byte-base64-key-change-me"
+
+
+class Settings(BaseSettings):
+    """Typed runtime settings for KaryaHR FastAPI service."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_env: str = "development"
+    app_name: str = "KaryaHR API"
+    api_v1_prefix: str = "/api/v1"
+
+    database_url: str = (
+        "postgresql+asyncpg://karyahr_app:karyahr_app_dev_secret@localhost:6432/karyahr"
+    )
+    migration_database_url: str = (
+        "postgresql+asyncpg://karyahr_migrator:karyahr_migrator_dev_secret@localhost:5432/karyahr"
+    )
+
+    redis_url: str = "redis://localhost:6379/0"
+    celery_broker_url: str = "redis://localhost:6379/1"
+
+    jwt_secret_key: str = Field(
+        default=_DEV_JWT_DEFAULT,
+        min_length=32,
+    )
+    jwt_algorithm: str = "HS256"
+    access_token_ttl_minutes: int = 15
+    refresh_token_ttl_days: int = 7
+
+    # Base64-encoded 32-byte key or deterministic dev key
+    envelope_encryption_key: str = Field(
+        default=_DEV_ENC_DEFAULT,
+        min_length=32,
+    )
+    cors_origins: list[str] = ["http://localhost:3000"]
+    cookie_secure: bool | None = None
+
+    @property
+    def use_secure_cookies(self) -> bool:
+        if self.cookie_secure is not None:
+            return self.cookie_secure
+        return self.app_env.strip().lower() != "development"
+
+    @model_validator(mode="after")
+    def _reject_dev_secrets_outside_dev(self) -> Settings:
+        """BUG-101: Fail closed at startup if staging/prod attempts to boot with dev defaults."""
+        env_norm = self.app_env.strip().lower()
+        if env_norm not in _DEV_ENVIRONMENTS:
+            if self.jwt_secret_key.startswith("dev-only-"):
+                raise ValueError(
+                    f"Refusing to start in APP_ENV='{self.app_env}' with default dev JWT_SECRET_KEY."
+                )
+            if self.envelope_encryption_key.startswith("dev-only-"):
+                raise ValueError(
+                    f"Refusing to start in APP_ENV='{self.app_env}' with default dev ENVELOPE_ENCRYPTION_KEY."
+                )
+        return self
+
+
+settings = Settings()

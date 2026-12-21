@@ -1,0 +1,298 @@
+"use client";
+
+import * as React from "react";
+import { useParams } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiFetch, ApiError } from "@/lib/api-client";
+import { useAuth } from "@/lib/auth-context";
+import { AppShell } from "@/components/layout/app-shell";
+import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Drawer } from "@/components/ui/drawer";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs } from "@/components/ui/tabs";
+import { useToast } from "@/components/ui/toast";
+
+interface CompHistory {
+  id: string;
+  effective_from: string;
+  effective_to: string | null;
+  annual_ctc: string;
+  monthly_gross: string;
+  revision_reason: string;
+  arrears_processed: boolean;
+}
+
+interface JobHistory {
+  id: string;
+  effective_from: string;
+  effective_to: string | null;
+  change_reason: string;
+}
+
+interface EmployeeDetail {
+  id: string;
+  emp_code: string;
+  first_name: string;
+  last_name: string;
+  work_email: string;
+  employment_type: string;
+  status: string;
+  doj: string;
+  probation_end_date: string | null;
+  sensitive_data: {
+    pan?: string | null;
+    aadhaar_last4?: string | null;
+    uan?: string | null;
+    bank_account_masked?: string | null;
+    bank_ifsc?: string | null;
+  } | null;
+  job_history: JobHistory[];
+  compensation_history: CompHistory[] | null;
+  documents: { id: string; doc_type: string; file_name: string; scan_status: string }[];
+}
+
+export default function Employee360Page() {
+  const params = useParams<{ id: string }>();
+  const { token, me } = useAuth();
+  const queryClient = useQueryClient();
+  const { pushToast } = useToast();
+
+  const [tab, setTab] = React.useState("overview");
+  const [revDrawer, setRevDrawer] = React.useState(false);
+  const [revDate, setRevDate] = React.useState("");
+  const [revCtc, setRevCtc] = React.useState("");
+  const [revReason, setRevReason] = React.useState("Annual Increment");
+
+  const detailQ = useQuery({
+    queryKey: ["employees", "detail", params.id],
+    enabled: Boolean(token && params.id),
+    queryFn: () => apiFetch<EmployeeDetail>(`/employees/${params.id}`, { token }),
+  });
+
+  const reviseComp = useMutation({
+    mutationFn: () =>
+      apiFetch(`/employees/${params.id}/compensation-revisions`, {
+        method: "POST",
+        token,
+        idempotencyKey: crypto.randomUUID(),
+        body: JSON.stringify({
+          effective_from: revDate,
+          annual_ctc: revCtc,
+          revision_reason: revReason,
+        }),
+      }),
+    onSuccess: () => {
+      setRevDrawer(false);
+      void queryClient.invalidateQueries({ queryKey: ["employees", "detail", params.id] });
+      pushToast({ tone: "success", title: "Salary revision recorded" });
+    },
+    onError: (err) => {
+      pushToast({
+        tone: "error",
+        title: "Revision rejected",
+        description: err instanceof ApiError ? err.message : undefined,
+      });
+    },
+  });
+
+  if (detailQ.isLoading || !detailQ.data) {
+    return (
+      <AppShell>
+        <div className="space-y-4">
+          <Skeleton className="h-10 w-72" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      </AppShell>
+    );
+  }
+
+  const emp = detailQ.data;
+  const canViewComp = emp.compensation_history !== null;
+  const canCreateComp = Boolean(me?.permissions.includes("emp.compensation.create"));
+
+  const tabs = [
+    { id: "overview", label: "Overview & Job" },
+    ...(canViewComp ? [{ id: "compensation", label: "Compensation", count: emp.compensation_history?.length }] : []),
+    { id: "documents", label: "Documents", count: emp.documents.length },
+    { id: "history", label: "Job History", count: emp.job_history.length },
+  ];
+
+  return (
+    <AppShell>
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-[24px] font-semibold tracking-tight">
+                {emp.first_name} {emp.last_name}
+              </h1>
+              <span className="rounded bg-[var(--karya-bg-subtle)] px-2 py-0.5 font-mono text-[12px]">
+                {emp.emp_code}
+              </span>
+              <StatusBadge tone={emp.status === "active" ? "success" : "warning"}>
+                {emp.status}
+              </StatusBadge>
+            </div>
+            <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">
+              {emp.work_email} • Joined {emp.doj}
+            </p>
+          </div>
+          {canCreateComp && (
+            <Button variant="outline" onClick={() => setRevDrawer(true)}>
+              Revise Salary
+            </Button>
+          )}
+        </div>
+
+        <Tabs items={tabs} activeId={tab} onChange={setTab} />
+
+        {tab === "overview" && (
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <h2 className="text-[16px] font-semibold">Employment Details</h2>
+              <dl className="mt-3 space-y-2 text-[13px]">
+                <div className="flex justify-between">
+                  <dt className="text-[var(--karya-text-secondary)]">Employment Type</dt>
+                  <dd className="font-medium capitalize">{emp.employment_type.replace("_", " ")}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-[var(--karya-text-secondary)]">Date of Joining</dt>
+                  <dd className="tabular-nums font-medium">{emp.doj}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-[var(--karya-text-secondary)]">Probation Ends</dt>
+                  <dd className="tabular-nums font-medium">{emp.probation_end_date ?? "Confirmed / N/A"}</dd>
+                </div>
+              </dl>
+            </Card>
+
+            {emp.sensitive_data && (
+              <Card>
+                <h2 className="text-[16px] font-semibold">Statutory &amp; Bank Vault</h2>
+                <dl className="mt-3 space-y-2 text-[13px]">
+                  <div className="flex justify-between">
+                    <dt className="text-[var(--karya-text-secondary)]">PAN</dt>
+                    <dd className="font-mono">{emp.sensitive_data.pan ?? "—"}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-[var(--karya-text-secondary)]">Aadhaar (Masked)</dt>
+                    <dd className="font-mono">
+                      {emp.sensitive_data.aadhaar_last4
+                        ? `XXXX-XXXX-${emp.sensitive_data.aadhaar_last4}`
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-[var(--karya-text-secondary)]">Bank Account</dt>
+                    <dd className="font-mono">{emp.sensitive_data.bank_account_masked ?? "—"}</dd>
+                  </div>
+                </dl>
+              </Card>
+            )}
+          </div>
+        )}
+
+        {tab === "compensation" && emp.compensation_history && (
+          <Card>
+            <h2 className="text-[16px] font-semibold">Effective-Dated Compensation Timeline</h2>
+            <ul className="mt-4 divide-y divide-[var(--karya-border-default)] text-[13px]">
+              {emp.compensation_history.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <div>
+                    <p className="font-medium">{c.revision_reason}</p>
+                    <p className="text-[12px] text-[var(--karya-text-secondary)]">
+                      {c.effective_from} → {c.effective_to ?? "Present"}
+                    </p>
+                  </div>
+                  <div className="text-right tabular-nums">
+                    <p className="font-semibold">₹{c.annual_ctc} / yr</p>
+                    <p className="text-[12px] text-[var(--karya-text-muted)]">
+                      Gross ₹{c.monthly_gross} / mo
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+
+        {tab === "documents" && (
+          <Card>
+            <h2 className="text-[16px] font-semibold">Document Vault (RBAC Scoped)</h2>
+            {emp.documents.length === 0 ? (
+              <p className="mt-3 text-[13px] text-[var(--karya-text-muted)]">
+                No accessible documents on record.
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-[var(--karya-border-default)] text-[13px]">
+                {emp.documents.map((d) => (
+                  <li key={d.id} className="flex items-center justify-between py-2.5">
+                    <span>{d.file_name}</span>
+                    <StatusBadge tone={d.scan_status === "clean" ? "success" : "warning"}>
+                      {d.scan_status}
+                    </StatusBadge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        )}
+
+        {tab === "history" && (
+          <Card>
+            <h2 className="text-[16px] font-semibold">Job History</h2>
+            <ul className="mt-3 divide-y divide-[var(--karya-border-default)] text-[13px]">
+              {emp.job_history.map((j) => (
+                <li key={j.id} className="flex justify-between py-2.5">
+                  <span className="capitalize font-medium">{j.change_reason.replace("_", " ")}</span>
+                  <span className="tabular-nums text-[var(--karya-text-secondary)]">
+                    {j.effective_from} → {j.effective_to ?? "Present"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+      </div>
+
+      <Drawer open={revDrawer} onClose={() => setRevDrawer(false)} title="Record Salary Revision">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            reviseComp.mutate();
+          }}
+          className="space-y-4"
+        >
+          <Input
+            label="Effective From"
+            type="date"
+            required
+            value={revDate}
+            onChange={(e) => setRevDate(e.target.value)}
+          />
+          <Input
+            label="New Annual CTC (INR)"
+            type="number"
+            min="1"
+            required
+            value={revCtc}
+            onChange={(e) => setRevCtc(e.target.value)}
+          />
+          <Input
+            label="Revision Reason"
+            required
+            value={revReason}
+            onChange={(e) => setRevReason(e.target.value)}
+          />
+          <div className="flex justify-end gap-2 pt-3">
+            <Button variant="outline" onClick={() => setRevDrawer(false)}>Cancel</Button>
+            <Button type="submit" loading={reviseComp.isPending}>Save Revision</Button>
+          </div>
+        </form>
+      </Drawer>
+    </AppShell>
+  );
+}

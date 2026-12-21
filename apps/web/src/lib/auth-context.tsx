@@ -1,0 +1,154 @@
+"use client";
+
+import * as React from "react";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { apiFetch, registerTokenRefreshListener } from "@/lib/api-client";
+
+export interface WorkspaceSummary {
+  tenant_id: string;
+  tenant_slug: string;
+  tenant_name: string;
+  membership_id: string;
+  role_codes: string[];
+  requires_mfa: boolean;
+}
+
+export interface SetupChecklistItem {
+  id: string;
+  title: string;
+  completed: boolean;
+  phase: string;
+}
+
+export interface AuthMe {
+  identity_id: string;
+  email: string;
+  full_name: string;
+  mfa_enabled: boolean;
+  tenant_id: string;
+  tenant_slug: string;
+  tenant_name: string;
+  multi_entity_enabled: boolean;
+  membership_id: string;
+  employee_id: string | null;
+  role_codes: string[];
+  permissions: string[];
+  sensitive_flags: string[];
+  workspaces: WorkspaceSummary[];
+  setup_checklist: SetupChecklistItem[];
+  server_time_utc: string;
+}
+
+interface AuthContextValue {
+  token: string | null;
+  me: AuthMe | null;
+  isLoading: boolean;
+  setToken: (token: string | null) => void;
+  switchWorkspace: (tenantId: string) => Promise<void>;
+  logout: () => Promise<void>;
+}
+
+const TOKEN_STORAGE_KEY = "karyahr_access_token";
+const AuthContext = React.createContext<AuthContextValue | null>(null);
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: 1,
+    },
+  },
+});
+
+function AuthStateProvider({ children }: { children: React.ReactNode }) {
+  const [token, setTokenState] = React.useState<string | null>(null);
+  const [hydrated, setHydrated] = React.useState(false);
+
+  React.useEffect(() => {
+    const saved = window.sessionStorage.getItem(TOKEN_STORAGE_KEY);
+    setTokenState(saved);
+    setHydrated(true);
+    registerTokenRefreshListener((rotated) => {
+      setTokenState(rotated);
+      if (!rotated) {
+        queryClient.clear();
+      }
+    });
+    return () => registerTokenRefreshListener(null);
+  }, []);
+
+  const setToken = React.useCallback((nextToken: string | null) => {
+    setTokenState(nextToken);
+    if (nextToken) {
+      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, nextToken);
+    } else {
+      window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+      queryClient.clear();
+    }
+  }, []);
+
+  const meQuery = useQuery({
+    queryKey: ["auth", "me", token],
+    enabled: hydrated && Boolean(token),
+    queryFn: () => apiFetch<AuthMe>("/auth/me", { token }),
+  });
+
+  const switchWorkspace = React.useCallback(
+    async (tenantId: string) => {
+      if (!token) return;
+      const res = await apiFetch<{ status: string; access_token?: string }>(
+        "/auth/switch-tenant",
+        {
+          method: "POST",
+          token,
+          body: JSON.stringify({ tenant_id: tenantId }),
+        }
+      );
+      if (res.access_token) {
+        // D-024: Wipe 100% of cached Tenant-A state before switching to Tenant-B
+        queryClient.clear();
+        setToken(res.access_token);
+      }
+    },
+    [token, setToken]
+  );
+
+  const logout = React.useCallback(async () => {
+    try {
+      await apiFetch("/auth/logout", { method: "POST", token });
+    } finally {
+      setToken(null);
+    }
+  }, [token, setToken]);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        token,
+        me: meQuery.data ?? null,
+        isLoading: !hydrated || (Boolean(token) && meQuery.isLoading),
+        setToken,
+        switchWorkspace,
+        logout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function AppProviders({ children }: { children: React.ReactNode }) {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthStateProvider>{children}</AuthStateProvider>
+    </QueryClientProvider>
+  );
+}
+
+export function useAuth() {
+  const ctx = React.useContext(AuthContext);
+  if (!ctx) {
+    throw new Error("useAuth must be used within AppProviders");
+  }
+  return ctx;
+}

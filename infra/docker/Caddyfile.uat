@@ -1,0 +1,19 @@
+# KaryaHR UAT Reverse Proxy (Caddy 2)
+# - Defaults to `:80` when testing via raw EC2 Public IP (`UAT_SITE_ADDRESS=:80`)
+# - Set `UAT_SITE_ADDRESS=uat.yourdomain.com` for automatic free Let's Encrypt TLS 1.3 HTTPS!
+
+{$UAT_SITE_ADDRESS::80} {
+    encode zstd gzip
+
+    @backend {
+        path /api/* /health /docs* /redoc* /openapi.json
+    }
+
+    handle @backend {
+        reverse_proxy api:8000
+    }
+
+    handle {
+        reverse_proxy web:3000
+    }
+}

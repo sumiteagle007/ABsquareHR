@@ -1,0 +1,167 @@
+"""Attendance, Shifts, Holidays, Selfies, Biometrics, Regularizations & Cutoff HTTP router."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date
+
+from fastapi import APIRouter, Depends, Header, Query, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.attendance.schemas import (
+    AttendancePolicyCreateRequest,
+    AttendancePolicyResponse,
+    BiometricPushRequest,
+    BiometricPushResponse,
+    CutoffLockRequest,
+    CutoffLockResponse,
+    DailyAttendanceItem,
+    HolidayCreateRequest,
+    HolidayResponse,
+    PunchRequest,
+    PunchResponse,
+    RegularizationCreateRequest,
+    RegularizationResponse,
+    SelfieUploadUrlResponse,
+    ShiftCreateRequest,
+    ShiftResponse,
+)
+from src.attendance.service import (
+    create_holiday,
+    create_policy,
+    create_selfie_upload_spec,
+    create_shift,
+    ingest_biometric_push,
+    list_daily_attendance,
+    list_holidays,
+    list_policies,
+    list_shifts,
+    lock_attendance_cutoff,
+    record_punch,
+    submit_regularization,
+)
+from src.core.database import TenantContext, activate_tenant_rls, get_platform_db
+from src.identity.dependencies import get_tenant_db, require_permission
+
+router = APIRouter(prefix="/attendance", tags=["Attendance & Shifts"])
+
+
+@router.get("/shifts", response_model=list[ShiftResponse])
+async def get_shifts(
+    ctx: TenantContext = Depends(require_permission("attendance.view")),
+    session: AsyncSession = Depends(get_tenant_db),
+) -> list[ShiftResponse]:
+    return await list_shifts(session, ctx)
+
+
+@router.post("/shifts", response_model=ShiftResponse, status_code=201)
+async def post_shift(
+    payload: ShiftCreateRequest,
+    ctx: TenantContext = Depends(require_permission("attendance.edit")),
+    session: AsyncSession = Depends(get_tenant_db),
+) -> ShiftResponse:
+    return await create_shift(session, ctx, payload)
+
+
+@router.get("/policies", response_model=list[AttendancePolicyResponse])
+async def get_policies(
+    ctx: TenantContext = Depends(require_permission("attendance.view")),
+    session: AsyncSession = Depends(get_tenant_db),
+) -> list[AttendancePolicyResponse]:
+    return await list_policies(session, ctx)
+
+
+@router.post("/policies", response_model=AttendancePolicyResponse, status_code=201)
+async def post_policy(
+    payload: AttendancePolicyCreateRequest,
+    ctx: TenantContext = Depends(require_permission("attendance.edit")),
+    session: AsyncSession = Depends(get_tenant_db),
+) -> AttendancePolicyResponse:
+    return await create_policy(session, ctx, payload)
+
+
+@router.get("/holidays", response_model=list[HolidayResponse])
+async def get_holidays(
+    year: int | None = None,
+    ctx: TenantContext = Depends(require_permission("attendance.view")),
+    session: AsyncSession = Depends(get_tenant_db),
+) -> list[HolidayResponse]:
+    return await list_holidays(session, ctx, year)
+
+
+@router.post("/holidays", response_model=HolidayResponse, status_code=201)
+async def post_holiday(
+    payload: HolidayCreateRequest,
+    ctx: TenantContext = Depends(require_permission("attendance.edit")),
+    session: AsyncSession = Depends(get_tenant_db),
+) -> HolidayResponse:
+    return await create_holiday(session, ctx, payload)
+
+
+@router.post("/selfie-upload-url", response_model=SelfieUploadUrlResponse)
+async def get_selfie_upload_url(
+    ctx: TenantContext = Depends(require_permission("attendance.create")),
+) -> SelfieUploadUrlResponse:
+    return create_selfie_upload_spec(ctx)
+
+
+@router.post("/punch", response_model=PunchResponse, status_code=201)
+async def post_punch(
+    payload: PunchRequest,
+    request: Request,
+    ctx: TenantContext = Depends(require_permission("attendance.create")),
+    session: AsyncSession = Depends(get_tenant_db),
+) -> PunchResponse:
+    client_ip = request.client.host if request.client else None
+    return await record_punch(session=session, ctx=ctx, payload=payload, client_ip=client_ip)
+
+
+@router.post("/biometric/push", response_model=BiometricPushResponse)
+async def biometric_push(
+    payload: BiometricPushRequest,
+    tenant_id: uuid.UUID = Header(..., alias="X-Tenant-ID"),
+    api_key: str = Header(..., alias="X-Biometric-Key"),
+    session: AsyncSession = Depends(get_platform_db),
+) -> BiometricPushResponse:
+    await activate_tenant_rls(session, tenant_id=tenant_id)
+    return await ingest_biometric_push(
+        session=session,
+        tenant_id=tenant_id,
+        raw_api_key=api_key,
+        payload=payload,
+    )
+
+
+@router.get("/daily", response_model=list[DailyAttendanceItem])
+async def get_daily(
+    start_date: date = Query(...),
+    end_date: date = Query(...),
+    employee_id: uuid.UUID | None = None,
+    ctx: TenantContext = Depends(require_permission("attendance.view")),
+    session: AsyncSession = Depends(get_tenant_db),
+) -> list[DailyAttendanceItem]:
+    return await list_daily_attendance(
+        session=session,
+        ctx=ctx,
+        start_date=start_date,
+        end_date=end_date,
+        employee_id=employee_id,
+    )
+
+
+@router.post("/regularizations", response_model=RegularizationResponse, status_code=201)
+async def post_regularization(
+    payload: RegularizationCreateRequest,
+    ctx: TenantContext = Depends(require_permission("attendance.create")),
+    session: AsyncSession = Depends(get_tenant_db),
+) -> RegularizationResponse:
+    return await submit_regularization(session=session, ctx=ctx, payload=payload)
+
+
+@router.post("/cutoff-lock", response_model=CutoffLockResponse)
+async def post_cutoff_lock(
+    payload: CutoffLockRequest,
+    ctx: TenantContext = Depends(require_permission("attendance.edit")),
+    session: AsyncSession = Depends(get_tenant_db),
+) -> CutoffLockResponse:
+    return await lock_attendance_cutoff(session=session, ctx=ctx, payload=payload)

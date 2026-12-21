@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Surfaces & Borders */
+  --karya-bg-canvas: #f8fafc;
+  --karya-bg-surface: #ffffff;
+  --karya-bg-subtle: #f1f5f9;
+  --karya-border-default: #e2e8f0;
+  --karya-border-strong: #cbd5e1;
+
+  /* Typography */
+  --karya-text-primary: #0f172a;
+  --karya-text-secondary: #475569;
+  --karya-text-muted: #64748b;
+
+  /* Brand & Semantic */
+  --karya-brand: #3730a3;
+  --karya-brand-hover: #312e81;
+  --karya-brand-soft: #eef2ff;
+  --karya-accent: #0f766e;
+
+  --karya-success-fg: #065f46;
+  --karya-success-bg: #ecfdf5;
+  --karya-success-border: #a7f3d0;
+  --karya-warning-fg: #92400e;
+  --karya-warning-bg: #fffbeb;
+  --karya-warning-border: #fde68a;
+  --karya-danger-fg: #991b1b;
+  --karya-danger-bg: #fef2f2;
+  --karya-danger-border: #fecaca;
+  --karya-info-fg: #1e40af;
+  --karya-info-bg: #eff6ff;
+  --karya-info-border: #bfdbfe;
+
+  /* Focus Ring (WCAG 2.2 AA) */
+  --karya-focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #3730a3;
+
+  /* Radii & Motion */
+  --karya-radius-sm: 6px;
+  --karya-radius-md: 8px;
+  --karya-radius-lg: 12px;
+  --karya-ease-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
+  --karya-ease-panel: 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme="dark"] {
+  --karya-bg-canvas: #0b1120;
+  --karya-bg-surface: #0f172a;
+  --karya-bg-subtle: #1e293b;
+  --karya-border-default: #1e293b;
+  --karya-border-strong: #334155;
+  --karya-text-primary: #f8fafc;
+  --karya-text-secondary: #cbd5e1;
+  --karya-text-muted: #94a3b8;
+  --karya-brand: #6366f1;
+  --karya-brand-hover: #818cf8;
+  --karya-brand-soft: rgba(99, 102, 241, 0.16);
+}
+
+body {
+  background-color: var(--karya-bg-canvas);
+  color: var(--karya-text-primary);
+  font-feature-settings: "cv05" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--karya-focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

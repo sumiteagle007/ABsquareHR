@@ -1,0 +1,147 @@
+# KaryaHR Full-Stack UAT / Testing Stack (Single-VM AWS Mumbai ap-south-1 or Local Docker)
+# Runs PostgreSQL 16 (FORCE RLS via non-owner karyahr_app role), Redis 7,
+# Alembic Migrator + Demo Seeder, FastAPI, Consolidated Celery Worker, Next.js Standalone UI, and Caddy.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: karyahr-uat-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: karyahr_migrator
+      POSTGRES_PASSWORD: ${MIGRATOR_DB_PASSWORD:-karyahr_migrator_dev_secret}
+      POSTGRES_DB: karyahr
+    volumes:
+      - uat_pgdata:/var/lib/postgresql/data
+      - ./infra/docker/init-db.sql:/docker-entrypoint-initdb.d/01-init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U karyahr_migrator -d karyahr"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    container_name: karyahr-uat-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - uat_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrator_seeder:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: karyahr-uat-migrator
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-staging}
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://karyahr_migrator:${MIGRATOR_DB_PASSWORD:-karyahr_migrator_dev_secret}@postgres:5432/karyahr
+      DATABASE_URL: postgresql+asyncpg://karyahr_app:${APP_DB_PASSWORD:-karyahr_app_dev_secret}@postgres:5432/karyahr
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-uat-change-me-random-64-byte-jwt-signing-secret-key-2026}
+      ENVELOPE_ENCRYPTION_KEY: ${ENVELOPE_ENCRYPTION_KEY:-uat-change-me-random-32-byte-envelope-encryption-key-26}
+      UAT_DEMO_CREDENTIAL: ${UAT_DEMO_CREDENTIAL:-KaryaUAT#2026}
+    command:
+      - /bin/sh
+      - -c
+      - "/app/.venv/bin/alembic upgrade head && /app/.venv/bin/python scripts/seed_uat_demo.py"
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: karyahr-uat-api
+    restart: unless-stopped
+    depends_on:
+      migrator_seeder:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-staging}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      DATABASE_URL: postgresql+asyncpg://karyahr_app:${APP_DB_PASSWORD:-karyahr_app_dev_secret}@postgres:5432/karyahr
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://karyahr_migrator:${MIGRATOR_DB_PASSWORD:-karyahr_migrator_dev_secret}@postgres:5432/karyahr
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-uat-change-me-random-64-byte-jwt-signing-secret-key-2026}
+      ENVELOPE_ENCRYPTION_KEY: ${ENVELOPE_ENCRYPTION_KEY:-uat-change-me-random-32-byte-envelope-encryption-key-26}
+
+  worker:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: karyahr-uat-worker
+    restart: unless-stopped
+    depends_on:
+      migrator_seeder:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-staging}
+      DATABASE_URL: postgresql+asyncpg://karyahr_app:${APP_DB_PASSWORD:-karyahr_app_dev_secret}@postgres:5432/karyahr
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-uat-change-me-random-64-byte-jwt-signing-secret-key-2026}
+      ENVELOPE_ENCRYPTION_KEY: ${ENVELOPE_ENCRYPTION_KEY:-uat-change-me-random-32-byte-envelope-encryption-key-26}
+    command:
+      - /app/.venv/bin/celery
+      - -A
+      - src.core.celery_app:celery_app
+      - worker
+      - -Q
+      - critical_payroll,pdf_exports,notifications,bulk_imports
+      - --concurrency=2
+      - --loglevel=INFO
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: /api/v1
+    container_name: karyahr-uat-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: karyahr-uat-caddy
+    restart: unless-stopped
+    depends_on:
+      - api
+      - web
+    environment:
+      UAT_SITE_ADDRESS: ${UAT_SITE_ADDRESS:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/docker/Caddyfile.uat:/etc/caddy/Caddyfile:ro
+      - uat_caddy_data:/data
+      - uat_caddy_config:/config
+
+volumes:
+  uat_pgdata:
+  uat_redisdata:
+  uat_caddy_data:
+  uat_caddy_config:

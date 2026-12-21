@@ -1,0 +1,184 @@
+"""Auth, MFA, workspace switching, and session HTTP endpoints."""
+
+from __future__ import annotations
+
+import uuid
+
+from fastapi import APIRouter, Cookie, Depends, Response
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.core.config import settings
+from src.core.database import TenantContext, get_platform_db
+from src.core.exceptions import UnauthorizedError
+from src.core.redis import AuthVersionStore, get_auth_store
+from src.core.security import decode_token
+from src.identity.dependencies import (
+    get_current_context,
+    get_optional_current_context,
+    get_tenant_db,
+)
+from src.identity.schemas import (
+    AuthMeResponse,
+    AuthTokenResponse,
+    LoginRequest,
+    MfaConfirmSetupRequest,
+    MfaSetupResponse,
+    MfaVerifyRequest,
+    SwitchTenantRequest,
+)
+from src.identity.service import (
+    build_auth_me,
+    confirm_mfa_setup,
+    login_with_password,
+    refresh_session,
+    setup_mfa_for_identity,
+    switch_tenant_workspace,
+    verify_mfa_challenge,
+)
+
+router = APIRouter(prefix="/auth", tags=["Authentication & Identity"])
+
+_REFRESH_COOKIE_NAME = "karyahr_refresh_token"
+
+
+def _set_refresh_cookie(response: Response, refresh_token: str | None) -> None:
+    if refresh_token is None:
+        return
+    response.set_cookie(
+        key=_REFRESH_COOKIE_NAME,
+        value=refresh_token,
+        httponly=True,
+        secure=settings.use_secure_cookies,
+        samesite="lax",
+        max_age=settings.refresh_token_ttl_days * 86400,
+        path="/api/v1/auth",
+    )
+
+
+@router.post("/login", response_model=AuthTokenResponse)
+async def login(
+    payload: LoginRequest,
+    response: Response,
+    session: AsyncSession = Depends(get_platform_db),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
+) -> AuthTokenResponse:
+    token_res, refresh_token = await login_with_password(
+        session=session,
+        auth_store=auth_store,
+        email=payload.email,
+        password=payload.password,
+        tenant_slug=payload.tenant_slug,
+    )
+    _set_refresh_cookie(response, refresh_token)
+    return token_res
+
+
+@router.post("/mfa/verify", response_model=AuthTokenResponse)
+async def mfa_verify(
+    payload: MfaVerifyRequest,
+    response: Response,
+    session: AsyncSession = Depends(get_platform_db),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
+) -> AuthTokenResponse:
+    token_res, refresh_token = await verify_mfa_challenge(
+        session=session,
+        auth_store=auth_store,
+        challenge_token=payload.mfa_challenge_token,
+        code=payload.code,
+    )
+    _set_refresh_cookie(response, refresh_token)
+    return token_res
+
+
+@router.post("/mfa/setup", response_model=MfaSetupResponse)
+async def mfa_setup(
+    mfa_challenge_token: str | None = None,
+    ctx: TenantContext | None = Depends(get_optional_current_context),
+    session: AsyncSession = Depends(get_platform_db),
+) -> MfaSetupResponse:
+    if ctx is not None:
+        identity_id = ctx.identity_id
+    elif mfa_challenge_token:
+        decoded = decode_token(mfa_challenge_token, expected_type="mfa_challenge")
+        identity_id = uuid.UUID(str(decoded["sub"]))
+    else:
+        raise UnauthorizedError("Authentication required to configure MFA.")
+    return await setup_mfa_for_identity(session, identity_id)
+
+
+@router.post("/mfa/confirm")
+async def mfa_confirm(
+    payload: MfaConfirmSetupRequest,
+    mfa_challenge_token: str | None = None,
+    ctx: TenantContext | None = Depends(get_optional_current_context),
+    session: AsyncSession = Depends(get_platform_db),
+) -> dict[str, str]:
+    if ctx is not None:
+        identity_id = ctx.identity_id
+    elif mfa_challenge_token:
+        decoded = decode_token(mfa_challenge_token, expected_type="mfa_challenge")
+        identity_id = uuid.UUID(str(decoded["sub"]))
+    else:
+        raise UnauthorizedError("Authentication required.")
+    await confirm_mfa_setup(session, identity_id, payload.code)
+    return {"status": "mfa_enabled"}
+
+
+@router.post("/switch-tenant", response_model=AuthTokenResponse)
+async def switch_tenant(
+    payload: SwitchTenantRequest,
+    response: Response,
+    ctx: TenantContext = Depends(get_current_context),
+    session: AsyncSession = Depends(get_platform_db),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
+) -> AuthTokenResponse:
+    token_res, refresh_token = await switch_tenant_workspace(
+        session=session,
+        auth_store=auth_store,
+        identity_id=ctx.identity_id,
+        target_tenant_id=payload.tenant_id,
+    )
+    _set_refresh_cookie(response, refresh_token)
+    return token_res
+
+
+@router.post("/refresh", response_model=AuthTokenResponse)
+async def refresh(
+    response: Response,
+    karyahr_refresh_token: str | None = Cookie(default=None),
+    session: AsyncSession = Depends(get_platform_db),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
+) -> AuthTokenResponse:
+    if not karyahr_refresh_token:
+        raise UnauthorizedError("No refresh cookie present.")
+    token_res, new_refresh = await refresh_session(
+        session=session,
+        auth_store=auth_store,
+        refresh_token=karyahr_refresh_token,
+    )
+    _set_refresh_cookie(response, new_refresh)
+    return token_res
+
+
+@router.post("/logout")
+async def logout(
+    response: Response,
+    karyahr_refresh_token: str | None = Cookie(default=None),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
+) -> dict[str, str]:
+    if karyahr_refresh_token:
+        try:
+            payload = decode_token(karyahr_refresh_token, expected_type="refresh")
+            await auth_store.revoke_refresh_jti(str(payload["jti"]))
+        except UnauthorizedError:
+            pass
+    response.delete_cookie(key=_REFRESH_COOKIE_NAME, path="/api/v1/auth")
+    return {"status": "logged_out"}
+
+
+@router.get("/me", response_model=AuthMeResponse)
+async def me(
+    ctx: TenantContext = Depends(get_current_context),
+    session: AsyncSession = Depends(get_tenant_db),
+) -> AuthMeResponse:
+    return await build_auth_me(tenant_session=session, ctx=ctx)
