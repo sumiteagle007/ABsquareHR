@@ -320,8 +320,14 @@ async def build_auth_me(
     tenant_session: AsyncSession,
     ctx: TenantContext,
 ) -> AuthMeResponse:
+    from sqlalchemy import func
+
+    from src.attendance.models import Shift
     from src.employees.models import Employee
     from src.identity.dependencies import load_actor_grants
+    from src.leave.models import LeaveType
+    from src.org.models import Branch
+    from src.payroll.models import PayrollRun
 
     identity = (
         await tenant_session.execute(select(Identity).where(Identity.id == ctx.identity_id))
@@ -351,30 +357,81 @@ async def build_auth_me(
         )
     ).scalar_one_or_none()
 
+    branch_cnt = int(
+        (
+            await tenant_session.execute(
+                select(func.count()).select_from(Branch).where(
+                    Branch.tenant_id == ctx.tenant_id, Branch.deleted_at.is_(None)
+                )
+            )
+        ).scalar_one()
+        or 0
+    )
+    shift_cnt = int(
+        (
+            await tenant_session.execute(
+                select(func.count()).select_from(Shift).where(
+                    Shift.tenant_id == ctx.tenant_id, Shift.deleted_at.is_(None)
+                )
+            )
+        ).scalar_one()
+        or 0
+    )
+    leave_cnt = int(
+        (
+            await tenant_session.execute(
+                select(func.count()).select_from(LeaveType).where(
+                    LeaveType.tenant_id == ctx.tenant_id, LeaveType.deleted_at.is_(None)
+                )
+            )
+        ).scalar_one()
+        or 0
+    )
+    emp_cnt = int(
+        (
+            await tenant_session.execute(
+                select(func.count()).select_from(Employee).where(
+                    Employee.tenant_id == ctx.tenant_id, Employee.deleted_at.is_(None)
+                )
+            )
+        ).scalar_one()
+        or 0
+    )
+    run_cnt = int(
+        (
+            await tenant_session.execute(
+                select(func.count()).select_from(PayrollRun).where(
+                    PayrollRun.tenant_id == ctx.tenant_id, PayrollRun.deleted_at.is_(None)
+                )
+            )
+        ).scalar_one()
+        or 0
+    )
+
     checklist = [
         SetupChecklistItem(
             id="legal_entity",
-            title="Legal Entity, Workspace & 10 Default RBAC Templates Provisioned",
+            title="Legal Entity, Workspace & Default RBAC Templates Provisioned",
             completed=True,
-            phase="MVP 1A (Sprint 1)",
+            phase="Organization",
         ),
         SetupChecklistItem(
             id="org_policies",
-            title="Branches, Departments, Shifts & Leave Policies",
-            completed=False,
-            phase="MVP 1A (Sprint 2)",
+            title="Branches, Departments, Shifts & Leave Policies Configured",
+            completed=(branch_cnt > 0 and shift_cnt > 0 and leave_cnt > 0),
+            phase="Policies & Shifts",
         ),
         SetupChecklistItem(
             id="employee_import",
-            title="Bulk Import Employees & Mid-Year YTD Opening Balances",
-            completed=False,
-            phase="MVP 1A (Sprint 3)",
+            title="Employees Onboarded / Bulk Imported into Directory",
+            completed=(emp_cnt > 1),
+            phase="Workforce",
         ),
         SetupChecklistItem(
             id="dry_run_payroll",
-            title="Run First Sandbox Dry-Run Payroll",
-            completed=False,
-            phase="MVP 1A (Sprint 5)",
+            title="Run First Sandbox Dry-Run or Live Monthly Payroll",
+            completed=(run_cnt > 0),
+            phase="India Payroll",
         ),
     ]
 

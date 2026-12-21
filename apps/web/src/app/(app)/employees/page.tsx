@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FileSpreadsheet, Plus, Search } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
+import { generateId } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
 import { StatusBadge, type BadgeTone } from "@/components/ui/badge";
@@ -110,7 +111,7 @@ export default function EmployeesPage() {
       apiFetch("/employees", {
         method: "POST",
         token,
-        idempotencyKey: crypto.randomUUID(),
+        idempotencyKey: generateId(),
         body: JSON.stringify({
           first_name: firstName,
           last_name: lastName,
@@ -144,7 +145,7 @@ export default function EmployeesPage() {
       apiFetch<{ imported_count: number }>("/employees/import/commit", {
         method: "POST",
         token,
-        idempotencyKey: crypto.randomUUID(),
+        idempotencyKey: generateId(),
         body: JSON.stringify({ rows: preview?.valid_rows ?? [] }),
       }),
     onSuccess: (res) => {

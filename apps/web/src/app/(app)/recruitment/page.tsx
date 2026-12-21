@@ -18,6 +18,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
+import { copyToClipboard } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
 import { StatusBadge, type BadgeTone } from "@/components/ui/badge";
@@ -936,7 +937,7 @@ export default function RecruitmentPage() {
                   size="sm"
                   variant="ghost"
                   onClick={() => {
-                    void navigator.clipboard?.writeText(publicCareersPath);
+                    void copyToClipboard(publicCareersPath);
                     pushToast({ tone: "info", title: "Public Careers endpoint copied." });
                   }}
                 >

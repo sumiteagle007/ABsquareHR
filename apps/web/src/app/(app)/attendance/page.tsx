@@ -4,6 +4,7 @@ import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, CloudOff, MapPin, RefreshCw } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
+import { generateId } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import {
   enqueueOfflinePunch,
@@ -131,7 +132,7 @@ export default function AttendancePage() {
 
       if (!navigator.onLine) {
         await enqueueOfflinePunch({
-          id: crypto.randomUUID(),
+          id: generateId(),
           punch_type: punchType,
           client_punch_utc: new Date().toISOString(),
           lat,
@@ -145,7 +146,7 @@ export default function AttendancePage() {
       return apiFetch<Record<string, unknown>>("/attendance/punch", {
         method: "POST",
         token,
-        idempotencyKey: crypto.randomUUID(),
+        idempotencyKey: generateId(),
         body: JSON.stringify({
           punch_type: punchType,
           source: "pwa",
@@ -182,7 +183,7 @@ export default function AttendancePage() {
       apiFetch("/attendance/regularizations", {
         method: "POST",
         token,
-        idempotencyKey: crypto.randomUUID(),
+        idempotencyKey: generateId(),
         body: JSON.stringify({
           work_date: regDate,
           requested_in: new Date(`${regDate}T${regIn}:00`).toISOString(),

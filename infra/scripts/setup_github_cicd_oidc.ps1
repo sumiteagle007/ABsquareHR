@@ -106,7 +106,11 @@ $ghTrustJson = @"
             "repo:${GitHubRepo}:ref:refs/heads/main",
             "repo:${GitHubRepo}:ref:refs/tags/v*",
             "repo:${GitHubRepo}:environment:uat",
-            "repo:${GitHubRepo}:environment:production"
+            "repo:${GitHubRepo}:environment:production",
+            "repo:sumiteagle007@371767532/KaryaHR@1505371939:ref:refs/heads/main",
+            "repo:sumiteagle007@371767532/KaryaHR@1505371939:ref:refs/tags/v*",
+            "repo:sumiteagle007@371767532/KaryaHR@1505371939:environment:uat",
+            "repo:sumiteagle007@371767532/KaryaHR@1505371939:environment:production"
           ]
         }
       }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, X } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
+import { generateId } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
 import { StatusBadge, type BadgeTone } from "@/components/ui/badge";
@@ -70,7 +71,7 @@ export default function InboxPage() {
       apiFetch(`/inbox/${instanceId}/decision`, {
         method: "POST",
         token,
-        idempotencyKey: crypto.randomUUID(),
+        idempotencyKey: generateId(),
         body: JSON.stringify({ decision, remarks }),
       }),
     onSuccess: () => {
@@ -91,7 +92,7 @@ export default function InboxPage() {
       apiFetch("/inbox/bulk-approve", {
         method: "POST",
         token,
-        idempotencyKey: crypto.randomUUID(),
+        idempotencyKey: generateId(),
         body: JSON.stringify({ instance_ids: instanceIds }),
       }),
     onSuccess: () => {

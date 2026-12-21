@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
+import { generateId } from "@/lib/utils";
 
 export type ToastTone = "success" | "error" | "danger" | "warning" | "info";
 
@@ -22,7 +23,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = React.useState<ToastItem[]>([]);
 
   const pushToast = React.useCallback((toast: Omit<ToastItem, "id">) => {
-    const id = crypto.randomUUID();
+    const id = generateId();
     setToasts((prev) => [...prev.slice(-2), { ...toast, id }]);
     if (toast.tone === "success" || toast.tone === "info" || toast.tone === "warning") {
       setTimeout(() => {

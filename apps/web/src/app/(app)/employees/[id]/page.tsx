@@ -4,6 +4,7 @@ import * as React from "react";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch, ApiError } from "@/lib/api-client";
+import { generateId } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
 import { StatusBadge } from "@/components/ui/badge";
@@ -77,7 +78,7 @@ export default function Employee360Page() {
       apiFetch(`/employees/${params.id}/compensation-revisions`, {
         method: "POST",
         token,
-        idempotencyKey: crypto.randomUUID(),
+        idempotencyKey: generateId(),
         body: JSON.stringify({
           effective_from: revDate,
           annual_ctc: revCtc,

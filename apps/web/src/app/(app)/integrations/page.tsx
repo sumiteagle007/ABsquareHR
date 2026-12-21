@@ -17,6 +17,7 @@ import {
   Webhook,
 } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
+import { copyToClipboard } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
 import { StatusBadge } from "@/components/ui/badge";
@@ -918,7 +919,7 @@ export default function IntegrationsPage() {
                     size="sm"
                     variant="ghost"
                     onClick={() => {
-                      void navigator.clipboard?.writeText(mintedKeyOnce);
+                      void copyToClipboard(mintedKeyOnce);
                       pushToast({ tone: "info", title: "API key copied." });
                     }}
                   >

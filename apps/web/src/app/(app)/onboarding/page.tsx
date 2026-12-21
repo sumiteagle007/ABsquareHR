@@ -63,14 +63,20 @@ export default function OnboardingPage() {
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
 
+  const canManagePreJoiners = Boolean(me?.permissions.includes("emp.create"));
   const canViewDisciplinary = Boolean(
     me?.role_codes.some((r) => r === "company_owner" || r === "hr_head")
   );
-  const [tab, setTab] = React.useState("prejoiners");
+  const [tab, setTab] = React.useState("tasks");
+  React.useEffect(() => {
+    if (canManagePreJoiners) {
+      setTab("prejoiners");
+    }
+  }, [canManagePreJoiners]);
 
   const pjQ = useQuery({
     queryKey: ["onboarding", "pre-joiners", me?.tenant_id],
-    enabled: Boolean(token),
+    enabled: Boolean(token && canManagePreJoiners),
     queryFn: () => apiFetch<PreJoinerRow[]>("/onboarding/pre-joiners", { token }),
   });
 
@@ -136,7 +142,9 @@ export default function OnboardingPage() {
           activeId={tab}
           onChange={setTab}
           items={[
-            { id: "prejoiners", label: "Pre-Joiner KYC", count: pjQ.data?.length ?? 0 },
+            ...(canManagePreJoiners
+              ? [{ id: "prejoiners", label: "Pre-Joiner KYC", count: pjQ.data?.length ?? 0 }]
+              : []),
             { id: "tasks", label: "Checklists" },
             { id: "assets", label: "Asset Register" },
             ...(canViewDisciplinary ? [{ id: "disciplinary", label: "Disciplinary Vault" }] : []),

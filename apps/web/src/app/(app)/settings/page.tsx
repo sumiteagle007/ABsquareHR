@@ -57,6 +57,7 @@ export default function SettingsBuildersPage() {
   const { pushToast } = useToast();
 
   const isCompanyOwner = Boolean(me?.role_codes.includes("company_owner"));
+  const canViewRoles = Boolean(me?.permissions.includes("roles.view"));
   const [tab, setTab] = React.useState("workflows");
 
   // Workflow Simulator state
@@ -71,7 +72,7 @@ export default function SettingsBuildersPage() {
 
   const rolesQ = useQuery({
     queryKey: ["builders", "roles", me?.tenant_id],
-    enabled: Boolean(token && tab === "roles"),
+    enabled: Boolean(token && canViewRoles && tab === "roles"),
     queryFn: () => apiFetch<RoleRow[]>("/builders/roles", { token }),
   });
 
@@ -171,7 +172,7 @@ export default function SettingsBuildersPage() {
           onChange={setTab}
           items={[
             { id: "workflows", label: "Workflow Builder & Simulator" },
-            { id: "roles", label: "Roles & Permissions" },
+            ...(canViewRoles ? [{ id: "roles", label: "Roles & Permissions" }] : []),
             { id: "fields", label: "Custom Fields" },
             ...(isCompanyOwner ? [{ id: "portability", label: "Tenant Data Takeout" }] : []),
           ]}

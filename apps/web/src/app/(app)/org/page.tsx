@@ -4,6 +4,7 @@ import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
+import { generateId } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
 import { StatusBadge } from "@/components/ui/badge";
@@ -98,7 +99,7 @@ export default function OrganizationPage() {
         return apiFetch("/org/branches", {
           method: "POST",
           token,
-          idempotencyKey: crypto.randomUUID(),
+          idempotencyKey: generateId(),
           body: JSON.stringify({ name, state_code: codeOrState }),
         });
       }
@@ -106,7 +107,7 @@ export default function OrganizationPage() {
         return apiFetch("/org/departments", {
           method: "POST",
           token,
-          idempotencyKey: crypto.randomUUID(),
+          idempotencyKey: generateId(),
           body: JSON.stringify({ name, code: codeOrState }),
         });
       }
@@ -114,14 +115,14 @@ export default function OrganizationPage() {
         return apiFetch("/org/designations", {
           method: "POST",
           token,
-          idempotencyKey: crypto.randomUUID(),
+          idempotencyKey: generateId(),
           body: JSON.stringify({ name, code: codeOrState }),
         });
       }
       return apiFetch("/org/pay-groups", {
         method: "POST",
         token,
-        idempotencyKey: crypto.randomUUID(),
+        idempotencyKey: generateId(),
         body: JSON.stringify({ name, day_calc_basis: dayBasis }),
       });
     },
