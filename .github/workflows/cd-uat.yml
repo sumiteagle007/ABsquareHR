@@ -84,6 +84,7 @@ jobs:
             commands: [
               "#!/usr/bin/env bash",
               "set -euo pipefail",
+              "export HOME=/root",
               "mkdir -p /opt/karyahr && cd /opt/karyahr",
               "git config --global --add safe.directory /opt/karyahr",
               "if [ -f .env.uat ]; then cp -a .env.uat /tmp/.env.uat.cicd.bak; fi",
