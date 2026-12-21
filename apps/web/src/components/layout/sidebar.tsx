@@ -94,6 +94,7 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/onboarding",
     icon: UserCheck,
     requiredPermissions: ["emp.create", "emp.edit"],
+    requireNonSelfRoleForView: true,
     availableInSprint1: true,
   },
   {

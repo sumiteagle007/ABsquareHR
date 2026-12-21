@@ -82,6 +82,7 @@ jobs:
 
           PARAMS=$(jq -nc --arg repo "$REPO_URL" --arg sha "$TARGET_SHA" '{
             commands: [
+              "#!/usr/bin/env bash",
               "set -euo pipefail",
               "mkdir -p /opt/karyahr && cd /opt/karyahr",
               "git config --global --add safe.directory /opt/karyahr",
