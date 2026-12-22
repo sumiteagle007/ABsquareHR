@@ -139,12 +139,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Sidebar me={me} collapsed={collapsed} onToggleCollapse={() => setCollapsed((c) => !c)} />
 
       <div className="flex min-w-0 flex-1 flex-col pb-16 md:pb-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-4 md:px-6">
-          <div className="flex items-center gap-3">
-            <span className="md:hidden">
+        <header className="sticky top-0 z-30 flex h-14 min-w-0 items-center justify-between gap-2 border-b border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 md:gap-3 md:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-3">
+            <span className="shrink-0 md:hidden">
               <KaryaLogo href="/dashboard" className="h-8" />
             </span>
-            <span className="truncate text-[13px] font-medium text-[var(--karya-text-secondary)]">
+            <span className="min-w-0 truncate text-[13px] font-medium text-[var(--karya-text-secondary)]">
               {me ? `${me.tenant_name}` : "KaryaHR"}
             </span>
           </div>
@@ -163,7 +163,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </kbd>
           </button>
 
-          <div className="relative flex items-center gap-2.5">
+          <div className="relative flex shrink-0 items-center gap-1 sm:gap-2.5">
             {me && me.workspaces.length > 1 && (
               <select
                 aria-label="Switch workspace"
