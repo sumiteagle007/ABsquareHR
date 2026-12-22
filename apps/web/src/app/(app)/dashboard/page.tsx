@@ -49,9 +49,7 @@ interface LeaveBalanceSummary {
   available: string;
 }
 
-interface DailyAttItem {
-  id: string;
-  work_date: string;
+interface TodayAttItem {
   status: string;
   worked_mins: number;
 }
@@ -110,8 +108,6 @@ export default function DashboardPage() {
     "performance.approve",
   ].some((p) => permSet.has(p));
 
-  const todayStr = new Date().toISOString().slice(0, 10);
-
   const empSummaryQ = useQuery({
     queryKey: ["dashboard", "employees-count", me?.tenant_id],
     enabled: Boolean(token && canViewDirectory),
@@ -125,13 +121,9 @@ export default function DashboardPage() {
   });
 
   const todayAttQ = useQuery({
-    queryKey: ["dashboard", "today-attendance", me?.tenant_id, todayStr],
-    enabled: Boolean(token && permSet.has("attendance.view")),
-    queryFn: () =>
-      apiFetch<DailyAttItem[]>(
-        `/attendance/daily?start_date=${todayStr}&end_date=${todayStr}`,
-        { token }
-      ),
+    queryKey: ["attendance", "today", me?.tenant_id],
+    enabled: Boolean(token && me?.employee_id && permSet.has("attendance.view")),
+    queryFn: () => apiFetch<TodayAttItem>("/attendance/today", { token }),
   });
 
   const inboxQ = useQuery({
@@ -211,7 +203,7 @@ export default function DashboardPage() {
     (sum, b) => sum + (Number(b.available) || 0),
     0
   );
-  const todayPunch = (todayAttQ.data ?? [])[0];
+  const todayPunch = todayAttQ.data;
   const pendingInboxCount = inboxQ.data?.items.length ?? 0;
 
   const quickActions: Array<{

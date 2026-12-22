@@ -50,6 +50,16 @@ export function MobileMenu({
   onLogout: () => void;
 }) {
   const permSet = React.useMemo(() => new Set(me?.permissions ?? []), [me]);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const links: MenuLink[] = [
