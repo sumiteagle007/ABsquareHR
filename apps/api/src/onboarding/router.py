@@ -25,7 +25,9 @@ from src.onboarding.schemas import (
     PreJoinerCreateRequest,
     PreJoinerKycSubmitRequest,
     PreJoinerResponse,
+    PublicPreJoinerKycResponse,
     PublicPreJoinerKycSubmitRequest,
+    PublicPreJoinerPortalResponse,
     ShiftRosterBulkRequest,
     ShiftRosterResponse,
 )
@@ -50,6 +52,15 @@ async def invite_pre_joiner(
     return await service.create_pre_joiner(session, ctx, payload)
 
 
+@router.post("/pre-joiners/{pre_joiner_id}/resend", response_model=PreJoinerResponse)
+async def resend_pre_joiner(
+    pre_joiner_id: uuid.UUID,
+    ctx: TenantContext = Depends(require_permission("emp.create")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> PreJoinerResponse:
+    return await service.resend_pre_joiner_invite(session, ctx, pre_joiner_id)
+
+
 @router.post("/pre-joiners/{pre_joiner_id}/kyc", response_model=PreJoinerResponse)
 async def submit_kyc(
     pre_joiner_id: uuid.UUID,
@@ -60,12 +71,27 @@ async def submit_kyc(
     return await service.submit_pre_joiner_kyc(session, ctx, pre_joiner_id, payload)
 
 
-@router.post("/public/pre-joiners/{pre_joiner_id}/kyc", response_model=PreJoinerResponse)
+@router.get("/public/pre-joiners/{pre_joiner_id}", response_model=PublicPreJoinerPortalResponse)
+async def get_public_pre_joiner(
+    pre_joiner_id: uuid.UUID,
+    tenant_id: uuid.UUID = Query(...),
+    token: str = Query(..., min_length=16, max_length=256),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
+) -> PublicPreJoinerPortalResponse:
+    return await service.get_public_pre_joiner_portal(
+        session,
+        pre_joiner_id,
+        tenant_id=tenant_id,
+        invite_token=token,
+    )
+
+
+@router.post("/public/pre-joiners/{pre_joiner_id}/kyc", response_model=PublicPreJoinerKycResponse)
 async def submit_public_kyc(
     pre_joiner_id: uuid.UUID,
     payload: PublicPreJoinerKycSubmitRequest,
     session: AsyncSession = Depends(get_platform_db, scope="function"),
-) -> PreJoinerResponse:
+) -> PublicPreJoinerKycResponse:
     return await service.submit_public_pre_joiner_kyc(session, pre_joiner_id, payload)
 
 

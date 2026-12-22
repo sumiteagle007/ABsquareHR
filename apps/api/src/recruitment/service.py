@@ -29,7 +29,7 @@ from src.identity.rbac import (
 from src.identity.service import write_audit_log
 from src.notifications.service import dispatch_notification
 from src.onboarding.models import LetterTemplate, PreJoiner
-from src.onboarding.service import render_safe_letter
+from src.onboarding.service import deliver_pre_joiner_invite, render_safe_letter
 from src.org.models import Branch, Department, Designation, LegalEntity
 from src.payroll.exports import build_payslip_pdf_bytes
 from src.platform.models import Tenant
@@ -1510,6 +1510,7 @@ async def respond_to_public_offer(
     )
     session.add(pj)
     await session.flush()
+    await deliver_pre_joiner_invite(pj, pj_raw_token)
     offer.pre_joiner_id = pj.id
 
     await write_audit_log(

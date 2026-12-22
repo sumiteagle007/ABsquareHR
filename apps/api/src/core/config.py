@@ -49,6 +49,12 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000"]
     cookie_secure: bool | None = None
 
+    email_transport: str = "log"
+    ses_from_email: str = ""
+    ses_region: str = "ap-south-1"
+    public_app_url: str = "http://127.0.0.1:43127"
+    mail_outbox_path: str = ""
+
     @property
     def use_secure_cookies(self) -> bool:
         if self.cookie_secure is not None:

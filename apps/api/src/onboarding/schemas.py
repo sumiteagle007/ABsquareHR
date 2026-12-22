@@ -29,7 +29,26 @@ class PreJoinerResponse(BaseModel):
     submitted_data: dict[str, Any]
     converted_employee_id: uuid.UUID | None
     invite_token: str | None = None
+    invite_url: str | None = None
+    invite_email_status: str = "pending"
+    invite_email_error: str | None = None
+    invite_sent_at: datetime | None = None
     token_expires_at: datetime
+
+
+class PublicPreJoinerPortalResponse(BaseModel):
+    id: uuid.UUID
+    full_name: str
+    email: str
+    expected_doj: date
+    status: str
+    token_expires_at: datetime
+
+
+class PublicPreJoinerKycResponse(BaseModel):
+    id: uuid.UUID
+    full_name: str
+    status: str
 
 
 class PreJoinerKycSubmitRequest(BaseModel):

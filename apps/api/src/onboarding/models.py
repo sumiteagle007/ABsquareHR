@@ -71,6 +71,11 @@ class PreJoiner(TenantScopedMixin, Base):
     status: Mapped[str] = mapped_column(
         String(32), nullable=False, default="invited", server_default=text("'invited'")
     )
+    invite_email_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="pending", server_default=text("'pending'")
+    )
+    invite_email_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    invite_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     submitted_data_jsonb: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
     )

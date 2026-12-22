@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
+import html
 import re
 import secrets
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from urllib.parse import quote
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.config import settings
 from src.core.database import TenantContext, activate_tenant_rls
 from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError
 from src.core.security import encrypt_secret, hash_password
@@ -23,6 +27,7 @@ from src.identity.dependencies import load_actor_grants
 from src.identity.models import Identity, Role, TenantMembership, UserRoleAssignment
 from src.identity.rbac import DataScope
 from src.identity.service import write_audit_log
+from src.notifications.mailer import send_transactional_email
 from src.onboarding.models import (
     EmployeeAsset,
     EmployeeDisciplinaryRecord,
@@ -46,7 +51,9 @@ from src.onboarding.schemas import (
     PreJoinerCreateRequest,
     PreJoinerKycSubmitRequest,
     PreJoinerResponse,
+    PublicPreJoinerKycResponse,
     PublicPreJoinerKycSubmitRequest,
+    PublicPreJoinerPortalResponse,
     ShiftRosterBulkRequest,
     ShiftRosterResponse,
 )
@@ -70,6 +77,77 @@ def render_safe_letter(body_template: str, variables: dict[str, str]) -> str:
         return str(variables.get(key, f"{{{{{key}}}}}"))
 
     return re.sub(r"\{\{\s*([a-zA-Z0-9_]+)\s*\}\}", _replace, body_template)
+
+
+def _pre_joiner_response(
+    pj: PreJoiner,
+    *,
+    invite_token: str | None = None,
+    invite_url: str | None = None,
+) -> PreJoinerResponse:
+    return PreJoinerResponse(
+        id=pj.id,
+        email=pj.email,
+        full_name=pj.full_name,
+        expected_doj=pj.expected_doj,
+        status=pj.status,
+        submitted_data=dict(pj.submitted_data_jsonb or {}),
+        converted_employee_id=pj.converted_employee_id,
+        invite_token=invite_token,
+        invite_url=invite_url,
+        invite_email_status=pj.invite_email_status,
+        invite_email_error=pj.invite_email_error,
+        invite_sent_at=pj.invite_sent_at,
+        token_expires_at=pj.token_expires_at,
+    )
+
+
+def build_pre_joiner_invite_url(*, pre_joiner_id: uuid.UUID, tenant_id: uuid.UUID, raw_token: str) -> str:
+    base = settings.public_app_url.rstrip("/")
+    return (
+        f"{base}/join/{pre_joiner_id}"
+        f"?tenant={tenant_id}&token={quote(raw_token, safe='')}"
+    )
+
+
+async def deliver_pre_joiner_invite(pj: PreJoiner, raw_token: str) -> str:
+    """Email the candidate a KYC link and record whether delivery succeeded."""
+    invite_url = build_pre_joiner_invite_url(
+        pre_joiner_id=pj.id,
+        tenant_id=pj.tenant_id,
+        raw_token=raw_token,
+    )
+    expires = pj.token_expires_at.astimezone(UTC).strftime("%d %b %Y")
+    safe_name = html.escape(pj.full_name)
+    safe_url = html.escape(invite_url)
+    subject = "Complete your KaryaHR joining KYC"
+    text_body = (
+        f"Hello {pj.full_name},\n\n"
+        "You have been invited to complete your joining KYC on KaryaHR.\n"
+        f"Expected date of joining: {pj.expected_doj.isoformat()}\n"
+        f"This link expires on {expires}.\n\n"
+        f"{invite_url}\n\n"
+        "If you were not expecting this invitation, you can ignore this email.\n"
+    )
+    html_body = (
+        f"<p>Hello {safe_name},</p>"
+        "<p>You have been invited to complete your joining KYC on KaryaHR.</p>"
+        f"<p>Expected date of joining: {pj.expected_doj.isoformat()}<br>"
+        f"This link expires on {expires}.</p>"
+        f'<p><a href="{safe_url}">Open your KYC form</a></p>'
+        "<p>If you were not expecting this invitation, you can ignore this email.</p>"
+    )
+    result = await asyncio.to_thread(
+        send_transactional_email,
+        to_email=pj.email,
+        subject=subject,
+        text_body=text_body,
+        html_body=html_body,
+    )
+    pj.invite_email_status = result.status
+    pj.invite_email_error = result.error
+    pj.invite_sent_at = datetime.now(UTC) if result.status in {"sent", "logged"} else None
+    return invite_url
 
 
 def verify_pre_joiner_invite_token(
@@ -124,17 +202,9 @@ async def create_pre_joiner(
     )
     session.add(pj)
     await session.flush()
-    return PreJoinerResponse(
-        id=pj.id,
-        email=pj.email,
-        full_name=pj.full_name,
-        expected_doj=pj.expected_doj,
-        status=pj.status,
-        submitted_data=dict(pj.submitted_data_jsonb),
-        converted_employee_id=pj.converted_employee_id,
-        invite_token=raw_token,
-        token_expires_at=pj.token_expires_at,
-    )
+    invite_url = await deliver_pre_joiner_invite(pj, raw_token)
+    await session.flush()
+    return _pre_joiner_response(pj, invite_token=raw_token, invite_url=invite_url)
 
 
 async def list_pre_joiners(session: AsyncSession, ctx: TenantContext) -> list[PreJoinerResponse]:
@@ -145,19 +215,69 @@ async def list_pre_joiners(session: AsyncSession, ctx: TenantContext) -> list[Pr
             .order_by(PreJoiner.expected_doj.asc())
         )
     ).scalars().all()
-    return [
-        PreJoinerResponse(
-            id=p.id,
-            email=p.email,
-            full_name=p.full_name,
-            expected_doj=p.expected_doj,
-            status=p.status,
-            submitted_data=dict(p.submitted_data_jsonb or {}),
-            converted_employee_id=p.converted_employee_id,
-            token_expires_at=p.token_expires_at,
+    return [_pre_joiner_response(p) for p in rows]
+
+
+async def resend_pre_joiner_invite(
+    session: AsyncSession, ctx: TenantContext, pre_joiner_id: uuid.UUID
+) -> PreJoinerResponse:
+    pj = (
+        await session.execute(
+            select(PreJoiner).where(
+                PreJoiner.tenant_id == ctx.tenant_id,
+                PreJoiner.id == pre_joiner_id,
+                PreJoiner.deleted_at.is_(None),
+            )
         )
-        for p in rows
-    ]
+    ).scalar_one_or_none()
+    if pj is None:
+        raise NotFoundError("Pre-joiner record not found.")
+    if pj.status in {"converted", "withdrawn"}:
+        raise ConflictError("Pre-joiner portal link is no longer active.", code="ALREADY_CONVERTED")
+
+    raw_token = secrets.token_urlsafe(32)
+    pj.portal_token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+    pj.token_expires_at = datetime.now(UTC) + timedelta(days=14)
+    pj.updated_by = ctx.identity_id
+    invite_url = await deliver_pre_joiner_invite(pj, raw_token)
+    await session.flush()
+    return _pre_joiner_response(pj, invite_token=raw_token, invite_url=invite_url)
+
+
+async def get_public_pre_joiner_portal(
+    session: AsyncSession,
+    pre_joiner_id: uuid.UUID,
+    *,
+    tenant_id: uuid.UUID,
+    invite_token: str,
+) -> PublicPreJoinerPortalResponse:
+    await activate_tenant_rls(session, tenant_id=tenant_id)
+    pj = (
+        await session.execute(
+            select(PreJoiner).where(
+                PreJoiner.tenant_id == tenant_id,
+                PreJoiner.id == pre_joiner_id,
+                PreJoiner.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if pj is None:
+        raise NotFoundError("Pre-joiner record not found.")
+    verify_pre_joiner_invite_token(
+        raw_token=invite_token,
+        expected_token_hash=pj.portal_token_hash,
+        token_expires_at=pj.token_expires_at,
+        status=pj.status,
+        now=datetime.now(UTC),
+    )
+    return PublicPreJoinerPortalResponse(
+        id=pj.id,
+        full_name=pj.full_name,
+        email=pj.email,
+        expected_doj=pj.expected_doj,
+        status=pj.status,
+        token_expires_at=pj.token_expires_at,
+    )
 
 
 async def submit_pre_joiner_kyc(
@@ -183,23 +303,14 @@ async def submit_pre_joiner_kyc(
     pj.status = "docs_submitted"
     pj.updated_by = ctx.identity_id
     await session.flush()
-    return PreJoinerResponse(
-        id=pj.id,
-        email=pj.email,
-        full_name=pj.full_name,
-        expected_doj=pj.expected_doj,
-        status=pj.status,
-        submitted_data=dict(pj.submitted_data_jsonb),
-        converted_employee_id=pj.converted_employee_id,
-        token_expires_at=pj.token_expires_at,
-    )
+    return _pre_joiner_response(pj)
 
 
 async def submit_public_pre_joiner_kyc(
     session: AsyncSession,
     pre_joiner_id: uuid.UUID,
     payload: PublicPreJoinerKycSubmitRequest,
-) -> PreJoinerResponse:
+) -> PublicPreJoinerKycResponse:
     """BUG-107 / REQ-ONB-001: Public token-authenticated Pre-Joiner KYC submission (no HR login required)."""
     await activate_tenant_rls(session, tenant_id=payload.tenant_id)
     pj = (
@@ -224,16 +335,7 @@ async def submit_public_pre_joiner_kyc(
     pj.submitted_data_jsonb = dict(payload.submitted_data)
     pj.status = "docs_submitted"
     await session.flush()
-    return PreJoinerResponse(
-        id=pj.id,
-        email=pj.email,
-        full_name=pj.full_name,
-        expected_doj=pj.expected_doj,
-        status=pj.status,
-        submitted_data=dict(pj.submitted_data_jsonb),
-        converted_employee_id=pj.converted_employee_id,
-        token_expires_at=pj.token_expires_at,
-    )
+    return PublicPreJoinerKycResponse(id=pj.id, full_name=pj.full_name, status=pj.status)
 
 
 async def convert_pre_joiner_to_employee(
@@ -409,16 +511,7 @@ async def convert_pre_joiner_to_employee(
         after_jsonb={"employee_id": str(emp.id), "emp_code": emp.emp_code},
     )
     await session.flush()
-    return PreJoinerResponse(
-        id=pj.id,
-        email=pj.email,
-        full_name=pj.full_name,
-        expected_doj=pj.expected_doj,
-        status=pj.status,
-        submitted_data=dict(pj.submitted_data_jsonb or {}),
-        converted_employee_id=emp.id,
-        token_expires_at=pj.token_expires_at,
-    )
+    return _pre_joiner_response(pj)
 
 
 # ---------------------------------------------------------------------------

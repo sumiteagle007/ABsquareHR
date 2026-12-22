@@ -21,6 +21,17 @@ interface PreJoinerRow {
   expected_doj: string;
   status: string;
   converted_employee_id: string | null;
+  invite_url?: string | null;
+  invite_email_status?: string;
+  invite_email_error?: string | null;
+}
+
+interface InviteResult {
+  id: string;
+  email: string;
+  invite_url?: string | null;
+  invite_email_status?: string;
+  invite_email_error?: string | null;
 }
 
 interface OnboardingTaskRow {
@@ -52,6 +63,25 @@ interface DisciplinaryRow {
   status: string;
 }
 
+function inviteStatusText(result: {
+  email?: string;
+  invite_email_status?: string;
+  invite_email_error?: string | null;
+}): string {
+  if (result.invite_email_status === "sent") {
+    return result.email ? `KYC invitation emailed to ${result.email}.` : "KYC invitation emailed.";
+  }
+  if (result.invite_email_status === "logged") {
+    return "KYC invitation saved. Email is logged locally until SES is enabled.";
+  }
+  if (result.invite_email_status === "failed") {
+    return result.invite_email_error
+      ? `Invite saved, but email failed: ${result.invite_email_error}`
+      : "Invite saved, but the email could not be sent. Copy the link and share it.";
+  }
+  return "Pre-joiner KYC invitation created.";
+}
+
 const pjTone: Record<string, BadgeTone> = {
   invited: "warning",
   docs_submitted: "info",
@@ -80,6 +110,8 @@ export default function OnboardingPage() {
   const [pjBranchId, setPjBranchId] = React.useState("");
   const [pjDeptId, setPjDeptId] = React.useState("");
   const [pjDesigId, setPjDesigId] = React.useState("");
+  const [inviteLink, setInviteLink] = React.useState<string | null>(null);
+  const [inviteNotice, setInviteNotice] = React.useState<string | null>(null);
 
   const [assetEmpId, setAssetEmpId] = React.useState("");
   const [assetType, setAssetType] = React.useState("MacBook Pro 14");
@@ -178,7 +210,7 @@ export default function OnboardingPage() {
       if (!entityId) {
         throw new Error("Legal entity not loaded.");
       }
-      return apiFetch("/onboarding/pre-joiners", {
+      return apiFetch<InviteResult>("/onboarding/pre-joiners", {
         method: "POST",
         token,
         body: JSON.stringify({
@@ -192,12 +224,37 @@ export default function OnboardingPage() {
         }),
       });
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       setInviteOpen(false);
       setPjName("");
       setPjEmail("");
+      setInviteLink(result.invite_url ?? null);
+      setInviteNotice(inviteStatusText(result));
       void queryClient.invalidateQueries({ queryKey: ["onboarding", "pre-joiners"] });
-      pushToast({ tone: "success", title: "Pre-joiner KYC invitation created." });
+      pushToast({
+        tone: result.invite_email_status === "failed" ? "error" : "success",
+        title: inviteStatusText(result),
+      });
+    },
+  });
+
+  const resendPjMut = useMutation({
+    mutationFn: (id: string) =>
+      apiFetch<InviteResult>(`/onboarding/pre-joiners/${id}/resend`, { method: "POST", token }),
+    onSuccess: (result) => {
+      setInviteLink(result.invite_url ?? null);
+      setInviteNotice(inviteStatusText(result));
+      void queryClient.invalidateQueries({ queryKey: ["onboarding", "pre-joiners"] });
+      pushToast({
+        tone: result.invite_email_status === "failed" ? "error" : "success",
+        title: inviteStatusText(result),
+      });
+    },
+    onError: (err) => {
+      pushToast({
+        tone: "error",
+        title: err instanceof ApiError ? err.message : "Could not resend the invitation.",
+      });
     },
   });
 
@@ -264,6 +321,29 @@ export default function OnboardingPage() {
           ]}
         />
 
+        {tab === "prejoiners" && inviteNotice && (
+          <Card>
+            <p className="text-[13px] text-[var(--karya-text-secondary)]">{inviteNotice}</p>
+            {inviteLink && (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <code className="max-w-full break-all rounded-[var(--karya-radius-sm)] bg-[var(--karya-bg-subtle)] px-2 py-1 text-[12px]">
+                  {inviteLink}
+                </code>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(inviteLink);
+                    pushToast({ tone: "success", title: "Invite link copied." });
+                  }}
+                >
+                  Copy link
+                </Button>
+              </div>
+            )}
+          </Card>
+        )}
+
         {tab === "prejoiners" && (
           <Card className="divide-y divide-[var(--karya-border-default)]">
             {(pjQ.data ?? []).length === 0 ? (
@@ -278,9 +358,28 @@ export default function OnboardingPage() {
                     <div className="text-[12px] text-[var(--karya-text-secondary)]">
                       {p.email} • Expected DOJ: {p.expected_doj}
                     </div>
+                    <div className="text-[12px] text-[var(--karya-text-muted)]">
+                      {p.invite_email_status === "sent"
+                        ? "Invite email sent"
+                        : p.invite_email_status === "failed"
+                          ? "Invite email failed"
+                          : p.invite_email_status === "logged"
+                            ? "Invite email logged locally"
+                            : "Invite email pending"}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <StatusBadge tone={pjTone[p.status] ?? "neutral"}>{p.status}</StatusBadge>
+                    {p.status !== "converted" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        loading={resendPjMut.isPending}
+                        onClick={() => resendPjMut.mutate(p.id)}
+                      >
+                        Resend invite
+                      </Button>
+                    )}
                     {p.status !== "converted" && (
                       <Button
                         size="sm"
