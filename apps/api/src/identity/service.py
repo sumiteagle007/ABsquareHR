@@ -112,6 +112,7 @@ async def _issue_tokens_for_workspace(
         refresh_jti,
         membership.id,
         ttl_seconds=settings.refresh_token_ttl_days * 86400,
+        identity_id=identity.id,
     )
 
     access_token = create_access_token(
@@ -427,6 +428,7 @@ async def reset_password_with_token(
             ip_address=client_ip,
         )
 
+    await auth_store.revoke_all_refresh_jtis(identity.id)
     return {"status": "password_reset"}
 
 
@@ -472,6 +474,7 @@ async def refresh_session(
 
     identity_id = uuid.UUID(str(payload["sub"]))
     tenant_id = uuid.UUID(str(payload["tid"]))
+    token_av = int(payload["av"])
     await auth_store.revoke_refresh_jti(old_jti)
 
     identity = (await session.execute(select(Identity).where(Identity.id == identity_id))).scalar_one()
@@ -479,6 +482,18 @@ async def refresh_session(
     selected = next((w for w in workspaces if w.tenant_id == tenant_id), None)
     if selected is None:
         raise UnauthorizedError("Workspace membership is no longer active.")
+
+    await activate_tenant_rls(session, tenant_id=tenant_id)
+    membership = (
+        await session.execute(
+            select(TenantMembership).where(
+                TenantMembership.id == selected.membership_id,
+                TenantMembership.tenant_id == tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if membership is None or membership.status != "active" or membership.auth_version != token_av:
+        raise UnauthorizedError("Refresh session expired or revoked.", code="REFRESH_REVOKED")
 
     return await _issue_tokens_for_workspace(
         session=session,

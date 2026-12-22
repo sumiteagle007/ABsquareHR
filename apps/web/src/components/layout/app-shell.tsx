@@ -21,6 +21,7 @@ import {
 import { apiFetch } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { Sidebar } from "@/components/layout/sidebar";
+import { KaryaLogo } from "@/components/brand/logo";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { CopilotDrawer } from "@/components/layout/copilot-drawer";
 import { Button } from "@/components/ui/button";
@@ -140,6 +141,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col pb-16 md:pb-0">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-4 md:px-6">
           <div className="flex items-center gap-3">
+            <span className="md:hidden">
+              <KaryaLogo href="/dashboard" className="h-8" />
+            </span>
             <span className="truncate text-[13px] font-medium text-[var(--karya-text-secondary)]">
               {me ? `${me.tenant_name}` : "KaryaHR"}
             </span>

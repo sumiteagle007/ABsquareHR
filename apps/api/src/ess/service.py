@@ -39,7 +39,7 @@ from src.ess.schemas import (
     ProfileChangeReviewRequest,
 )
 from src.exits.models import ExitRequest
-from src.identity.dependencies import load_actor_grants
+from src.identity.dependencies import actor_can_access_employee, load_actor_grants
 from src.identity.service import write_audit_log
 from src.leave.models import LeaveRequest
 from src.notifications.service import dispatch_notification
@@ -871,18 +871,32 @@ async def reply_to_hr_query(
     if row is None:
         raise NotFoundError("HR query ticket not found.")
     q, emp = row
+    is_owner = emp.membership_id == ctx.membership_id
+    grants = await load_actor_grants(session, ctx)
+    is_hr = any(
+        ("emp.edit" in g.permissions or "payroll.run.view" in g.permissions)
+        and g.data_scope.value != "SELF"
+        for g in grants
+    )
+    if not is_owner and not is_hr:
+        raise ForbiddenError("You do not have permission to reply to this HR query.")
+    if not is_owner and not await actor_can_access_employee(session, ctx, emp, "emp.edit"):
+        if not any(
+            "payroll.run.view" in g.permissions and g.data_scope.value != "SELF" for g in grants
+        ):
+            raise ForbiddenError("You do not have permission to reply to this HR query.")
 
     msgs = list(q.messages_jsonb or [])
     msgs.append(
         {
             "sender_membership_id": str(ctx.membership_id),
-            "sender_name": "HR / Support" if emp.membership_id != ctx.membership_id else emp.first_name,
+            "sender_name": "HR / Support" if not is_owner else emp.first_name,
             "message": payload.message.strip(),
             "sent_at": datetime.now(UTC).isoformat(),
         }
     )
     q.messages_jsonb = msgs
-    if q.status == "open" and emp.membership_id != ctx.membership_id:
+    if q.status == "open" and not is_owner:
         q.status = "in_progress"
     q.updated_by = ctx.identity_id
 
@@ -936,6 +950,8 @@ async def update_hr_query_status(
     if row is None:
         raise NotFoundError("HR query ticket not found.")
     q, emp = row
+    if not await actor_can_access_employee(session, ctx, emp, "emp.edit"):
+        raise ForbiddenError("You do not have permission to update this HR query.")
     q.status = payload.status
     if payload.status == "resolved":
         q.resolved_at = datetime.now(UTC)

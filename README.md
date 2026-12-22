@@ -70,7 +70,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000/login` (API Swagger UI: `http://localhost:8000/docs`).
+Open `http://localhost:3000` for the public landing page, then sign in at `/login` (API Swagger UI: `http://localhost:8000/docs`).
 
 ---
 

@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AuthMe } from "@/lib/auth-context";
+import { KaryaLogo } from "@/components/brand/logo";
 
 export interface NavItem {
   id: string;
@@ -235,15 +236,12 @@ export function Sidebar({
       )}
     >
       <div className="flex h-14 items-center justify-between border-b border-[var(--karya-border-default)] px-3.5">
-        {!collapsed && (
-          <div className="flex items-center gap-2 overflow-hidden">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--karya-radius-sm)] bg-[var(--karya-brand)] text-xs font-semibold text-white">
-              K
-            </div>
-            <span className="truncate text-[14px] font-semibold tracking-tight text-[var(--karya-text-primary)]">
-              {me?.tenant_name ?? "KaryaHR"}
-            </span>
+        {!collapsed ? (
+          <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+            <KaryaLogo href="/dashboard" className="h-8" />
           </div>
+        ) : (
+          <KaryaLogo href="/dashboard" className="h-7 w-7 object-cover object-left" />
         )}
         <button
           type="button"

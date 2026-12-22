@@ -17,7 +17,7 @@ from src.core.exceptions import ForbiddenError, NotFoundError
 from src.employees.models import Employee, EmployeeDocument
 from src.ess.models import Announcement, HrQuery, PolicyDocument
 from src.exits.models import ExitRequest
-from src.identity.dependencies import load_actor_grants
+from src.identity.dependencies import list_visible_employee_ids, load_actor_grants
 from src.identity.models import AuditLog
 from src.leave.ledger import compute_available_balance
 from src.leave.models import LeaveBalance, LeaveRequest, LeaveType
@@ -143,6 +143,10 @@ async def get_dashboard_summary(
     today = datetime.now(UTC).date()
     horizon = today + timedelta(days=30)
 
+    visible_emp_ids = await list_visible_employee_ids(session, ctx, "emp.view")
+    visible_att_ids = await list_visible_employee_ids(session, ctx, "attendance.view")
+    visible_leave_ids = await list_visible_employee_ids(session, ctx, "leave.view")
+
     emps = (
         await session.execute(
             select(Employee).where(
@@ -151,6 +155,7 @@ async def get_dashboard_summary(
             )
         )
     ).scalars().all()
+    emps = [e for e in emps if e.id in visible_emp_ids]
     active_emps = [e for e in emps if e.status in {"active", "probation", "notice"}]
     active_cnt = sum(1 for e in active_emps if e.status == "active")
     prob_cnt = sum(1 for e in active_emps if e.status == "probation")
@@ -166,6 +171,7 @@ async def get_dashboard_summary(
             select(AttendanceDaily).where(
                 AttendanceDaily.tenant_id == ctx.tenant_id,
                 AttendanceDaily.work_date == today,
+                AttendanceDaily.employee_id.in_(visible_att_ids or {uuid.UUID(int=0)}),
             )
         )
     ).scalars().all()
@@ -180,6 +186,7 @@ async def get_dashboard_summary(
                     LeaveRequest.status == "approved",
                     LeaveRequest.start_date <= today,
                     LeaveRequest.end_date >= today,
+                    LeaveRequest.employee_id.in_(visible_leave_ids or {uuid.UUID(int=0)}),
                 )
             )
         ).scalars().all()
@@ -218,6 +225,7 @@ async def get_dashboard_summary(
                     EmployeeDocument.expiry_date.is_not(None),
                     EmployeeDocument.expiry_date <= horizon,
                     EmployeeDocument.deleted_at.is_(None),
+                    EmployeeDocument.employee_id.in_(visible_emp_ids or {uuid.UUID(int=0)}),
                 )
             )
         ).scalars().all()
@@ -230,6 +238,7 @@ async def get_dashboard_summary(
                     HrQuery.tenant_id == ctx.tenant_id,
                     HrQuery.status.in_(["open", "in_progress"]),
                     HrQuery.deleted_at.is_(None),
+                    HrQuery.employee_id.in_(visible_emp_ids or {uuid.UUID(int=0)}),
                 )
             )
         ).scalars().all()
@@ -290,6 +299,7 @@ async def global_search(
     hits: list[GlobalSearchHit] = []
 
     # 1. Privacy-safe Employee search
+    visible_emp_ids = await list_visible_employee_ids(session, ctx, "emp.view")
     emps = (
         await session.execute(
             select(Employee)
@@ -297,6 +307,7 @@ async def global_search(
                 Employee.tenant_id == ctx.tenant_id,
                 Employee.status.in_(["probation", "active", "notice"]),
                 Employee.deleted_at.is_(None),
+                Employee.id.in_(visible_emp_ids or {uuid.UUID(int=0)}),
             )
             .limit(100)
         )
@@ -408,6 +419,21 @@ async def run_standard_report(
         )
 
     now = datetime.now(UTC)
+    scope_permission = {
+        "headcount_workforce": "emp.view",
+        "new_joiners": "emp.view",
+        "probation_doc_expiry": "emp.view",
+        "attendance_register": "attendance.view",
+        "leave_utilization": "leave.view",
+        "payroll_cost_register": "payroll.run.view",
+        "statutory_summary": "payroll.run.view",
+        "exit_attrition": "exit.view",
+    }[report_code]
+    visible_ids = await list_visible_employee_ids(session, ctx, scope_permission)
+    if not visible_ids:
+        return ReportDataResponse(
+            code=item.code, name=item.name, columns=[], rows=[], total_rows=0, generated_at=now
+        )
 
     if report_code in {"headcount_workforce", "new_joiners"}:
         stmt = (
@@ -418,7 +444,11 @@ async def run_standard_report(
                 Designation,
                 (Designation.id == Employee.designation_id) & (Designation.tenant_id == Employee.tenant_id),
             )
-            .where(Employee.tenant_id == ctx.tenant_id, Employee.deleted_at.is_(None))
+            .where(
+                Employee.tenant_id == ctx.tenant_id,
+                Employee.deleted_at.is_(None),
+                Employee.id.in_(visible_ids),
+            )
         )
         if branch_id:
             stmt = stmt.where(Employee.branch_id == branch_id)
@@ -456,6 +486,7 @@ async def run_standard_report(
                     Employee.probation_end_date.is_not(None),
                     Employee.probation_end_date <= horizon,
                     Employee.deleted_at.is_(None),
+                    Employee.id.in_(visible_ids),
                 )
             )
         ).scalars().all()
@@ -483,6 +514,7 @@ async def run_standard_report(
                     EmployeeDocument.expiry_date.is_not(None),
                     EmployeeDocument.expiry_date <= horizon,
                     EmployeeDocument.deleted_at.is_(None),
+                    Employee.id.in_(visible_ids),
                 )
             )
         ).all()
@@ -508,7 +540,10 @@ async def run_standard_report(
                 (Employee.id == AttendanceDaily.employee_id)
                 & (Employee.tenant_id == AttendanceDaily.tenant_id),
             )
-            .where(AttendanceDaily.tenant_id == ctx.tenant_id)
+            .where(
+                AttendanceDaily.tenant_id == ctx.tenant_id,
+                AttendanceDaily.employee_id.in_(visible_ids),
+            )
         )
         if branch_id:
             att_stmt = att_stmt.where(Employee.branch_id == branch_id)
@@ -551,7 +586,10 @@ async def run_standard_report(
                 (Employee.id == LeaveBalance.employee_id)
                 & (Employee.tenant_id == LeaveBalance.tenant_id),
             )
-            .where(LeaveBalance.tenant_id == ctx.tenant_id)
+            .where(
+                LeaveBalance.tenant_id == ctx.tenant_id,
+                LeaveBalance.employee_id.in_(visible_ids),
+            )
         )
         if branch_id:
             lb_stmt = lb_stmt.where(Employee.branch_id == branch_id)
@@ -600,7 +638,11 @@ async def run_standard_report(
                 (Employee.id == PayrollItem.employee_id)
                 & (Employee.tenant_id == PayrollItem.tenant_id),
             )
-            .where(PayrollItem.tenant_id == ctx.tenant_id, PayrollRun.is_dry_run.is_(False))
+            .where(
+                PayrollItem.tenant_id == ctx.tenant_id,
+                PayrollRun.is_dry_run.is_(False),
+                PayrollItem.employee_id.in_(visible_ids),
+            )
         )
         if branch_id:
             pr_stmt = pr_stmt.where(Employee.branch_id == branch_id)
@@ -640,9 +682,16 @@ async def run_standard_report(
     if report_code == "statutory_summary":
         lns = (
             await session.execute(
-                select(PayrollItemLine).where(
+                select(PayrollItemLine)
+                .join(
+                    PayrollItem,
+                    (PayrollItem.id == PayrollItemLine.payroll_item_id)
+                    & (PayrollItem.tenant_id == PayrollItemLine.tenant_id),
+                )
+                .where(
                     PayrollItemLine.tenant_id == ctx.tenant_id,
                     PayrollItemLine.category.in_(["statutory_ee", "statutory_er"]),
+                    PayrollItem.employee_id.in_(visible_ids),
                 )
             )
         ).scalars().all()
@@ -673,7 +722,11 @@ async def run_standard_report(
                 (Employee.id == ExitRequest.employee_id)
                 & (Employee.tenant_id == ExitRequest.tenant_id),
             )
-            .where(ExitRequest.tenant_id == ctx.tenant_id, ExitRequest.deleted_at.is_(None))
+            .where(
+                ExitRequest.tenant_id == ctx.tenant_id,
+                ExitRequest.deleted_at.is_(None),
+                ExitRequest.employee_id.in_(visible_ids),
+            )
             .order_by(ExitRequest.resignation_date.desc())
         )
     ).all()

@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { KaryaLogo } from "@/components/brand/logo";
 
 const loginSchema = z.object({
   email: z.string().email("Enter a valid work email address."),
@@ -213,8 +214,8 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-[var(--karya-bg-canvas)] px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[var(--karya-radius-md)] bg-[var(--karya-brand)] text-base font-semibold text-white">
-            K
+          <div className="flex justify-center">
+            <KaryaLogo href="/" priority className="h-12" />
           </div>
           <h1 className="mt-4 text-[24px] font-semibold tracking-tight text-[var(--karya-text-primary)]">
             Sign in to KaryaHR

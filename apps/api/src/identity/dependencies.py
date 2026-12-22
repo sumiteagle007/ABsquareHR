@@ -21,6 +21,7 @@ from src.identity.rbac import (
     DataScope,
     RoleGrantTuple,
     TargetResourceContext,
+    evaluate_tuple_permission,
     has_capability_grant,
 )
 
@@ -241,6 +242,85 @@ async def load_actor_reporting_sets(
 
     direct_ids, subtree_ids = compute_subordinate_ids(mgr_map, actor_emp_id)
     return actor_emp_id, direct_ids, subtree_ids
+
+
+async def actor_can_access_employee(
+    session: AsyncSession,
+    ctx: TenantContext,
+    employee: Any,
+    permission: str,
+) -> bool:
+    """True when the actor may act on this employee for the given permission.
+
+    Own records are visible whenever the actor holds the permission. Other
+    employees require a matching (permission, data_scope) grant.
+    """
+    grants = await load_actor_grants(session, ctx)
+    if not has_capability_grant(grants, required_permission=permission):
+        return False
+    actor_emp_id, direct_ids, subtree_ids = await load_actor_reporting_sets(session, ctx)
+    if actor_emp_id is not None and employee.id == actor_emp_id:
+        return True
+    target = build_employee_target_context(
+        target_membership_id=employee.membership_id,
+        target_entity_id=employee.legal_entity_id,
+        target_branch_id=employee.branch_id,
+        target_dept_id=employee.dept_id,
+        target_emp_id=employee.id,
+        direct_report_ids=direct_ids,
+        subtree_ids=subtree_ids,
+    )
+    return evaluate_tuple_permission(
+        grants,
+        actor_membership_id=ctx.membership_id,
+        required_permission=permission,
+        target=target,
+    )
+
+
+async def list_visible_employee_ids(
+    session: AsyncSession,
+    ctx: TenantContext,
+    permission: str,
+) -> set[uuid.UUID]:
+    """Return employee IDs the actor may see for ``permission`` inside the tenant."""
+    from src.employees.models import Employee
+
+    grants = await load_actor_grants(session, ctx)
+    if not has_capability_grant(grants, required_permission=permission):
+        return set()
+
+    rows = (
+        await session.execute(
+            select(Employee).where(
+                Employee.tenant_id == ctx.tenant_id,
+                Employee.deleted_at.is_(None),
+            )
+        )
+    ).scalars().all()
+    actor_emp_id, direct_ids, subtree_ids = await load_actor_reporting_sets(session, ctx)
+    visible: set[uuid.UUID] = set()
+    for emp in rows:
+        if actor_emp_id is not None and emp.id == actor_emp_id:
+            visible.add(emp.id)
+            continue
+        target = build_employee_target_context(
+            target_membership_id=emp.membership_id,
+            target_entity_id=emp.legal_entity_id,
+            target_branch_id=emp.branch_id,
+            target_dept_id=emp.dept_id,
+            target_emp_id=emp.id,
+            direct_report_ids=direct_ids,
+            subtree_ids=subtree_ids,
+        )
+        if evaluate_tuple_permission(
+            grants,
+            actor_membership_id=ctx.membership_id,
+            required_permission=permission,
+            target=target,
+        ):
+            visible.add(emp.id)
+    return visible
 
 
 def build_employee_target_context(

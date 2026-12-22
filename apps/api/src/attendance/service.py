@@ -48,6 +48,7 @@ from src.attendance.schemas import (
 from src.core.database import TenantContext
 from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError
 from src.employees.models import Employee
+from src.identity.dependencies import list_visible_employee_ids
 from src.identity.service import write_audit_log
 from src.onboarding.models import ShiftRoster
 from src.org.models import Branch
@@ -563,11 +564,18 @@ async def list_daily_attendance(
     end_date: date,
     employee_id: uuid.UUID | None = None,
 ) -> list[DailyAttendanceItem]:
+    visible_ids = await list_visible_employee_ids(session, ctx, "attendance.view")
+    if employee_id is not None and employee_id not in visible_ids:
+        raise ForbiddenError("You do not have permission to view this employee's attendance.")
+    if not visible_ids:
+        return []
+
     stmt = select(AttendanceDaily).where(
         AttendanceDaily.tenant_id == ctx.tenant_id,
         AttendanceDaily.work_date >= start_date,
         AttendanceDaily.work_date <= end_date,
         AttendanceDaily.deleted_at.is_(None),
+        AttendanceDaily.employee_id.in_(visible_ids),
     )
     if employee_id is not None:
         stmt = stmt.where(AttendanceDaily.employee_id == employee_id)

@@ -150,6 +150,7 @@ jobs:
           BASE_URL="https://${UAT_DOMAIN}"
 
           curl -fsS "${BASE_URL}/health" | grep -q '"status":"ok"'
+          curl -fsS "${BASE_URL}/" | grep -q 'Transforming HR for a Smarter Tomorrow'
           curl -fsS "${BASE_URL}/login" | grep -q 'Sign in to KaryaHR'
           PATHS_COUNT=$(curl -fsS "${BASE_URL}/openapi.json" | jq '.paths | length')
           echo "Verified live HTTPS OpenAPI 3.1 paths on ${BASE_URL}: $PATHS_COUNT"

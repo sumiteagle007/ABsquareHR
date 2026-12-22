@@ -13,8 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.attendance.engine import resolve_effective_policy
 from src.attendance.models import AttendanceDaily, AttendancePolicy, HolidayCalendar
 from src.core.database import TenantContext
-from src.core.exceptions import ConflictError, NotFoundError
+from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError
 from src.employees.models import Employee
+from src.identity.dependencies import actor_can_access_employee
 from src.identity.service import write_audit_log
 from src.leave.engine import (
     calculate_leave_chargeable_days,
@@ -584,6 +585,32 @@ async def cancel_leave_request(
         raise NotFoundError("Leave request not found.")
     if req.status in ("cancelled", "rejected"):
         raise ConflictError(f"Leave request is already {req.status}.")
+
+    target_emp = (
+        await session.execute(
+            select(Employee).where(
+                Employee.id == req.employee_id,
+                Employee.tenant_id == ctx.tenant_id,
+                Employee.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if target_emp is None:
+        raise NotFoundError("Leave request not found.")
+    actor_emp = (
+        await session.execute(
+            select(Employee).where(
+                Employee.tenant_id == ctx.tenant_id,
+                Employee.membership_id == ctx.membership_id,
+                Employee.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    is_owner = actor_emp is not None and actor_emp.id == target_emp.id
+    if not is_owner and not await actor_can_access_employee(
+        session, ctx, target_emp, "leave.delete"
+    ):
+        raise ForbiddenError("You do not have permission to cancel this leave request.")
 
     locked = (
         await session.execute(

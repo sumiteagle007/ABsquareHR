@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { KaryaLogo } from "@/components/brand/logo";
 
 const signupSchema = z.object({
   company_name: z.string().min(2, "Company name is required."),
@@ -75,6 +76,9 @@ export default function SignupPage() {
     <main className="flex min-h-screen items-center justify-center bg-[var(--karya-bg-canvas)] px-4 py-12">
       <div className="w-full max-w-lg space-y-6">
         <div className="text-center">
+          <div className="mb-4 flex justify-center">
+            <KaryaLogo href="/" priority className="h-12" />
+          </div>
           <h1 className="text-[24px] font-semibold tracking-tight text-[var(--karya-text-primary)]">
             Create your KaryaHR workspace
           </h1>

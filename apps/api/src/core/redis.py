@@ -16,6 +16,9 @@ class AsyncRedisLike(Protocol):
     def get(self, name: str) -> Any: ...
     def set(self, name: str, value: str | int, ex: int | None = None) -> Any: ...
     def delete(self, *names: str) -> Any: ...
+    def sadd(self, name: str, *values: str) -> Any: ...
+    def smembers(self, name: str) -> Any: ...
+    def expire(self, name: str, time: int) -> Any: ...
 
 
 class AuthVersionStore:
@@ -31,6 +34,10 @@ class AuthVersionStore:
     @staticmethod
     def _refresh_key(jti: str) -> str:
         return f"refresh_jti:{jti}"
+
+    @staticmethod
+    def _identity_refresh_key(identity_id: uuid.UUID) -> str:
+        return f"refresh_ident:{identity_id}"
 
     @staticmethod
     def _rate_key(scope: str, identifier: str) -> str:
@@ -54,15 +61,31 @@ class AuthVersionStore:
         return int(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
 
     async def store_refresh_jti(
-        self, jti: str, membership_id: uuid.UUID, ttl_seconds: int
+        self,
+        jti: str,
+        membership_id: uuid.UUID,
+        ttl_seconds: int,
+        identity_id: uuid.UUID | None = None,
     ) -> None:
         await self._client.set(self._refresh_key(jti), str(membership_id), ex=ttl_seconds)
+        if identity_id is not None:
+            ident_key = self._identity_refresh_key(identity_id)
+            await self._client.sadd(ident_key, jti)
+            await self._client.expire(ident_key, ttl_seconds)
 
     async def is_refresh_jti_active(self, jti: str) -> bool:
         return await self._client.get(self._refresh_key(jti)) is not None
 
     async def revoke_refresh_jti(self, jti: str) -> None:
         await self._client.delete(self._refresh_key(jti))
+
+    async def revoke_all_refresh_jtis(self, identity_id: uuid.UUID) -> None:
+        ident_key = self._identity_refresh_key(identity_id)
+        raw_jtis = await self._client.smembers(ident_key)
+        for raw in raw_jtis or []:
+            jti = raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)
+            await self._client.delete(self._refresh_key(jti))
+        await self._client.delete(ident_key)
 
     async def get_failed_attempts(self, scope: str, identifier: str) -> int:
         raw = await self._client.get(self._rate_key(scope, identifier))

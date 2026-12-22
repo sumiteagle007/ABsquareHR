@@ -123,6 +123,21 @@ jobs:
             -d '{"email":"owner@acmeindia.in","password":"KaryaCI@2026","tenant_slug":"acme-india"}' \
             | python3 -c "import sys,json; data=json.load(sys.stdin); assert data['status']=='mfa_enrollment_required', data"
           echo "Live PostgreSQL 16 FORCE RLS E2E smoke assertions passed."
+      - name: P0 authorization and session regression tests
+        env:
+          KARYAHR_API_BASE: http://127.0.0.1:8000
+          KARYAHR_REQUIRE_LIVE: "1"
+        run: |
+          uv run uvicorn src.main:app --host 127.0.0.1 --port 8000 &
+          API_PID=$!
+          trap "kill $API_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          uv run pytest -v tests/test_p0_authz_and_session.py
 
   frontend-web:
     name: Frontend (TypeScript Strict Check, ESLint & Next.js Standalone Build)
@@ -139,6 +154,8 @@ jobs:
         run: npm install
       - name: TypeScript typecheck
         run: npx tsc --noEmit
+      - name: ESLint
+        run: npx eslint src --max-warnings=0
       - name: Next.js standalone production build
         env:
           NEXT_PUBLIC_API_URL: /api/v1

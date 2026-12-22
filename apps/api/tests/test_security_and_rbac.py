@@ -83,6 +83,19 @@ async def test_sub_second_auth_version_revocation_via_redis() -> None:
     assert current_av != decoded["av"]
 
 
+async def test_password_reset_revokes_indexed_refresh_jtis() -> None:
+    fake_redis = fakeredis.aioredis.FakeRedis()
+    store = AuthVersionStore(fake_redis)
+    identity_id = uuid.uuid4()
+    membership_id = uuid.uuid4()
+    jti = "refresh-jti-1"
+
+    await store.store_refresh_jti(jti, membership_id, ttl_seconds=3600, identity_id=identity_id)
+    assert await store.is_refresh_jti_active(jti) is True
+    await store.revoke_all_refresh_jtis(identity_id)
+    assert await store.is_refresh_jti_active(jti) is False
+
+
 def test_tuple_rbac_prevents_multi_role_scope_leak() -> None:
     """User has HR Executive (Branch A) + Manager (DIRECT in Branch B).
 

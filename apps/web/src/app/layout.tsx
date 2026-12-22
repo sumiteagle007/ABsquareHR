@@ -17,8 +17,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "KaryaHR — Modern HRMS & India Payroll for SMEs",
-  description: "Commercial Multi-Tenant SaaS HRMS for Growing SMEs",
+  title: "KaryaHR — Complete HRMS Solutions",
+  description: "Transforming HR for a smarter tomorrow. Multi-tenant HRMS and India payroll for growing companies.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
