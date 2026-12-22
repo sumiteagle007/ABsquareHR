@@ -72,6 +72,8 @@ npm run dev
 
 Open `http://localhost:3000` for the public landing page, then sign in at `/login` (API Swagger UI: `http://localhost:8000/docs`).
 
+To set up a new company workspace, follow [docs/workspace-setup-guide.md](docs/workspace-setup-guide.md).
+
 ---
 
 ## Quality & Security Guardrails

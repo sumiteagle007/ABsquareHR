@@ -2,6 +2,8 @@
 
 This folder contains the complete, development-ready, red-team hardened **Product Discovery & Architecture Blueprint (v2.0)** for **KaryaHR**, a commercial multi-tenant SaaS HRMS built for Indian SMEs (25–250 employees primary; 10–1,000+ scalable) and architected for future international expansion.
 
+For the items required to set up a new company workspace, and why each one matters, see [workspace-setup-guide.md](workspace-setup-guide.md).
+
 ---
 
 ## 1. Blueprint Architecture & Deliverables Index
