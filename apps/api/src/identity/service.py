@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import hashlib
+import secrets
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import settings
 from src.core.database import TenantContext, activate_identity_rls, activate_tenant_rls
-from src.core.exceptions import ForbiddenError, UnauthorizedError
+from src.core.exceptions import ForbiddenError, RateLimitError, UnauthorizedError
 from src.core.redis import AuthVersionStore
 from src.core.security import (
     create_access_token,
@@ -21,6 +23,7 @@ from src.core.security import (
     encrypt_secret,
     generate_mfa_secret,
     get_totp_uri,
+    hash_password,
     verify_password,
     verify_totp,
 )
@@ -28,11 +31,16 @@ from src.identity.models import AuditLog, Identity, Role, TenantMembership, User
 from src.identity.schemas import (
     AuthMeResponse,
     AuthTokenResponse,
+    ForgotPasswordResponse,
     MfaSetupResponse,
     SetupChecklistItem,
     WorkspaceSummary,
 )
+from src.notifications.models import Notification
 from src.platform.models import Tenant
+
+AUTH_MAX_FAILED_ATTEMPTS = 5
+AUTH_LOCKOUT_WINDOW_SECONDS = 300
 
 
 async def _load_workspaces_for_identity(
@@ -139,9 +147,17 @@ async def login_with_password(
     email: str,
     password: str,
     tenant_slug: str | None,
+    client_ip: str = "unknown",
 ) -> tuple[AuthTokenResponse, str | None]:
-    """Authenticate against global identities, enforce role/global MFA, and return workspace/JWT."""
+    """Authenticate against global identities, enforce brute-force 429 & MFA, and return workspace/JWT."""
     normalized = email.strip().lower()
+    rl_bucket = f"{client_ip}:{normalized}"
+    if await auth_store.get_failed_attempts("login", rl_bucket) >= AUTH_MAX_FAILED_ATTEMPTS:
+        raise RateLimitError(
+            "Too many failed sign-in attempts. Please wait 5 minutes before trying again.",
+            retry_after_seconds=AUTH_LOCKOUT_WINDOW_SECONDS,
+        )
+
     identity = (
         await session.execute(
             select(Identity).where(Identity.email == normalized, Identity.deleted_at.is_(None))
@@ -149,7 +165,12 @@ async def login_with_password(
     ).scalar_one_or_none()
 
     if identity is None or identity.status != "active" or not verify_password(password, identity.password_hash):
+        await auth_store.record_failed_attempt(
+            "login", rl_bucket, ttl_seconds=AUTH_LOCKOUT_WINDOW_SECONDS
+        )
         raise UnauthorizedError("Invalid email or password.", code="INVALID_CREDENTIALS")
+
+    await auth_store.clear_failed_attempts("login", rl_bucket)
 
     workspaces = await _load_workspaces_for_identity(session, identity.id)
     if not workspaces:
@@ -210,9 +231,17 @@ async def verify_mfa_challenge(
     auth_store: AuthVersionStore,
     challenge_token: str,
     code: str,
+    client_ip: str = "unknown",
 ) -> tuple[AuthTokenResponse, str]:
     payload = decode_token(challenge_token, expected_type="mfa_challenge")
     identity_id = uuid.UUID(str(payload["sub"]))
+    rl_bucket = f"{client_ip}:{identity_id}"
+    if await auth_store.get_failed_attempts("mfa", rl_bucket) >= AUTH_MAX_FAILED_ATTEMPTS:
+        raise RateLimitError(
+            "Too many invalid authenticator attempts. Please wait 5 minutes before trying again.",
+            retry_after_seconds=AUTH_LOCKOUT_WINDOW_SECONDS,
+        )
+
     tid_raw = payload.get("tid")
     if not tid_raw:
         raise UnauthorizedError("Workspace selection is required before MFA verification.")
@@ -226,7 +255,12 @@ async def verify_mfa_challenge(
 
     secret = decrypt_secret(identity.mfa_secret_enc)
     if not verify_totp(secret, code):
+        await auth_store.record_failed_attempt(
+            "mfa", rl_bucket, ttl_seconds=AUTH_LOCKOUT_WINDOW_SECONDS
+        )
         raise UnauthorizedError("Invalid 6-digit authentication code.", code="INVALID_MFA_CODE")
+
+    await auth_store.clear_failed_attempts("mfa", rl_bucket)
 
     workspaces = await _load_workspaces_for_identity(session, identity.id)
     selected = next((w for w in workspaces if w.tenant_id == tenant_id), None)
@@ -255,6 +289,145 @@ async def confirm_mfa_setup(session: AsyncSession, identity_id: uuid.UUID, code:
     if not verify_totp(decrypt_secret(identity.mfa_secret_enc), code):
         raise UnauthorizedError("Invalid verification code.", code="INVALID_MFA_CODE")
     identity.mfa_enabled = True
+
+
+async def request_password_reset(
+    *,
+    session: AsyncSession,
+    auth_store: AuthVersionStore,
+    email: str,
+    client_ip: str = "unknown",
+) -> ForgotPasswordResponse:
+    """Issue a 15-minute SHA-256 hashed password reset token with brute-force protection (QA-BUG-004)."""
+    normalized = email.strip().lower()
+    rl_bucket = f"{client_ip}:{normalized}"
+    if await auth_store.get_failed_attempts("forgot_pw", rl_bucket) >= AUTH_MAX_FAILED_ATTEMPTS:
+        raise RateLimitError(
+            "Too many password reset requests. Please wait 5 minutes before trying again.",
+            retry_after_seconds=AUTH_LOCKOUT_WINDOW_SECONDS,
+        )
+    await auth_store.record_failed_attempt(
+        "forgot_pw", rl_bucket, ttl_seconds=AUTH_LOCKOUT_WINDOW_SECONDS
+    )
+
+    generic_msg = (
+        "If an active account exists for this email, password reset instructions have been dispatched."
+    )
+    identity = (
+        await session.execute(
+            select(Identity).where(
+                func.lower(Identity.email) == normalized,
+                Identity.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+
+    debug_token: str | None = None
+    if identity is not None and identity.status == "active" and not identity.is_platform_admin:
+        raw_token = secrets.token_urlsafe(24)
+        token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+        await auth_store.store_password_reset_hash(normalized, token_hash, ttl_seconds=900)
+        if settings.app_env.lower() not in {"production", "prod"}:
+            debug_token = raw_token
+
+        workspaces = await _load_workspaces_for_identity(session, identity.id)
+        for ws in workspaces:
+            await activate_tenant_rls(session, tenant_id=ws.tenant_id)
+            session.add(
+                Notification(
+                    tenant_id=ws.tenant_id,
+                    recipient_membership_id=ws.membership_id,
+                    channel="in_app",
+                    event_type="auth.password_reset_requested",
+                    title="Password Reset Requested",
+                    body="A password reset code was requested for your KaryaHR account.",
+                    payload_jsonb={"ip_address": client_ip},
+                )
+            )
+            await write_audit_log(
+                session=session,
+                tenant_id=ws.tenant_id,
+                actor_identity_id=identity.id,
+                action="auth.password_reset_requested",
+                entity_type="identity",
+                entity_id=identity.id,
+                ip_address=client_ip,
+            )
+
+    return ForgotPasswordResponse(
+        status="reset_dispatched",
+        message=generic_msg,
+        expires_in_seconds=900,
+        debug_reset_token=debug_token,
+    )
+
+
+async def reset_password_with_token(
+    *,
+    session: AsyncSession,
+    auth_store: AuthVersionStore,
+    email: str,
+    reset_token: str,
+    new_password: str,
+    client_ip: str = "unknown",
+) -> dict[str, str]:
+    """Verify SHA-256 reset token in constant time, rotate Argon2id hash & revoke active sessions."""
+    normalized = email.strip().lower()
+    rl_bucket = f"{client_ip}:{normalized}"
+    if await auth_store.get_failed_attempts("pw_reset_verify", rl_bucket) >= AUTH_MAX_FAILED_ATTEMPTS:
+        raise RateLimitError(
+            "Too many invalid password reset attempts. Please wait 5 minutes before trying again.",
+            retry_after_seconds=AUTH_LOCKOUT_WINDOW_SECONDS,
+        )
+
+    stored_hash = await auth_store.get_password_reset_hash(normalized)
+    candidate_hash = hashlib.sha256(reset_token.strip().encode("utf-8")).hexdigest()
+    if stored_hash is None or not secrets.compare_digest(stored_hash, candidate_hash):
+        await auth_store.record_failed_attempt(
+            "pw_reset_verify", rl_bucket, ttl_seconds=AUTH_LOCKOUT_WINDOW_SECONDS
+        )
+        raise UnauthorizedError("Invalid or expired password reset token.", code="INVALID_RESET_TOKEN")
+
+    identity = (
+        await session.execute(
+            select(Identity).where(
+                func.lower(Identity.email) == normalized,
+                Identity.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if identity is None or identity.status != "active" or identity.is_platform_admin:
+        raise UnauthorizedError("Invalid or expired password reset token.", code="INVALID_RESET_TOKEN")
+
+    identity.password_hash = hash_password(new_password)
+    await auth_store.clear_password_reset_hash(normalized)
+    await auth_store.clear_failed_attempts("pw_reset_verify", rl_bucket)
+    await auth_store.clear_failed_attempts("login", rl_bucket)
+
+    workspaces = await _load_workspaces_for_identity(session, identity.id)
+    for ws in workspaces:
+        await activate_tenant_rls(session, tenant_id=ws.tenant_id)
+        membership = (
+            await session.execute(
+                select(TenantMembership).where(
+                    TenantMembership.id == ws.membership_id,
+                    TenantMembership.tenant_id == ws.tenant_id,
+                )
+            )
+        ).scalar_one()
+        membership.auth_version += 1
+        await auth_store.set_auth_version(ws.tenant_id, identity.id, membership.auth_version)
+        await write_audit_log(
+            session=session,
+            tenant_id=ws.tenant_id,
+            actor_identity_id=identity.id,
+            action="auth.password_reset_completed",
+            entity_type="identity",
+            entity_id=identity.id,
+            ip_address=client_ip,
+        )
+
+    return {"status": "password_reset"}
 
 
 async def switch_tenant_workspace(
@@ -356,6 +529,22 @@ async def build_auth_me(
             .limit(1)
         )
     ).scalar_one_or_none()
+    if linked_emp_id is None:
+        unlinked_emp = (
+            await tenant_session.execute(
+                select(Employee)
+                .where(
+                    Employee.tenant_id == ctx.tenant_id,
+                    Employee.membership_id.is_(None),
+                    func.lower(Employee.work_email) == identity.email.lower(),
+                    Employee.deleted_at.is_(None),
+                )
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if unlinked_emp is not None:
+            unlinked_emp.membership_id = ctx.membership_id
+            linked_emp_id = unlinked_emp.id
 
     branch_cnt = int(
         (

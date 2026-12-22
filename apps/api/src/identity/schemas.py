@@ -50,6 +50,23 @@ class MfaConfirmSetupRequest(BaseModel):
     code: str = Field(min_length=6, max_length=8)
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ForgotPasswordResponse(BaseModel):
+    status: str = "reset_dispatched"
+    message: str
+    expires_in_seconds: int = 900
+    debug_reset_token: str | None = None
+
+
+class ResetPasswordRequest(BaseModel):
+    email: EmailStr
+    reset_token: str = Field(min_length=6, max_length=128)
+    new_password: str = Field(min_length=10, max_length=128)
+
+
 class SetupChecklistItem(BaseModel):
     id: str
     title: str

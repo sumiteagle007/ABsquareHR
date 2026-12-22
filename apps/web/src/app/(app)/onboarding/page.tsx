@@ -2,13 +2,15 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ShieldAlert, UserPlus } from "lucide-react";
+import { CheckCircle2, Laptop, Plus, ShieldAlert, UserPlus } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
 import { StatusBadge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Drawer } from "@/components/ui/drawer";
+import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 
@@ -64,15 +66,60 @@ export default function OnboardingPage() {
   const { pushToast } = useToast();
 
   const canManagePreJoiners = Boolean(me?.permissions.includes("emp.create"));
+  const canManageAssets = Boolean(me?.permissions.includes("emp.edit"));
   const canViewDisciplinary = Boolean(
     me?.role_codes.some((r) => r === "company_owner" || r === "hr_head")
   );
   const [tab, setTab] = React.useState("tasks");
+  const [inviteOpen, setInviteOpen] = React.useState(false);
+  const [assetOpen, setAssetOpen] = React.useState(false);
+
+  const [pjName, setPjName] = React.useState("");
+  const [pjEmail, setPjEmail] = React.useState("");
+  const [pjDoj, setPjDoj] = React.useState("2027-01-15");
+  const [pjBranchId, setPjBranchId] = React.useState("");
+  const [pjDeptId, setPjDeptId] = React.useState("");
+  const [pjDesigId, setPjDesigId] = React.useState("");
+
+  const [assetEmpId, setAssetEmpId] = React.useState("");
+  const [assetType, setAssetType] = React.useState("MacBook Pro 14");
+  const [assetSerial, setAssetSerial] = React.useState("");
+  const [assetIssuedDate, setAssetIssuedDate] = React.useState("2026-12-22");
+
   React.useEffect(() => {
     if (canManagePreJoiners) {
       setTab("prejoiners");
     }
   }, [canManagePreJoiners]);
+
+  const entitiesQ = useQuery({
+    queryKey: ["org", "legal-entities", me?.tenant_id],
+    enabled: Boolean(token && inviteOpen),
+    queryFn: () => apiFetch<{ id: string; name: string }[]>("/org/legal-entities", { token }),
+  });
+  const branchesQ = useQuery({
+    queryKey: ["org", "branches", me?.tenant_id],
+    enabled: Boolean(token && inviteOpen),
+    queryFn: () => apiFetch<{ id: string; name: string }[]>("/org/branches", { token }),
+  });
+  const deptsQ = useQuery({
+    queryKey: ["org", "departments", me?.tenant_id],
+    enabled: Boolean(token && inviteOpen),
+    queryFn: () => apiFetch<{ id: string; name: string }[]>("/org/departments", { token }),
+  });
+  const desigsQ = useQuery({
+    queryKey: ["org", "designations", me?.tenant_id],
+    enabled: Boolean(token && inviteOpen),
+    queryFn: () => apiFetch<{ id: string; name: string }[]>("/org/designations", { token }),
+  });
+  const empsQ = useQuery({
+    queryKey: ["employees", "asset-picker", me?.tenant_id],
+    enabled: Boolean(token && assetOpen),
+    queryFn: () =>
+      apiFetch<{
+        items: { id: string; emp_code: string; first_name: string; last_name: string }[];
+      }>("/employees?page=1&page_size=100", { token }),
+  });
 
   const pjQ = useQuery({
     queryKey: ["onboarding", "pre-joiners", me?.tenant_id],
@@ -125,17 +172,83 @@ export default function OnboardingPage() {
     },
   });
 
+  const invitePjMut = useMutation({
+    mutationFn: () => {
+      const entityId = entitiesQ.data?.[0]?.id;
+      if (!entityId) {
+        throw new Error("Legal entity not loaded.");
+      }
+      return apiFetch("/onboarding/pre-joiners", {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          legal_entity_id: entityId,
+          branch_id: pjBranchId,
+          dept_id: pjDeptId,
+          designation_id: pjDesigId,
+          email: pjEmail,
+          full_name: pjName,
+          expected_doj: pjDoj,
+        }),
+      });
+    },
+    onSuccess: () => {
+      setInviteOpen(false);
+      setPjName("");
+      setPjEmail("");
+      void queryClient.invalidateQueries({ queryKey: ["onboarding", "pre-joiners"] });
+      pushToast({ tone: "success", title: "Pre-joiner KYC invitation created." });
+    },
+  });
+
+  const issueAssetMut = useMutation({
+    mutationFn: () =>
+      apiFetch("/onboarding/assets", {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          employee_id: assetEmpId,
+          asset_type: assetType,
+          serial_no: assetSerial,
+          issued_date: assetIssuedDate,
+        }),
+      }),
+    onSuccess: () => {
+      setAssetOpen(false);
+      setAssetSerial("");
+      setTab("assets");
+      void queryClient.invalidateQueries({ queryKey: ["onboarding", "assets"] });
+      pushToast({ tone: "success", title: "Company asset allocated to employee." });
+    },
+  });
+
   return (
     <AppShell>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-tight">
-            Digital Onboarding, Assets &amp; Compliance
-          </h1>
-          <p className="text-[13px] text-[var(--karya-text-secondary)]">
-            Pre-Joiner self-service KYC pipeline, 1-click employee conversion, checklists, asset
-            register &amp; HR-Head restricted compliance vault.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-[22px] font-semibold tracking-tight">
+              Digital Onboarding, Assets &amp; Compliance
+            </h1>
+            <p className="text-[13px] text-[var(--karya-text-secondary)]">
+              Pre-Joiner self-service KYC pipeline, 1-click employee conversion, checklists, asset
+              register &amp; HR-Head restricted compliance vault.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {canManageAssets && (
+              <Button size="sm" variant="outline" onClick={() => setAssetOpen(true)}>
+                <Laptop className="h-4 w-4" />
+                <span>Allocate Asset</span>
+              </Button>
+            )}
+            {canManagePreJoiners && (
+              <Button size="sm" onClick={() => setInviteOpen(true)}>
+                <Plus className="h-4 w-4" />
+                <span>Invite Pre-Joiner</span>
+              </Button>
+            )}
+          </div>
         </div>
 
         <Tabs
@@ -268,6 +381,134 @@ export default function OnboardingPage() {
           </Card>
         )}
       </div>
+
+      <Drawer open={inviteOpen} onClose={() => setInviteOpen(false)} title="Invite Pre-Joiner for KYC">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            invitePjMut.mutate();
+          }}
+          className="space-y-4"
+        >
+          <Input
+            label="Candidate Full Name"
+            required
+            placeholder="Aarav Mehta"
+            value={pjName}
+            onChange={(e) => setPjName(e.target.value)}
+          />
+          <Input
+            label="Candidate Email"
+            type="email"
+            required
+            placeholder="aarav.mehta@example.com"
+            value={pjEmail}
+            onChange={(e) => setPjEmail(e.target.value)}
+          />
+          <Input
+            label="Expected Date of Joining"
+            type="date"
+            required
+            value={pjDoj}
+            onChange={(e) => setPjDoj(e.target.value)}
+          />
+          <div className="grid gap-3 sm:grid-cols-3">
+            <select
+              aria-label="Branch"
+              required
+              value={pjBranchId}
+              onChange={(e) => setPjBranchId(e.target.value)}
+              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-2 text-[13px]"
+            >
+              <option value="">Select Branch*</option>
+              {(branchesQ.data ?? []).map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Department"
+              required
+              value={pjDeptId}
+              onChange={(e) => setPjDeptId(e.target.value)}
+              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-2 text-[13px]"
+            >
+              <option value="">Select Dept*</option>
+              {(deptsQ.data ?? []).map((d) => (
+                <option key={d.id} value={d.id}>{d.name}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Designation"
+              required
+              value={pjDesigId}
+              onChange={(e) => setPjDesigId(e.target.value)}
+              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-2 text-[13px]"
+            >
+              <option value="">Select Role*</option>
+              {(desigsQ.data ?? []).map((ds) => (
+                <option key={ds.id} value={ds.id}>{ds.name}</option>
+              ))}
+            </select>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setInviteOpen(false)}>Cancel</Button>
+            <Button type="submit" loading={invitePjMut.isPending}>Send KYC Invite</Button>
+          </div>
+        </form>
+      </Drawer>
+
+      <Drawer open={assetOpen} onClose={() => setAssetOpen(false)} title="Allocate Company Asset">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            issueAssetMut.mutate();
+          }}
+          className="space-y-4"
+        >
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[13px] font-medium">Employee *</label>
+            <select
+              aria-label="Employee"
+              required
+              value={assetEmpId}
+              onChange={(e) => setAssetEmpId(e.target.value)}
+              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+            >
+              <option value="">Select employee...</option>
+              {(empsQ.data?.items ?? []).map((emp) => (
+                <option key={emp.id} value={emp.id}>
+                  {emp.emp_code} — {emp.first_name} {emp.last_name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Input
+            label="Asset Type / Model"
+            required
+            placeholder="MacBook Pro 14 M3"
+            value={assetType}
+            onChange={(e) => setAssetType(e.target.value)}
+          />
+          <Input
+            label="Serial / Asset Tag Number"
+            required
+            placeholder="SN-BLR-2026-041"
+            value={assetSerial}
+            onChange={(e) => setAssetSerial(e.target.value)}
+          />
+          <Input
+            label="Issued Date"
+            type="date"
+            required
+            value={assetIssuedDate}
+            onChange={(e) => setAssetIssuedDate(e.target.value)}
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setAssetOpen(false)}>Cancel</Button>
+            <Button type="submit" loading={issueAssetMut.isPending}>Allocate Asset</Button>
+          </div>
+        </form>
+      </Drawer>
     </AppShell>
   );
 }

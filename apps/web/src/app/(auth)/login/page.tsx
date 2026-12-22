@@ -34,9 +34,9 @@ export default function LoginPage() {
   const { setToken } = useAuth();
   const { pushToast } = useToast();
 
-  const [step, setStep] = React.useState<"credentials" | "workspace" | "mfa" | "enroll_mfa">(
-    "credentials"
-  );
+  const [step, setStep] = React.useState<
+    "credentials" | "workspace" | "mfa" | "enroll_mfa" | "forgot_password" | "reset_password"
+  >("credentials");
   const [challengeToken, setChallengeToken] = React.useState<string | null>(null);
   const [workspaces, setWorkspaces] = React.useState<WorkspaceSummary[]>([]);
   const [mfaCode, setMfaCode] = React.useState("");
@@ -44,6 +44,12 @@ export default function LoginPage() {
   const [mfaUri, setMfaUri] = React.useState<string | null>(null);
   const [mfaBusy, setMfaBusy] = React.useState(false);
   const [serverError, setServerError] = React.useState<string | null>(null);
+
+  const [resetEmail, setResetEmail] = React.useState("");
+  const [resetCode, setResetCode] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [resetNotice, setResetNotice] = React.useState<string | null>(null);
+  const [resetBusy, setResetBusy] = React.useState(false);
 
   const {
     register,
@@ -149,6 +155,60 @@ export default function LoginPage() {
     }
   };
 
+  const onRequestPasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setServerError(null);
+    setResetBusy(true);
+    try {
+      const res = await apiFetch<{
+        status: string;
+        message: string;
+        debug_reset_token?: string | null;
+      }>("/auth/forgot-password", {
+        method: "POST",
+        body: JSON.stringify({ email: resetEmail.trim() }),
+      });
+      setResetNotice(res.message);
+      if (res.debug_reset_token) {
+        setResetCode(res.debug_reset_token);
+      }
+      setStep("reset_password");
+    } catch (err) {
+      setServerError(err instanceof ApiError ? err.message : "Unable to request password reset.");
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
+  const onConfirmPasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setServerError(null);
+    setResetBusy(true);
+    try {
+      await apiFetch("/auth/reset-password", {
+        method: "POST",
+        body: JSON.stringify({
+          email: resetEmail.trim(),
+          reset_token: resetCode.trim(),
+          new_password: newPassword,
+        }),
+      });
+      pushToast({
+        tone: "success",
+        title: "Password reset complete",
+        description: "Sign in using your updated password.",
+      });
+      setResetCode("");
+      setNewPassword("");
+      setResetNotice(null);
+      setStep("credentials");
+    } catch (err) {
+      setServerError(err instanceof ApiError ? err.message : "Unable to reset password.");
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-[var(--karya-bg-canvas)] px-4 py-12">
       <div className="w-full max-w-md space-y-6">
@@ -194,6 +254,19 @@ export default function LoginPage() {
                 error={errors.password?.message}
                 {...register("password")}
               />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setServerError(null);
+                    setResetEmail(getValues("email") ?? "");
+                    setStep("forgot_password");
+                  }}
+                  className="text-[12px] font-medium text-[var(--karya-brand)] hover:underline"
+                >
+                  Forgot password?
+                </button>
+              </div>
               <Input
                 label="Workspace Slug (Optional)"
                 placeholder="acme-india"
@@ -257,6 +330,80 @@ export default function LoginPage() {
               <Button type="submit" size="lg" className="w-full" loading={mfaBusy}>
                 Verify &amp; Sign In
               </Button>
+            </form>
+          )}
+
+          {step === "forgot_password" && (
+            <form onSubmit={onRequestPasswordReset} className="space-y-4">
+              <h2 className="text-[16px] font-semibold">Reset your password</h2>
+              <p className="text-[13px] text-[var(--karya-text-secondary)]">
+                Enter your work email address to receive a 15-minute password reset token.
+              </p>
+              <Input
+                label="Work Email"
+                type="email"
+                required
+                placeholder="founder@acmeservices.in"
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+              />
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => {
+                    setServerError(null);
+                    setStep("credentials");
+                  }}
+                >
+                  Back
+                </Button>
+                <Button type="submit" className="flex-1" loading={resetBusy}>
+                  Send Reset Code
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {step === "reset_password" && (
+            <form onSubmit={onConfirmPasswordReset} className="space-y-4">
+              <h2 className="text-[16px] font-semibold">Set a new password</h2>
+              {resetNotice && (
+                <p className="rounded-[var(--karya-radius-sm)] bg-[var(--karya-bg-subtle)] p-2.5 text-[12px] text-[var(--karya-text-secondary)]">
+                  {resetNotice}
+                </p>
+              )}
+              <Input
+                label="Reset Token"
+                required
+                placeholder="Paste reset code"
+                value={resetCode}
+                onChange={(e) => setResetCode(e.target.value)}
+              />
+              <Input
+                label="New Password"
+                type="password"
+                required
+                minLength={10}
+                helperText="Minimum 10 characters. All active sessions will be re-authenticated."
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => {
+                    setServerError(null);
+                    setStep("credentials");
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" className="flex-1" loading={resetBusy}>
+                  Update Password
+                </Button>
+              </div>
             </form>
           )}
         </Card>

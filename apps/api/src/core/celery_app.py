@@ -10,7 +10,7 @@ Isolated queues prevent a 1,000-row Excel import from starving monthly payroll o
 from __future__ import annotations
 
 from celery import Celery
-from kombu import Queue
+from kombu import Exchange, Queue
 
 from src.core.config import settings
 
@@ -23,17 +23,18 @@ CELERY_QUEUE_NAMES: tuple[str, ...] = (
 
 celery_app = Celery(
     "karyahr",
-    broker=settings.redis_url,
+    broker=settings.celery_broker_url,
     backend=settings.redis_url,
+    include=["src.payroll.tasks"],
 )
 
 celery_app.conf.update(
     task_default_queue="notifications",
-    task_queues=(
-        Queue("critical_payroll"),
-        Queue("pdf_exports"),
-        Queue("notifications"),
-        Queue("bulk_imports"),
+    task_default_exchange="notifications",
+    task_default_exchange_type="direct",
+    task_default_routing_key="notifications",
+    task_queues=tuple(
+        Queue(q, Exchange(q, type="direct"), routing_key=q) for q in CELERY_QUEUE_NAMES
     ),
     task_routes={
         "src.payroll.tasks.execute_payroll_run_task": {"queue": "critical_payroll"},

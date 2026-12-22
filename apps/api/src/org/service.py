@@ -296,6 +296,24 @@ async def create_department(
     session: AsyncSession, ctx: TenantContext, payload: DepartmentCreateRequest
 ) -> DepartmentResponse:
     entity_id = await _resolve_entity_id(session, ctx.tenant_id, payload.legal_entity_id)
+    code_norm = payload.code.strip().upper()
+    dup_dept = (
+        await session.execute(
+            select(Department.id)
+            .where(
+                Department.tenant_id == ctx.tenant_id,
+                Department.legal_entity_id == entity_id,
+                func.upper(Department.code) == code_norm,
+                Department.deleted_at.is_(None),
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if dup_dept is not None:
+        raise ConflictError(
+            f"Department code '{code_norm}' already exists.",
+            code="DUPLICATE_DEPT_CODE",
+        )
     if payload.parent_dept_id is not None:
         all_depts = (
             await session.execute(
@@ -375,10 +393,27 @@ async def list_designations(session: AsyncSession, ctx: TenantContext) -> list[D
 async def create_designation(
     session: AsyncSession, ctx: TenantContext, payload: DesignationCreateRequest
 ) -> DesignationResponse:
+    code_norm = payload.code.strip().upper()
+    dup_desig = (
+        await session.execute(
+            select(Designation.id)
+            .where(
+                Designation.tenant_id == ctx.tenant_id,
+                func.upper(Designation.code) == code_norm,
+                Designation.deleted_at.is_(None),
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if dup_desig is not None:
+        raise ConflictError(
+            f"Designation code '{code_norm}' already exists.",
+            code="DUPLICATE_DESIGNATION_CODE",
+        )
     desig = Designation(
         tenant_id=ctx.tenant_id,
         name=payload.name.strip(),
-        code=payload.code.strip().upper(),
+        code=code_norm,
         grade_id=payload.grade_id,
         created_by=ctx.identity_id,
         updated_by=ctx.identity_id,

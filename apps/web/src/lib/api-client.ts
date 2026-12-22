@@ -94,7 +94,9 @@ export async function apiFetch<T>(
     token &&
     !path.startsWith("/auth/login") &&
     !path.startsWith("/auth/refresh") &&
-    !path.startsWith("/auth/mfa")
+    !path.startsWith("/auth/mfa") &&
+    !path.startsWith("/auth/forgot-password") &&
+    !path.startsWith("/auth/reset-password")
   ) {
     const rotated = await tryRefreshAccessToken();
     if (rotated) {
@@ -114,9 +116,14 @@ export async function apiFetch<T>(
     } catch {
       // ignore non-JSON errors
     }
+    const baseMsg = parsed.message ?? `Request failed (${res.status})`;
+    const fieldSummary =
+      parsed.field_errors && parsed.field_errors.length > 0
+        ? parsed.field_errors.map((fe) => `${fe.field}: ${fe.message}`).join(" • ")
+        : "";
     throw new ApiError({
       code: parsed.code ?? "API_ERROR",
-      message: parsed.message ?? `Request failed (${res.status})`,
+      message: fieldSummary ? `${baseMsg} (${fieldSummary})` : baseMsg,
       status: res.status,
       fieldErrors: parsed.field_errors,
       requestId: parsed.request_id,

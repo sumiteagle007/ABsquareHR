@@ -79,7 +79,7 @@ export default function SignupPage() {
             Create your KaryaHR workspace
           </h1>
           <p className="mt-1 text-[14px] text-[var(--karya-text-secondary)]">
-            14-day trial • Multi-tenant PostgreSQL RLS isolation • India-hosted (`ap-south-1`)
+            14-day trial • Multi-tenant PostgreSQL RLS isolation • India-hosted (Mumbai ap-south-1)
           </p>
         </div>
 
@@ -149,12 +149,12 @@ export default function SignupPage() {
                 </label>
                 <select
                   id="plan_code"
-                  className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+                  className="h-10 w-full truncate rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
                   {...register("plan_code")}
                 >
-                  <option value="starter">Starter — ₹1,999/mo + ₹69 PEPM</option>
-                  <option value="growth">Growth — ₹3,999/mo + ₹99 PEPM</option>
-                  <option value="scale">Scale — ₹6,999/mo + ₹149 PEPM</option>
+                  <option value="starter">Starter — ₹1,999/mo (+₹69/emp)</option>
+                  <option value="growth">Growth — ₹3,999/mo (+₹99/emp)</option>
+                  <option value="scale">Scale — ₹6,999/mo (+₹149/emp)</option>
                 </select>
               </div>
               <Input label="Company GSTIN (Optional)" placeholder="27AAACA1234A1Z5" {...register("gstin")} />

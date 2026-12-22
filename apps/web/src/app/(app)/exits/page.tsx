@@ -71,6 +71,22 @@ export default function ExitsPage() {
     queryFn: () => apiFetch<ExitRow[]>("/exits", { token }),
   });
 
+  const employeesQ = useQuery({
+    queryKey: ["employees", "exit-picker", me?.tenant_id],
+    enabled: Boolean(token && canCreate),
+    queryFn: () =>
+      apiFetch<{
+        items: {
+          id: string;
+          emp_code: string;
+          first_name: string;
+          last_name: string;
+          work_email: string;
+          status: string;
+        }[];
+      }>("/employees?page=1&page_size=100", { token }),
+  });
+
   const createMut = useMutation({
     mutationFn: () =>
       apiFetch<ExitRow>("/exits", {
@@ -255,14 +271,32 @@ export default function ExitsPage() {
       </div>
 
       <Drawer open={createOpen} onClose={() => setCreateOpen(false)} title="Initiate HR Separation">
-        <div className="space-y-4">
-          <Input
-            label="Employee UUID"
-            required
-            placeholder="Paste employee UUID from Employees directory"
-            value={employeeId}
-            onChange={(e) => setEmployeeId(e.target.value)}
-          />
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            createMut.mutate();
+          }}
+          className="space-y-4"
+        >
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[13px] font-medium">Employee *</label>
+            <select
+              aria-label="Employee"
+              required
+              value={employeeId}
+              onChange={(e) => setEmployeeId(e.target.value)}
+              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+            >
+              <option value="">Select employee...</option>
+              {(employeesQ.data?.items ?? [])
+                .filter((emp) => emp.status !== "exited")
+                .map((emp) => (
+                  <option key={emp.id} value={emp.id}>
+                    {emp.emp_code} — {emp.first_name} {emp.last_name} ({emp.work_email})
+                  </option>
+                ))}
+            </select>
+          </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-[13px] font-medium">Separation Type</label>
             <select
@@ -296,10 +330,10 @@ export default function ExitsPage() {
             value={shortfallDays}
             onChange={(e) => setShortfallDays(e.target.value)}
           />
-          <Button loading={createMut.isPending} onClick={() => createMut.mutate()}>
+          <Button type="submit" loading={createMut.isPending}>
             Create Separation Record
           </Button>
-        </div>
+        </form>
       </Drawer>
 
       <Drawer open={selfResignOpen} onClose={() => setSelfResignOpen(false)} title="Submit My Resignation (ESS)">

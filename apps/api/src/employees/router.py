@@ -8,12 +8,15 @@ from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import TenantContext
+from src.core.redis import AuthVersionStore, get_auth_store
 from src.employees.bulk_import import generate_employee_import_template
 from src.employees.schemas import (
     BulkImportCommitRequest,
     BulkImportCommitResponse,
     BulkImportPreviewResponse,
     CompensationRevisionRequest,
+    EmployeeAccessProvisionRequest,
+    EmployeeAccessProvisionResponse,
     EmployeeCreateRequest,
     EmployeeDetailResponse,
     EmployeeListResponse,
@@ -30,6 +33,7 @@ from src.employees.service import (
     list_employees,
     preview_bulk_import,
     process_probation_action,
+    provision_employee_access,
     update_employee,
 )
 from src.identity.dependencies import get_tenant_db, require_permission
@@ -67,8 +71,9 @@ async def post_employee(
     payload: EmployeeCreateRequest,
     ctx: TenantContext = Depends(require_permission("emp.create")),
     session: AsyncSession = Depends(get_tenant_db),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> EmployeeDetailResponse:
-    return await create_employee(session=session, ctx=ctx, payload=payload)
+    return await create_employee(session=session, ctx=ctx, payload=payload, auth_store=auth_store)
 
 
 @router.get("/import/template")
@@ -155,4 +160,21 @@ async def post_probation_action(
 ) -> EmployeeDetailResponse:
     return await process_probation_action(
         session=session, ctx=ctx, employee_id=employee_id, payload=payload
+    )
+
+
+@router.post("/{employee_id}/provision-access", response_model=EmployeeAccessProvisionResponse)
+async def post_provision_employee_access(
+    employee_id: uuid.UUID,
+    payload: EmployeeAccessProvisionRequest,
+    ctx: TenantContext = Depends(require_permission("emp.create")),
+    session: AsyncSession = Depends(get_tenant_db),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
+) -> EmployeeAccessProvisionResponse:
+    return await provision_employee_access(
+        session=session,
+        ctx=ctx,
+        employee_id=employee_id,
+        payload=payload,
+        auth_store=auth_store,
     )

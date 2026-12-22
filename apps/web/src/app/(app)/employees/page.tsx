@@ -78,6 +78,9 @@ export default function EmployeesPage() {
   const [deptId, setDeptId] = React.useState("");
   const [desigId, setDesigId] = React.useState("");
   const [annualCtc, setAnnualCtc] = React.useState("0");
+  const [provisionLogin, setProvisionLogin] = React.useState(false);
+  const [initialPassword, setInitialPassword] = React.useState("");
+  const [roleCode, setRoleCode] = React.useState("employee");
 
   const listQ = useQuery({
     queryKey: ["employees", me?.tenant_id, search, statusFilter, page],
@@ -121,6 +124,9 @@ export default function EmployeesPage() {
           dept_id: deptId,
           designation_id: desigId,
           annual_ctc: annualCtc,
+          provision_login: provisionLogin,
+          initial_password: provisionLogin ? initialPassword : null,
+          role_codes: provisionLogin ? [roleCode] : ["employee"],
         }),
       }),
     onSuccess: () => {
@@ -128,8 +134,16 @@ export default function EmployeesPage() {
       setFirstName("");
       setLastName("");
       setWorkEmail("");
+      setInitialPassword("");
+      setProvisionLogin(false);
+      setRoleCode("employee");
       void queryClient.invalidateQueries({ queryKey: ["employees"] });
-      pushToast({ tone: "success", title: "Employee created" });
+      pushToast({
+        tone: "success",
+        title: provisionLogin
+          ? "Employee & workspace login provisioned"
+          : "Employee created",
+      });
     },
     onError: (err) => {
       pushToast({
@@ -164,13 +178,28 @@ export default function EmployeesPage() {
     const form = new FormData();
     form.append("file", file);
     const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
-    const resp = await fetch(`${apiBase}/employees/import/preview`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      body: form,
-    });
-    const data = (await resp.json()) as BulkPreview;
-    setPreview(data);
+    try {
+      const resp = await fetch(`${apiBase}/employees/import/preview`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: form,
+      });
+      if (!resp.ok) {
+        let errMsg = `Workbook preview failed (${resp.status})`;
+        try {
+          const parsed = (await resp.json()) as { message?: string };
+          if (parsed.message) errMsg = parsed.message;
+        } catch {
+          // ignore non-JSON
+        }
+        pushToast({ tone: "error", title: errMsg });
+        return;
+      }
+      const data = (await resp.json()) as BulkPreview;
+      setPreview(data);
+    } catch {
+      pushToast({ tone: "error", title: "Could not upload Excel workbook." });
+    }
   };
 
   const columns: DataColumn<EmployeeItem>[] = [
@@ -358,6 +387,54 @@ export default function EmployeesPage() {
             value={annualCtc}
             onChange={(e) => setAnnualCtc(e.target.value)}
           />
+
+          <div className="space-y-3 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-subtle)] p-3">
+            <label className="flex items-center gap-2 text-[13px] font-medium">
+              <input
+                type="checkbox"
+                checked={provisionLogin}
+                onChange={(e) => setProvisionLogin(e.target.checked)}
+                className="h-4 w-4 rounded border-[var(--karya-border-default)]"
+              />
+              <span>Provision workspace login &amp; role immediately</span>
+            </label>
+            {provisionLogin && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Input
+                  label="Initial Password"
+                  type="password"
+                  required
+                  minLength={8}
+                  placeholder="Min 8 characters"
+                  value={initialPassword}
+                  onChange={(e) => setInitialPassword(e.target.value)}
+                />
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[13px] font-medium">Workspace Role</label>
+                  <select
+                    aria-label="Workspace Role"
+                    value={roleCode}
+                    onChange={(e) => setRoleCode(e.target.value)}
+                    className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-2 text-[13px]"
+                  >
+                    <option value="employee">Employee (ESS)</option>
+                    <option value="team_leader">Team Leader</option>
+                    <option value="reporting_manager">Reporting Manager</option>
+                    <option value="dept_head">Department Head</option>
+                    <option value="hr_executive">HR Executive</option>
+                    <option value="hr_head">HR Head</option>
+                    {me?.role_codes.includes("company_owner") && (
+                      <>
+                        <option value="payroll_admin">Payroll Administrator</option>
+                        <option value="finance_manager">Finance Manager</option>
+                        <option value="company_admin">Company Admin</option>
+                      </>
+                    )}
+                  </select>
+                </div>
+              </div>
+            )}
+          </div>
 
           <div className="flex justify-end gap-2 pt-3">
             <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>

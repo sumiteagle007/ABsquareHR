@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { apiFetch, registerTokenRefreshListener } from "@/lib/api-client";
+import { MutationCache, QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { ApiError, apiFetch, registerTokenRefreshListener } from "@/lib/api-client";
+import { emitGlobalToast } from "@/components/ui/toast";
 
 export interface WorkspaceSummary {
   tenant_id: string;
@@ -52,6 +53,16 @@ const TOKEN_STORAGE_KEY = "karyahr_access_token";
 const AuthContext = React.createContext<AuthContextValue | null>(null);
 
 const queryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    onError: (err, _variables, _context, mutation) => {
+      if (!mutation.options.onError) {
+        emitGlobalToast({
+          tone: "danger",
+          title: err instanceof ApiError ? err.message : "Action could not be completed.",
+        });
+      }
+    },
+  }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,

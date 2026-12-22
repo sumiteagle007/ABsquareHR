@@ -32,6 +32,14 @@ class AuthVersionStore:
     def _refresh_key(jti: str) -> str:
         return f"refresh_jti:{jti}"
 
+    @staticmethod
+    def _rate_key(scope: str, identifier: str) -> str:
+        return f"auth_rl:{scope}:{identifier}"
+
+    @staticmethod
+    def _pw_reset_key(email_norm: str) -> str:
+        return f"pw_reset:{email_norm}"
+
     async def set_auth_version(
         self, tenant_id: uuid.UUID, identity_id: uuid.UUID, auth_version: int
     ) -> None:
@@ -55,6 +63,37 @@ class AuthVersionStore:
 
     async def revoke_refresh_jti(self, jti: str) -> None:
         await self._client.delete(self._refresh_key(jti))
+
+    async def get_failed_attempts(self, scope: str, identifier: str) -> int:
+        raw = await self._client.get(self._rate_key(scope, identifier))
+        if raw is None:
+            return 0
+        return int(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
+
+    async def record_failed_attempt(
+        self, scope: str, identifier: str, *, ttl_seconds: int = 300
+    ) -> int:
+        current = await self.get_failed_attempts(scope, identifier)
+        nxt = current + 1
+        await self._client.set(self._rate_key(scope, identifier), str(nxt), ex=ttl_seconds)
+        return nxt
+
+    async def clear_failed_attempts(self, scope: str, identifier: str) -> None:
+        await self._client.delete(self._rate_key(scope, identifier))
+
+    async def store_password_reset_hash(
+        self, email_norm: str, token_sha256: str, *, ttl_seconds: int = 900
+    ) -> None:
+        await self._client.set(self._pw_reset_key(email_norm), token_sha256, ex=ttl_seconds)
+
+    async def get_password_reset_hash(self, email_norm: str) -> str | None:
+        raw = await self._client.get(self._pw_reset_key(email_norm))
+        if raw is None:
+            return None
+        return raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)
+
+    async def clear_password_reset_hash(self, email_norm: str) -> None:
+        await self._client.delete(self._pw_reset_key(email_norm))
 
 
 _redis_client: aioredis.Redis | None = None

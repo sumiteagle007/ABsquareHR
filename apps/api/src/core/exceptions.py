@@ -61,6 +61,21 @@ class ValidationError(AppError):
         )
 
 
+class RateLimitError(AppError):
+    def __init__(
+        self,
+        message: str = "Too many attempts. Please wait 5 minutes before trying again.",
+        code: str = "RATE_LIMITED",
+        retry_after_seconds: int = 300,
+    ) -> None:
+        super().__init__(
+            code=code,
+            message=message,
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+        self.retry_after_seconds = retry_after_seconds
+
+
 def _request_id(request: Request) -> str:
     return str(getattr(request.state, "request_id", "unknown"))
 
@@ -70,8 +85,12 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(AppError)
     async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
+        headers: dict[str, str] | None = None
+        if isinstance(exc, RateLimitError):
+            headers = {"Retry-After": str(exc.retry_after_seconds)}
         return JSONResponse(
             status_code=exc.status_code,
+            headers=headers,
             content={
                 "code": exc.code,
                 "message": exc.message,

@@ -110,6 +110,14 @@ services:
       - critical_payroll,pdf_exports,notifications,bulk_imports
       - --concurrency=2
       - --loglevel=INFO
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - /app/.venv/bin/python -c "import os; assert any('celery' in open(f'/proc/{p}/cmdline').read() for p in os.listdir('/proc') if p.isdigit())"
+      interval: 20s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
 
   web:
     build:

@@ -43,6 +43,8 @@ interface EmployeeDetail {
   status: string;
   doj: string;
   probation_end_date: string | null;
+  membership_id: string | null;
+  assigned_roles: string[];
   sensitive_data: {
     pan?: string | null;
     aadhaar_last4?: string | null;
@@ -66,6 +68,10 @@ export default function Employee360Page() {
   const [revDate, setRevDate] = React.useState("");
   const [revCtc, setRevCtc] = React.useState("");
   const [revReason, setRevReason] = React.useState("Annual Increment");
+
+  const [accessDrawer, setAccessDrawer] = React.useState(false);
+  const [accessPassword, setAccessPassword] = React.useState("");
+  const [selectedRole, setSelectedRole] = React.useState("employee");
 
   const detailQ = useQuery({
     queryKey: ["employees", "detail", params.id],
@@ -99,6 +105,31 @@ export default function Employee360Page() {
     },
   });
 
+  const provisionAccessMut = useMutation({
+    mutationFn: () =>
+      apiFetch(`/employees/${params.id}/provision-access`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          password: accessPassword.trim() || null,
+          role_codes: Array.from(new Set(["employee", selectedRole])),
+        }),
+      }),
+    onSuccess: () => {
+      setAccessDrawer(false);
+      setAccessPassword("");
+      void queryClient.invalidateQueries({ queryKey: ["employees", "detail", params.id] });
+      pushToast({ tone: "success", title: "Workspace login & RBAC role updated" });
+    },
+    onError: (err) => {
+      pushToast({
+        tone: "error",
+        title: "Could not update workspace access",
+        description: err instanceof ApiError ? err.message : undefined,
+      });
+    },
+  });
+
   if (detailQ.isLoading || !detailQ.data) {
     return (
       <AppShell>
@@ -113,6 +144,9 @@ export default function Employee360Page() {
   const emp = detailQ.data;
   const canViewComp = emp.compensation_history !== null;
   const canCreateComp = Boolean(me?.permissions.includes("emp.compensation.create"));
+  const canManageAccess = Boolean(
+    me?.permissions.includes("emp.create") || me?.permissions.includes("roles.edit")
+  );
 
   const tabs = [
     { id: "overview", label: "Overview & Job" },
@@ -138,14 +172,32 @@ export default function Employee360Page() {
               </StatusBadge>
             </div>
             <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">
-              {emp.work_email} • Joined {emp.doj}
+              {emp.work_email} • Joined {emp.doj} •{" "}
+              {emp.membership_id
+                ? `Roles: ${(emp.assigned_roles || []).join(", ") || "employee"}`
+                : "No workspace login"}
             </p>
           </div>
-          {canCreateComp && (
-            <Button variant="outline" onClick={() => setRevDrawer(true)}>
-              Revise Salary
-            </Button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {canManageAccess && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  const primary =
+                    (emp.assigned_roles || []).find((r) => r !== "employee") ?? "employee";
+                  setSelectedRole(primary);
+                  setAccessDrawer(true);
+                }}
+              >
+                {emp.membership_id ? "Manage Login & Roles" : "Provision Login"}
+              </Button>
+            )}
+            {canCreateComp && (
+              <Button variant="outline" onClick={() => setRevDrawer(true)}>
+                Revise Salary
+              </Button>
+            )}
+          </div>
         </div>
 
         <Tabs items={tabs} activeId={tab} onChange={setTab} />
@@ -291,6 +343,66 @@ export default function Employee360Page() {
           <div className="flex justify-end gap-2 pt-3">
             <Button variant="outline" onClick={() => setRevDrawer(false)}>Cancel</Button>
             <Button type="submit" loading={reviseComp.isPending}>Save Revision</Button>
+          </div>
+        </form>
+      </Drawer>
+
+      <Drawer
+        open={accessDrawer}
+        onClose={() => setAccessDrawer(false)}
+        title="Manage Workspace Login & RBAC Role"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            provisionAccessMut.mutate();
+          }}
+          className="space-y-4"
+        >
+          <Input
+            label={emp.membership_id ? "Reset Password (Optional)" : "Initial Login Password"}
+            type="password"
+            required={!emp.membership_id}
+            minLength={8}
+            placeholder={
+              emp.membership_id
+                ? "Leave blank to keep existing password"
+                : "Minimum 8 characters"
+            }
+            value={accessPassword}
+            onChange={(e) => setAccessPassword(e.target.value)}
+          />
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[13px] font-medium">Primary Workspace Role</label>
+            <select
+              aria-label="Primary Workspace Role"
+              value={selectedRole}
+              onChange={(e) => setSelectedRole(e.target.value)}
+              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+            >
+              <option value="employee">Employee (Self-Service)</option>
+              <option value="team_leader">Team Leader (Direct Reports)</option>
+              <option value="reporting_manager">Reporting Manager (Subtree)</option>
+              <option value="dept_head">Department Head</option>
+              <option value="hr_executive">HR Executive (Scoped)</option>
+              <option value="hr_head">HR Head</option>
+              {me?.role_codes.includes("company_owner") && (
+                <>
+                  <option value="payroll_admin">Payroll Administrator</option>
+                  <option value="finance_manager">Finance Manager</option>
+                  <option value="company_admin">Company Admin</option>
+                </>
+              )}
+            </select>
+            <p className="text-[12px] text-[var(--karya-text-muted)]">
+              Baseline Employee (ESS) access is automatically retained alongside elevated roles.
+            </p>
+          </div>
+          <div className="flex justify-end gap-2 pt-3">
+            <Button variant="outline" onClick={() => setAccessDrawer(false)}>Cancel</Button>
+            <Button type="submit" loading={provisionAccessMut.isPending}>
+              Save Access
+            </Button>
           </div>
         </form>
       </Drawer>

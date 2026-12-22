@@ -48,6 +48,23 @@ class EmployeeCreateRequest(BaseModel):
 
     annual_ctc: Decimal = Field(default=Decimal("0.00"), ge=0)
     sensitive: SensitiveInput | None = None
+    provision_login: bool = False
+    initial_password: str | None = Field(default=None, min_length=8, max_length=128)
+    role_codes: list[str] = Field(default_factory=lambda: ["employee"])
+
+
+class EmployeeAccessProvisionRequest(BaseModel):
+    password: str | None = Field(default=None, min_length=8, max_length=128)
+    role_codes: list[str] = Field(default_factory=lambda: ["employee"], min_length=1)
+    data_scope: Literal["TENANT_ALL", "SCOPED", "DEPT", "SUB_TREE", "DIRECT", "SELF"] | None = None
+
+
+class EmployeeAccessProvisionResponse(BaseModel):
+    employee_id: uuid.UUID
+    membership_id: uuid.UUID
+    email: str
+    role_codes: list[str]
+    login_provisioned: bool
 
 
 class EmployeeUpdateRequest(BaseModel):
@@ -177,6 +194,8 @@ class EmployeeDetailResponse(BaseModel):
     contract_end_date: date | None
     custom_fields: dict[str, Any]
     sensitive_data: SensitiveOutput | None = None
+    membership_id: uuid.UUID | None = None
+    assigned_roles: list[str] = Field(default_factory=list)
     job_history: list[JobHistoryItem] = []
     compensation_history: list[CompHistoryItem] | None = None
     documents: list[DocumentItem] = []

@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import TenantContext
-from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError
-from src.core.security import decrypt_secret, encrypt_secret
+from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
+from src.core.redis import AuthVersionStore
+from src.core.security import decrypt_secret, encrypt_secret, hash_password
 from src.employees.bulk_import import parse_and_validate_employee_excel
 from src.employees.models import (
     Employee,
@@ -27,6 +28,8 @@ from src.employees.schemas import (
     CompensationRevisionRequest,
     CompHistoryItem,
     DocumentItem,
+    EmployeeAccessProvisionRequest,
+    EmployeeAccessProvisionResponse,
     EmployeeCreateRequest,
     EmployeeDetailResponse,
     EmployeeListItem,
@@ -47,7 +50,14 @@ from src.identity.dependencies import (
     load_actor_grants,
     load_actor_reporting_sets,
 )
-from src.identity.rbac import DataScope, TargetResourceContext, evaluate_tuple_permission
+from src.identity.models import Identity, Role, TenantMembership, UserRoleAssignment
+from src.identity.rbac import (
+    DEFAULT_ROLE_TEMPLATES,
+    DataScope,
+    TargetResourceContext,
+    assert_no_privilege_escalation,
+    evaluate_tuple_permission,
+)
 from src.identity.service import write_audit_log
 from src.org.models import Branch, Department, Designation, EmployeeIdSeries, LegalEntity
 
@@ -207,6 +217,7 @@ async def create_employee(
     session: AsyncSession,
     ctx: TenantContext,
     payload: EmployeeCreateRequest,
+    auth_store: AuthVersionStore | None = None,
 ) -> EmployeeDetailResponse:
     entity_id = payload.legal_entity_id or await _resolve_default_entity_id(session, ctx.tenant_id)
     grants = await load_actor_grants(session, ctx)
@@ -264,9 +275,37 @@ async def create_employee(
     if payload.status == "probation" and probation_end is None:
         probation_end = payload.doj + timedelta(days=180)
 
+    existing_membership_id = (
+        await session.execute(
+            select(TenantMembership.id)
+            .join(Identity, Identity.id == TenantMembership.identity_id)
+            .where(
+                TenantMembership.tenant_id == ctx.tenant_id,
+                func.lower(Identity.email) == email_norm,
+                TenantMembership.deleted_at.is_(None),
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if existing_membership_id is not None:
+        already_linked = (
+            await session.execute(
+                select(Employee.id)
+                .where(
+                    Employee.tenant_id == ctx.tenant_id,
+                    Employee.membership_id == existing_membership_id,
+                    Employee.deleted_at.is_(None),
+                )
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if already_linked is not None:
+            existing_membership_id = None
+
     emp = Employee(
         tenant_id=ctx.tenant_id,
         legal_entity_id=entity_id,
+        membership_id=existing_membership_id,
         branch_id=payload.branch_id,
         dept_id=payload.dept_id,
         designation_id=payload.designation_id,
@@ -360,7 +399,242 @@ async def create_employee(
         support_grant_id=ctx.support_grant_id,
     )
 
+    if payload.provision_login:
+        await provision_employee_access(
+            session=session,
+            ctx=ctx,
+            employee_id=emp.id,
+            payload=EmployeeAccessProvisionRequest(
+                password=payload.initial_password,
+                role_codes=payload.role_codes or ["employee"],
+            ),
+            auth_store=auth_store,
+        )
+
     return await get_employee_detail(session=session, ctx=ctx, employee_id=emp.id)
+
+
+async def provision_employee_access(
+    *,
+    session: AsyncSession,
+    ctx: TenantContext,
+    employee_id: uuid.UUID,
+    payload: EmployeeAccessProvisionRequest,
+    auth_store: AuthVersionStore | None = None,
+) -> EmployeeAccessProvisionResponse:
+    """Provision or update workspace Identity, TenantMembership, and RBAC roles for an Employee (QA-BUG-001)."""
+    emp = (
+        await session.execute(
+            select(Employee).where(
+                Employee.id == employee_id,
+                Employee.tenant_id == ctx.tenant_id,
+                Employee.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if emp is None:
+        raise NotFoundError("Employee not found.")
+
+    grants = await load_actor_grants(session, ctx)
+    non_self = [g for g in grants if g.data_scope != DataScope.SELF]
+    if not any(("emp.create" in g.permissions or "roles.edit" in g.permissions) for g in non_self):
+        raise ForbiddenError("You do not have permission to provision workspace login or roles.")
+
+    actor_role_codes = {g.role_code for g in grants}
+    actor_permissions = {p for g in grants for p in g.permissions}
+
+    requested_codes = sorted({c.strip().lower() for c in payload.role_codes if c.strip()} | {"employee"})
+    roles = (
+        await session.execute(
+            select(Role).where(
+                Role.tenant_id == ctx.tenant_id,
+                Role.code.in_(requested_codes),
+                Role.deleted_at.is_(None),
+            )
+        )
+    ).scalars().all()
+    found_codes = {r.code for r in roles}
+    if len(found_codes) != len(requested_codes):
+        missing = sorted(set(requested_codes) - found_codes)
+        raise ValidationError(f"Unknown role code(s): {', '.join(missing)}.")
+
+    elevated_roles = [r for r in roles if r.code != "employee"]
+    if elevated_roles:
+        elevated_perms = {p for r in elevated_roles for p in (r.permissions_jsonb or [])}
+        assert_no_privilege_escalation(
+            actor_role_codes=actor_role_codes,
+            actor_permissions=actor_permissions,
+            target_permissions=elevated_perms,
+        )
+
+    if emp.membership_id is not None:
+        existing_roles = (
+            await session.execute(
+                select(Role)
+                .join(
+                    UserRoleAssignment,
+                    (UserRoleAssignment.role_id == Role.id)
+                    & (UserRoleAssignment.tenant_id == Role.tenant_id),
+                )
+                .where(
+                    UserRoleAssignment.tenant_id == ctx.tenant_id,
+                    UserRoleAssignment.membership_id == emp.membership_id,
+                    UserRoleAssignment.deleted_at.is_(None),
+                )
+            )
+        ).scalars().all()
+        existing_elevated = [r for r in existing_roles if r.code != "employee"]
+        if existing_elevated:
+            existing_perms = {p for r in existing_elevated for p in (r.permissions_jsonb or [])}
+            assert_no_privilege_escalation(
+                actor_role_codes=actor_role_codes,
+                actor_permissions=actor_permissions,
+                target_permissions=existing_perms,
+            )
+
+    email_norm = emp.work_email.strip().lower()
+    identity = (
+        await session.execute(
+            select(Identity).where(
+                func.lower(Identity.email) == email_norm,
+                Identity.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+
+    if identity is None:
+        if not payload.password:
+            raise ValidationError(
+                "An initial password (minimum 8 characters) is required when creating a new login account."
+            )
+        identity = Identity(
+            email=email_norm,
+            full_name=f"{emp.first_name} {emp.last_name}".strip(),
+            password_hash=hash_password(payload.password),
+            status="active",
+        )
+        session.add(identity)
+        await session.flush()
+    else:
+        if identity.is_platform_admin:
+            raise ForbiddenError("Cannot modify platform administrator credentials.")
+        if payload.password:
+            identity.password_hash = hash_password(payload.password)
+            identity.status = "active"
+
+    membership = (
+        await session.execute(
+            select(TenantMembership).where(
+                TenantMembership.tenant_id == ctx.tenant_id,
+                TenantMembership.identity_id == identity.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if membership is None:
+        membership = TenantMembership(
+            tenant_id=ctx.tenant_id,
+            identity_id=identity.id,
+            status="active",
+            auth_version=1,
+            created_by=ctx.identity_id,
+            updated_by=ctx.identity_id,
+        )
+        session.add(membership)
+        await session.flush()
+    else:
+        membership.status = "active"
+        membership.deleted_at = None
+        membership.auth_version += 1
+        membership.updated_by = ctx.identity_id
+
+    emp.membership_id = membership.id
+    emp.updated_by = ctx.identity_id
+
+    tpl_scope_map = {t.code: t.default_scope.value for t in DEFAULT_ROLE_TEMPLATES}
+    existing_uras = {
+        u.role_id: u
+        for u in (
+            await session.execute(
+                select(UserRoleAssignment).where(
+                    UserRoleAssignment.tenant_id == ctx.tenant_id,
+                    UserRoleAssignment.membership_id == membership.id,
+                )
+            )
+        ).scalars().all()
+    }
+    target_role_ids = {r.id for r in roles}
+    now = datetime.now(UTC)
+
+    for r_id, ura in existing_uras.items():
+        if r_id not in target_role_ids and ura.deleted_at is None:
+            ura.deleted_at = now
+            ura.updated_by = ctx.identity_id
+
+    for role in roles:
+        if role.code == "employee":
+            scope_val = DataScope.SELF.value
+        elif payload.data_scope is not None:
+            scope_val = payload.data_scope
+        else:
+            scope_val = tpl_scope_map.get(role.code, DataScope.TENANT_ALL.value)
+
+        scope_branches = [str(emp.branch_id)] if scope_val == DataScope.SCOPED.value else []
+        scope_depts = (
+            [str(emp.dept_id)]
+            if scope_val in {DataScope.DEPT.value, DataScope.SCOPED.value}
+            else []
+        )
+
+        existing_ura = existing_uras.get(role.id)
+        if existing_ura is not None:
+            existing_ura.deleted_at = None
+            existing_ura.data_scope = scope_val
+            existing_ura.scope_branch_ids = scope_branches
+            existing_ura.scope_dept_ids = scope_depts
+            existing_ura.updated_by = ctx.identity_id
+        else:
+            session.add(
+                UserRoleAssignment(
+                    tenant_id=ctx.tenant_id,
+                    membership_id=membership.id,
+                    role_id=role.id,
+                    data_scope=scope_val,
+                    scope_entity_ids=[str(emp.legal_entity_id)]
+                    if scope_val == DataScope.SCOPED.value
+                    else [],
+                    scope_branch_ids=scope_branches,
+                    scope_dept_ids=scope_depts,
+                    created_by=ctx.identity_id,
+                    updated_by=ctx.identity_id,
+                )
+            )
+
+    await session.flush()
+    if auth_store is not None:
+        await auth_store.set_auth_version(ctx.tenant_id, identity.id, membership.auth_version)
+
+    await write_audit_log(
+        session=session,
+        tenant_id=ctx.tenant_id,
+        actor_identity_id=ctx.identity_id,
+        action="employee.access_provisioned",
+        entity_type="employee",
+        entity_id=emp.id,
+        after_jsonb={
+            "membership_id": str(membership.id),
+            "role_codes": requested_codes,
+            "password_set": bool(payload.password),
+        },
+        support_grant_id=ctx.support_grant_id,
+    )
+
+    return EmployeeAccessProvisionResponse(
+        employee_id=emp.id,
+        membership_id=membership.id,
+        email=email_norm,
+        role_codes=requested_codes,
+        login_provisioned=True,
+    )
 
 
 async def get_employee_detail(
@@ -502,6 +776,28 @@ async def get_employee_detail(
         documents=doc_items,
     )
 
+    assigned_roles: list[str] = []
+    if emp.membership_id is not None:
+        assigned_roles = list(
+            (
+                await session.execute(
+                    select(Role.code)
+                    .join(
+                        UserRoleAssignment,
+                        (UserRoleAssignment.role_id == Role.id)
+                        & (UserRoleAssignment.tenant_id == Role.tenant_id),
+                    )
+                    .where(
+                        UserRoleAssignment.tenant_id == ctx.tenant_id,
+                        UserRoleAssignment.membership_id == emp.membership_id,
+                        UserRoleAssignment.deleted_at.is_(None),
+                        Role.deleted_at.is_(None),
+                    )
+                    .order_by(Role.code.asc())
+                )
+            ).scalars().all()
+        )
+
     return EmployeeDetailResponse(
         id=emp.id,
         legal_entity_id=emp.legal_entity_id,
@@ -528,6 +824,8 @@ async def get_employee_detail(
         contract_end_date=emp.contract_end_date,
         custom_fields=dict(emp.custom_fields_jsonb or {}),
         sensitive_data=sens_out,
+        membership_id=emp.membership_id,
+        assigned_roles=assigned_roles,
         job_history=[
             JobHistoryItem(
                 id=j.id,

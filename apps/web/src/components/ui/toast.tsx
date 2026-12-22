@@ -19,18 +19,34 @@ interface ToastContextValue {
 
 const ToastContext = React.createContext<ToastContextValue | null>(null);
 
+type GlobalToastListener = (toast: Omit<ToastItem, "id">) => void;
+let globalToastListener: GlobalToastListener | null = null;
+
+export function emitGlobalToast(toast: Omit<ToastItem, "id">): void {
+  globalToastListener?.(toast);
+}
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = React.useState<ToastItem[]>([]);
 
   const pushToast = React.useCallback((toast: Omit<ToastItem, "id">) => {
     const id = generateId();
     setToasts((prev) => [...prev.slice(-2), { ...toast, id }]);
-    if (toast.tone === "success" || toast.tone === "info" || toast.tone === "warning") {
-      setTimeout(() => {
-        setToasts((prev) => prev.filter((item) => item.id !== id));
-      }, 5000);
-    }
+    const ttlMs =
+      toast.tone === "error" || toast.tone === "danger" ? 8000 : 5000;
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    }, ttlMs);
   }, []);
+
+  React.useEffect(() => {
+    globalToastListener = pushToast;
+    return () => {
+      if (globalToastListener === pushToast) {
+        globalToastListener = null;
+      }
+    };
+  }, [pushToast]);
 
   return (
     <ToastContext.Provider value={{ pushToast }}>

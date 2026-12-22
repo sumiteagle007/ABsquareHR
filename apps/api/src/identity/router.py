@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Cookie, Depends, Response
+from fastapi import APIRouter, Cookie, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import settings
@@ -20,10 +20,13 @@ from src.identity.dependencies import (
 from src.identity.schemas import (
     AuthMeResponse,
     AuthTokenResponse,
+    ForgotPasswordRequest,
+    ForgotPasswordResponse,
     LoginRequest,
     MfaConfirmSetupRequest,
     MfaSetupResponse,
     MfaVerifyRequest,
+    ResetPasswordRequest,
     SwitchTenantRequest,
 )
 from src.identity.service import (
@@ -31,6 +34,8 @@ from src.identity.service import (
     confirm_mfa_setup,
     login_with_password,
     refresh_session,
+    request_password_reset,
+    reset_password_with_token,
     setup_mfa_for_identity,
     switch_tenant_workspace,
     verify_mfa_challenge,
@@ -55,9 +60,19 @@ def _set_refresh_cookie(response: Response, refresh_token: str | None) -> None:
     )
 
 
+def _extract_client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip() or "unknown"
+    if request.client and request.client.host:
+        return request.client.host
+    return "unknown"
+
+
 @router.post("/login", response_model=AuthTokenResponse)
 async def login(
     payload: LoginRequest,
+    request: Request,
     response: Response,
     session: AsyncSession = Depends(get_platform_db),
     auth_store: AuthVersionStore = Depends(get_auth_store),
@@ -68,6 +83,7 @@ async def login(
         email=payload.email,
         password=payload.password,
         tenant_slug=payload.tenant_slug,
+        client_ip=_extract_client_ip(request),
     )
     _set_refresh_cookie(response, refresh_token)
     return token_res
@@ -76,6 +92,7 @@ async def login(
 @router.post("/mfa/verify", response_model=AuthTokenResponse)
 async def mfa_verify(
     payload: MfaVerifyRequest,
+    request: Request,
     response: Response,
     session: AsyncSession = Depends(get_platform_db),
     auth_store: AuthVersionStore = Depends(get_auth_store),
@@ -85,9 +102,42 @@ async def mfa_verify(
         auth_store=auth_store,
         challenge_token=payload.mfa_challenge_token,
         code=payload.code,
+        client_ip=_extract_client_ip(request),
     )
     _set_refresh_cookie(response, refresh_token)
     return token_res
+
+
+@router.post("/forgot-password", response_model=ForgotPasswordResponse)
+async def forgot_password(
+    payload: ForgotPasswordRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_platform_db),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
+) -> ForgotPasswordResponse:
+    return await request_password_reset(
+        session=session,
+        auth_store=auth_store,
+        email=payload.email,
+        client_ip=_extract_client_ip(request),
+    )
+
+
+@router.post("/reset-password")
+async def reset_password(
+    payload: ResetPasswordRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_platform_db),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
+) -> dict[str, str]:
+    return await reset_password_with_token(
+        session=session,
+        auth_store=auth_store,
+        email=payload.email,
+        reset_token=payload.reset_token,
+        new_password=payload.new_password,
+        client_ip=_extract_client_ip(request),
+    )
 
 
 @router.post("/mfa/setup", response_model=MfaSetupResponse)

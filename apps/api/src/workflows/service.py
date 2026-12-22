@@ -16,6 +16,7 @@ from src.employees.models import Employee, EmployeeDocument
 from src.identity.dependencies import load_actor_grants
 from src.identity.models import Role, TenantMembership, UserRoleAssignment
 from src.identity.service import write_audit_log
+from src.notifications.models import Notification
 from src.payroll.models import PayrollRun
 from src.workflows.engine import (
     compute_sla_aging,
@@ -174,6 +175,26 @@ async def start_approval_instance(
     )
     session.add(instance)
     await session.flush()
+
+    if approver_id is not None and approver_id in active_ids:
+        label = entity_type.replace("_", " ").title()
+        session.add(
+            Notification(
+                tenant_id=tenant_id,
+                recipient_membership_id=approver_id,
+                channel="in_app",
+                event_type="approval.requested",
+                title=f"Approval Requested: {label}",
+                body=f"A {entity_type.replace('_', ' ')} is awaiting your review in Task Inbox.",
+                payload_jsonb={
+                    "instance_id": str(instance.id),
+                    "entity_type": entity_type,
+                    "entity_id": str(entity_id),
+                    "step": 1,
+                },
+            )
+        )
+
     return instance
 
 
@@ -289,6 +310,28 @@ async def act_on_approval_instance(
     )
 
     if inst.status in {"approved", "rejected"}:
+        label = inst.entity_type.replace("_", " ").title()
+        remarks_suffix = (
+            f": {payload.remarks.strip()}"
+            if payload.remarks and payload.remarks.strip()
+            else "."
+        )
+        session.add(
+            Notification(
+                tenant_id=ctx.tenant_id,
+                recipient_membership_id=inst.requester_membership_id,
+                channel="in_app",
+                event_type=f"approval.{inst.status}",
+                title=f"{label} {inst.status.title()}",
+                body=f"Your {inst.entity_type.replace('_', ' ')} has been {inst.status}{remarks_suffix}",
+                payload_jsonb={
+                    "instance_id": str(inst.id),
+                    "entity_type": inst.entity_type,
+                    "entity_id": str(inst.entity_id),
+                    "status": inst.status,
+                },
+            )
+        )
         if inst.entity_type == "leave_request":
             from src.leave.service import finalize_leave_decision
 
@@ -325,6 +368,27 @@ async def act_on_approval_instance(
                 review_id=inst.entity_id,
                 approved=(inst.status == "approved"),
             )
+    elif inst.status == "pending" and inst.assigned_approver_membership_id is not None:
+        label = inst.entity_type.replace("_", " ").title()
+        session.add(
+            Notification(
+                tenant_id=ctx.tenant_id,
+                recipient_membership_id=inst.assigned_approver_membership_id,
+                channel="in_app",
+                event_type="approval.requested",
+                title=f"Step {inst.current_step} Approval: {label}",
+                body=(
+                    f"A {inst.entity_type.replace('_', ' ')} progressed to Step {inst.current_step} "
+                    "and awaits your review."
+                ),
+                payload_jsonb={
+                    "instance_id": str(inst.id),
+                    "entity_type": inst.entity_type,
+                    "entity_id": str(inst.entity_id),
+                    "step": inst.current_step,
+                },
+            )
+        )
 
     await write_audit_log(
         session=session,
