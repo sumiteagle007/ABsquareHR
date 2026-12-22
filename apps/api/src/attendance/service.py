@@ -49,7 +49,7 @@ from src.attendance.schemas import (
 from src.core.database import TenantContext
 from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError
 from src.employees.models import Employee
-from src.identity.dependencies import list_visible_employee_ids
+from src.identity.dependencies import list_visible_employee_ids, load_actor_grants
 from src.identity.service import write_audit_log
 from src.onboarding.models import ShiftRoster
 from src.org.models import Branch
@@ -557,6 +557,24 @@ async def ingest_biometric_push(
     return BiometricPushResponse(accepted_count=accepted, deduplicated_count=deduped)
 
 
+TEAM_ATTENDANCE_ROLES = frozenset(
+    {
+        "company_owner",
+        "company_admin",
+        "hr_head",
+        "hr_executive",
+        "dept_head",
+        "reporting_manager",
+        "team_leader",
+    }
+)
+
+
+async def _actor_can_view_team_attendance(session: AsyncSession, ctx: TenantContext) -> bool:
+    grants = await load_actor_grants(session, ctx)
+    return any(grant.role_code in TEAM_ATTENDANCE_ROLES for grant in grants)
+
+
 async def list_daily_attendance(
     *,
     session: AsyncSession,
@@ -564,35 +582,70 @@ async def list_daily_attendance(
     start_date: date,
     end_date: date,
     employee_id: uuid.UUID | None = None,
+    scope: str = "self",
 ) -> list[DailyAttendanceItem]:
+    actor = (
+        await session.execute(
+            select(Employee).where(
+                Employee.tenant_id == ctx.tenant_id,
+                Employee.membership_id == ctx.membership_id,
+                Employee.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
     visible_ids = await list_visible_employee_ids(session, ctx, "attendance.view")
-    if employee_id is not None and employee_id not in visible_ids:
-        raise ForbiddenError("You do not have permission to view this employee's attendance.")
-    if not visible_ids:
+    can_view_team = await _actor_can_view_team_attendance(session, ctx)
+
+    if scope == "team":
+        if not can_view_team:
+            raise ForbiddenError("Only a manager, supervisor, HR, owner, or admin can view team attendance.")
+        target_ids = set(visible_ids)
+        if actor is not None:
+            target_ids.discard(actor.id)
+    elif employee_id is not None:
+        if actor is None or employee_id != actor.id:
+            if not can_view_team or employee_id not in visible_ids:
+                raise ForbiddenError("You do not have permission to view this employee's attendance.")
+        target_ids = {employee_id}
+    elif actor is not None:
+        target_ids = {actor.id}
+    else:
+        target_ids = set()
+
+    if not target_ids:
         return []
 
-    stmt = select(AttendanceDaily).where(
-        AttendanceDaily.tenant_id == ctx.tenant_id,
-        AttendanceDaily.work_date >= start_date,
-        AttendanceDaily.work_date <= end_date,
-        AttendanceDaily.deleted_at.is_(None),
-        AttendanceDaily.employee_id.in_(visible_ids),
-    )
-    if employee_id is not None:
-        stmt = stmt.where(AttendanceDaily.employee_id == employee_id)
-    rows = (await session.execute(stmt.order_by(AttendanceDaily.work_date.desc()))).scalars().all()
+    rows = (
+        await session.execute(
+            select(AttendanceDaily, Employee)
+            .join(
+                Employee,
+                (Employee.id == AttendanceDaily.employee_id) & (Employee.tenant_id == AttendanceDaily.tenant_id),
+            )
+            .where(
+                AttendanceDaily.tenant_id == ctx.tenant_id,
+                AttendanceDaily.work_date >= start_date,
+                AttendanceDaily.work_date <= end_date,
+                AttendanceDaily.deleted_at.is_(None),
+                AttendanceDaily.employee_id.in_(target_ids),
+            )
+            .order_by(AttendanceDaily.work_date.desc(), Employee.first_name, Employee.last_name)
+        )
+    ).all()
     return [
         DailyAttendanceItem(
-            id=d.id,
-            employee_id=d.employee_id,
-            work_date=d.work_date,
-            status=d.status,
-            worked_mins=d.worked_mins,
-            late_mins=d.late_mins,
-            ot_mins=d.ot_mins,
-            is_locked=d.is_locked,
+            id=daily.id,
+            employee_id=daily.employee_id,
+            employee_name=f"{employee.first_name} {employee.last_name}".strip(),
+            emp_code=employee.emp_code,
+            work_date=daily.work_date,
+            status=daily.status,
+            worked_mins=daily.worked_mins,
+            late_mins=daily.late_mins,
+            ot_mins=daily.ot_mins,
+            is_locked=daily.is_locked,
         )
-        for d in rows
+        for daily, employee in rows
     ]
 
 

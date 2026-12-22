@@ -96,6 +96,22 @@ export function MobileMenu({
       icon: History,
       show: permSet.has("attendance.view"),
     },
+    {
+      href: "/attendance?scope=team",
+      label: "Team Attendance",
+      icon: ClipboardList,
+      show: (me?.role_codes ?? []).some((role) =>
+        [
+          "company_owner",
+          "company_admin",
+          "hr_head",
+          "hr_executive",
+          "dept_head",
+          "reporting_manager",
+          "team_leader",
+        ].includes(role)
+      ),
+    },
     { href: "/ess", label: "Profile", icon: UserRound, show: true },
     {
       href: "/holidays?optional=1",

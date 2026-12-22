@@ -121,6 +121,8 @@ class BiometricPushResponse(BaseModel):
 class DailyAttendanceItem(BaseModel):
     id: uuid.UUID
     employee_id: uuid.UUID
+    employee_name: str
+    emp_code: str
     work_date: date
     status: str
     worked_mins: int

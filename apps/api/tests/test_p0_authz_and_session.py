@@ -83,9 +83,22 @@ def test_employee_cannot_see_other_attendance_reports_search_or_dashboard(
     assert emp_att.status_code == 200, emp_att.text
     hr_emp_ids = {row["employee_id"] for row in hr_att.json()}
     emp_emp_ids = {row["employee_id"] for row in emp_att.json()}
-    if len(hr_emp_ids) > 1:
-        assert emp_emp_ids <= hr_emp_ids
-        assert len(emp_emp_ids) <= 1
+    assert len(hr_emp_ids) <= 1
+    assert len(emp_emp_ids) <= 1
+    assert hr_emp_ids.isdisjoint(emp_emp_ids) or not hr_emp_ids or not emp_emp_ids
+
+    hr_team = client.get(
+        f"/api/v1/attendance/daily?start_date={start}&end_date={end}&scope=team",
+        headers=_auth(hr_token),
+    )
+    emp_team = client.get(
+        f"/api/v1/attendance/daily?start_date={start}&end_date={end}&scope=team",
+        headers=_auth(emp_token),
+    )
+    assert hr_team.status_code == 200, hr_team.text
+    assert emp_team.status_code == 403, emp_team.text
+    team_ids = {row["employee_id"] for row in hr_team.json()}
+    assert emp_emp_ids <= team_ids or not emp_emp_ids
 
     hr_leave = client.get("/api/v1/reports/leave_utilization", headers=_auth(hr_token))
     emp_leave = client.get("/api/v1/reports/leave_utilization", headers=_auth(emp_token))

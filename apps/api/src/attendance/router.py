@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -147,6 +148,7 @@ async def get_daily(
     start_date: date = Query(...),
     end_date: date = Query(...),
     employee_id: uuid.UUID | None = None,
+    scope: Literal["self", "team"] = "self",
     ctx: TenantContext = Depends(require_permission("attendance.view")),
     session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[DailyAttendanceItem]:
@@ -156,6 +158,7 @@ async def get_daily(
         start_date=start_date,
         end_date=end_date,
         employee_id=employee_id,
+        scope=scope,
     )
 
 

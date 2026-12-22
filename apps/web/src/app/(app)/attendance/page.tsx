@@ -17,6 +17,7 @@ import { StatusBadge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
+import { Tabs } from "@/components/ui/tabs";
 import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
@@ -24,6 +25,8 @@ import { useToast } from "@/components/ui/toast";
 interface DailyItem {
   id: string;
   employee_id: string;
+  employee_name: string;
+  emp_code: string;
   work_date: string;
   status: string;
   worked_mins: number;
@@ -50,11 +53,23 @@ export default function AttendancePage() {
   const [queued, setQueued] = React.useState<OfflineQueuedPunch[]>([]);
   const [regOpen, setRegOpen] = React.useState(false);
   const [view, setView] = React.useState<"summary" | "history">("summary");
+  const [scope, setScope] = React.useState<"self" | "team">("self");
+  const teamRoles = new Set([
+    "company_owner",
+    "company_admin",
+    "hr_head",
+    "hr_executive",
+    "dept_head",
+    "reporting_manager",
+    "team_leader",
+  ]);
+  const canViewTeam = (me?.role_codes ?? []).some((role) => teamRoles.has(role));
 
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("regularize") === "1") setRegOpen(true);
     if (params.get("view") === "history") setView("history");
+    if (params.get("scope") === "team") setScope("team");
   }, []);
   const [regDate, setRegDate] = React.useState("");
   const [regIn, setRegIn] = React.useState("");
@@ -65,11 +80,11 @@ export default function AttendancePage() {
   const monthStart = `${todayStr.slice(0, 8)}01`;
 
   const dailyQ = useQuery({
-    queryKey: ["attendance", "daily", me?.tenant_id, monthStart, todayStr],
-    enabled: Boolean(token),
+    queryKey: ["attendance", "daily", me?.tenant_id, monthStart, todayStr, scope],
+    enabled: Boolean(token && (scope === "self" || canViewTeam)),
     queryFn: () =>
       apiFetch<DailyItem[]>(
-        `/attendance/daily?start_date=${monthStart}&end_date=${todayStr}`,
+        `/attendance/daily?start_date=${monthStart}&end_date=${todayStr}&scope=${scope}`,
         { token }
       ),
   });
@@ -212,7 +227,29 @@ export default function AttendancePage() {
   });
 
   const columns: DataColumn<DailyItem>[] = [
-    { key: "date", header: "Work Date", sortable: true, sortValue: (r) => r.work_date, render: (r) => r.work_date },
+    ...(scope === "team"
+      ? [
+          {
+            key: "employee",
+            header: "Employee",
+            sortable: true,
+            sortValue: (r: DailyItem) => r.employee_name,
+            render: (r: DailyItem) => (
+              <span>
+                {r.employee_name}
+                <span className="ml-2 font-mono text-[12px] text-[var(--karya-text-muted)]">{r.emp_code}</span>
+              </span>
+            ),
+          } satisfies DataColumn<DailyItem>,
+        ]
+      : []),
+    {
+      key: "date",
+      header: "Work Date",
+      sortable: true,
+      sortValue: (r) => r.work_date,
+      render: (r) => <span className="whitespace-nowrap">{r.work_date}</span>,
+    },
     {
       key: "status",
       header: "Status",
@@ -257,10 +294,16 @@ export default function AttendancePage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-[24px] font-semibold tracking-tight">
-              {view === "history" ? "Attendance History" : "Attendance Summary"}
+              {scope === "team"
+                ? "Team Attendance"
+                : view === "history"
+                  ? "Attendance History"
+                  : "Attendance Summary"}
             </h1>
             <p className="text-[14px] text-[var(--karya-text-secondary)]">
-              GPS/WFH mobile PWA punch, cross-midnight night shift support, and regularizations.
+              {scope === "team"
+                ? "Attendance for the employees you are allowed to view."
+                : "Your own attendance for this month."}
             </p>
           </div>
           <Button variant="outline" onClick={() => setRegOpen(true)}>
@@ -268,7 +311,18 @@ export default function AttendancePage() {
           </Button>
         </div>
 
-        {view === "summary" && (
+        {canViewTeam && (
+          <Tabs
+            activeId={scope}
+            onChange={(id) => setScope(id === "team" ? "team" : "self")}
+            items={[
+              { id: "self", label: "My Attendance" },
+              { id: "team", label: "Team Attendance" },
+            ]}
+          />
+        )}
+
+        {view === "summary" && scope === "self" && (
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
@@ -312,8 +366,12 @@ export default function AttendancePage() {
           rows={dailyQ.data ?? []}
           rowKey={(r) => r.id}
           isLoading={dailyQ.isLoading}
-          emptyTitle="No attendance records for this month"
-          emptyDescription="Clock in above or import biometric punch logs to populate the daily register."
+          emptyTitle={scope === "team" ? "No team attendance for this month" : "No attendance records for this month"}
+          emptyDescription={
+            scope === "team"
+              ? "Team records appear here after those employees punch or a daily record is created."
+              : "Clock in above or import biometric punch logs to populate the daily register."
+          }
         />
       </div>
 
