@@ -41,6 +41,8 @@ from src.org.service import (
     create_pay_group,
     delete_branch,
     delete_department,
+    delete_designation,
+    delete_pay_group,
     get_org_settings,
     list_branches,
     list_cost_centers,
@@ -155,6 +157,16 @@ async def post_designation(
     return await create_designation(session, ctx, payload)
 
 
+@router.delete("/designations/{designation_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_designation(
+    designation_id: uuid.UUID,
+    ctx: TenantContext = Depends(require_permission("org.delete")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> Response:
+    await delete_designation(session, ctx, designation_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/grades", response_model=list[GradeResponse])
 async def get_grades(
     ctx: TenantContext = Depends(require_permission("org.view")),
@@ -204,6 +216,16 @@ async def post_pay_group(
     session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PayGroupResponse:
     return await create_pay_group(session, ctx, payload)
+
+
+@router.delete("/pay-groups/{pay_group_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_pay_group(
+    pay_group_id: uuid.UUID,
+    ctx: TenantContext = Depends(require_permission("org.delete")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> Response:
+    await delete_pay_group(session, ctx, pay_group_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/id-series", response_model=list[IdSeriesResponse])

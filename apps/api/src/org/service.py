@@ -432,6 +432,20 @@ async def delete_department(session: AsyncSession, ctx: TenantContext, dept_id: 
             "Cannot delete department with assigned employees. Reassign employees first.",
             code="DEPT_IN_USE",
         )
+    child_count = (
+        await session.execute(
+            select(func.count(Department.id)).where(
+                Department.tenant_id == ctx.tenant_id,
+                Department.parent_dept_id == dept_id,
+                Department.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one()
+    if child_count > 0:
+        raise ConflictError(
+            "Cannot delete a department that still has child departments.",
+            code="DEPT_HAS_CHILDREN",
+        )
     dept.deleted_at = datetime.now(UTC)
     dept.updated_by = ctx.identity_id
 
@@ -478,6 +492,41 @@ async def create_designation(
     session.add(desig)
     await session.flush()
     return DesignationResponse(id=desig.id, name=desig.name, code=desig.code, grade_id=desig.grade_id)
+
+
+async def delete_designation(
+    session: AsyncSession, ctx: TenantContext, designation_id: uuid.UUID
+) -> None:
+    from src.employees.models import Employee
+
+    desig = (
+        await session.execute(
+            select(Designation).where(
+                Designation.id == designation_id,
+                Designation.tenant_id == ctx.tenant_id,
+                Designation.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if desig is None:
+        raise NotFoundError("Designation not found.")
+
+    active_emp_count = (
+        await session.execute(
+            select(func.count(Employee.id)).where(
+                Employee.tenant_id == ctx.tenant_id,
+                Employee.designation_id == designation_id,
+                Employee.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one()
+    if active_emp_count > 0:
+        raise ConflictError(
+            "Cannot delete designation with assigned employees. Reassign employees first.",
+            code="DESIGNATION_IN_USE",
+        )
+    desig.deleted_at = datetime.now(UTC)
+    desig.updated_by = ctx.identity_id
 
 
 async def list_grades(session: AsyncSession, ctx: TenantContext) -> list[GradeResponse]:
@@ -599,6 +648,54 @@ async def create_pay_group(
         attendance_cutoff_end_day=pg.attendance_cutoff_end_day,
         day_calc_basis=pg.day_calc_basis,
     )
+
+
+async def delete_pay_group(session: AsyncSession, ctx: TenantContext, pay_group_id: uuid.UUID) -> None:
+    from src.employees.models import Employee
+    from src.payroll.models import PayrollRun
+
+    pay_group = (
+        await session.execute(
+            select(PayGroup).where(
+                PayGroup.id == pay_group_id,
+                PayGroup.tenant_id == ctx.tenant_id,
+                PayGroup.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if pay_group is None:
+        raise NotFoundError("Pay group not found.")
+
+    active_emp_count = (
+        await session.execute(
+            select(func.count(Employee.id)).where(
+                Employee.tenant_id == ctx.tenant_id,
+                Employee.pay_group_id == pay_group_id,
+                Employee.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one()
+    if active_emp_count > 0:
+        raise ConflictError(
+            "Cannot delete pay group with assigned employees. Reassign employees first.",
+            code="PAY_GROUP_IN_USE",
+        )
+    payroll_count = (
+        await session.execute(
+            select(func.count(PayrollRun.id)).where(
+                PayrollRun.tenant_id == ctx.tenant_id,
+                PayrollRun.pay_group_id == pay_group_id,
+                PayrollRun.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one()
+    if payroll_count > 0:
+        raise ConflictError(
+            "Cannot delete a pay group that already has payroll runs.",
+            code="PAY_GROUP_IN_USE",
+        )
+    pay_group.deleted_at = datetime.now(UTC)
+    pay_group.updated_by = ctx.identity_id
 
 
 async def list_id_series(session: AsyncSession, ctx: TenantContext) -> list[IdSeriesResponse]:

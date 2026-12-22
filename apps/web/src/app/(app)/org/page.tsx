@@ -60,6 +60,10 @@ export default function OrganizationPage() {
   const { token, me } = useAuth();
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
+  const permissions = React.useMemo(() => new Set(me?.permissions ?? []), [me]);
+  const canCreate = permissions.has("org.create");
+  const canEdit = permissions.has("org.edit");
+  const canDelete = permissions.has("org.delete");
 
   const [tab, setTab] = React.useState("branches");
   const [drawerOpen, setDrawerOpen] = React.useState(false);
@@ -101,6 +105,31 @@ export default function OrganizationPage() {
     enabled: Boolean(token),
     queryFn: () => apiFetch<OrgSettings>("/org/settings", { token }),
   });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (target: { path: string; label: string }) =>
+      apiFetch(target.path, {
+        method: "DELETE",
+        token,
+        idempotencyKey: generateId(),
+      }),
+    onSuccess: (_data, target) => {
+      void queryClient.invalidateQueries({ queryKey: ["org"] });
+      pushToast({ tone: "success", title: `${target.label} deleted` });
+    },
+    onError: (err) => {
+      pushToast({
+        tone: "error",
+        title: "Could not delete organization record",
+        description: err instanceof ApiError ? err.message : undefined,
+      });
+    },
+  });
+
+  const confirmDelete = (path: string, label: string) => {
+    if (!window.confirm(`Delete ${label}? This cannot be undone from this screen.`)) return;
+    deleteMutation.mutate({ path, label });
+  };
 
   const locationMutation = useMutation({
     mutationFn: async () => {
@@ -224,19 +253,32 @@ export default function OrganizationPage() {
       key: "location_action",
       header: "",
       render: (r) => (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            setLocationBranch(r);
-            setLat(r.lat != null ? String(r.lat) : "");
-            setLng(r.lng != null ? String(r.lng) : "");
-            setRadiusM(r.geofence_radius_m != null ? String(r.geofence_radius_m) : "100");
-            setLocationError(null);
-          }}
-        >
-          {r.lat != null && r.lng != null ? "Update location" : "Set location"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {canEdit ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setLocationBranch(r);
+                setLat(r.lat != null ? String(r.lat) : "");
+                setLng(r.lng != null ? String(r.lng) : "");
+                setRadiusM(r.geofence_radius_m != null ? String(r.geofence_radius_m) : "100");
+                setLocationError(null);
+              }}
+            >
+              {r.lat != null && r.lng != null ? "Update location" : "Set location"}
+            </Button>
+          ) : null}
+          {canDelete ? (
+            <Button
+              size="sm"
+              variant="destructive"
+              onClick={() => confirmDelete(`/org/branches/${r.id}`, r.name)}
+            >
+              Delete
+            </Button>
+          ) : null}
+        </div>
       ),
     },
     {
@@ -253,17 +295,68 @@ export default function OrganizationPage() {
   const deptCols: DataColumn<Department>[] = [
     { key: "name", header: "Department", sortable: true, sortValue: (r) => r.name, render: (r) => r.name },
     { key: "code", header: "Code", render: (r) => <span className="font-mono text-[12px]">{r.code}</span> },
+    ...(canDelete
+      ? [
+          {
+            key: "delete",
+            header: "",
+            render: (r: Department) => (
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => confirmDelete(`/org/departments/${r.id}`, r.name)}
+              >
+                Delete
+              </Button>
+            ),
+          } satisfies DataColumn<Department>,
+        ]
+      : []),
   ];
 
   const desigCols: DataColumn<Designation>[] = [
     { key: "name", header: "Designation", sortable: true, sortValue: (r) => r.name, render: (r) => r.name },
     { key: "code", header: "Code", render: (r) => <span className="font-mono text-[12px]">{r.code}</span> },
+    ...(canDelete
+      ? [
+          {
+            key: "delete",
+            header: "",
+            render: (r: Designation) => (
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => confirmDelete(`/org/designations/${r.id}`, r.name)}
+              >
+                Delete
+              </Button>
+            ),
+          } satisfies DataColumn<Designation>,
+        ]
+      : []),
   ];
 
   const pgCols: DataColumn<PayGroup>[] = [
     { key: "name", header: "Pay Group", render: (r) => r.name },
     { key: "cutoff", header: "Cutoff Window", render: (r) => `Day ${r.attendance_cutoff_start_day}–${r.attendance_cutoff_end_day}` },
     { key: "basis", header: "Day Basis", render: (r) => <StatusBadge tone="info">{r.day_calc_basis}</StatusBadge> },
+    ...(canDelete
+      ? [
+          {
+            key: "delete",
+            header: "",
+            render: (r: PayGroup) => (
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => confirmDelete(`/org/pay-groups/${r.id}`, r.name)}
+              >
+                Delete
+              </Button>
+            ),
+          } satisfies DataColumn<PayGroup>,
+        ]
+      : []),
   ];
 
   return (
@@ -276,7 +369,7 @@ export default function OrganizationPage() {
               Branches (state-mapped for PT/LWF), departments, designations, pay groups, and progressive toggles.
             </p>
           </div>
-          {tab !== "settings" && (
+          {tab !== "settings" && canCreate && (
             <Button onClick={() => setDrawerOpen(true)}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               Add {tab === "branches" ? "Branch" : tab === "departments" ? "Department" : tab === "designations" ? "Designation" : "Pay Group"}
@@ -304,7 +397,7 @@ export default function OrganizationPage() {
             isLoading={branchesQ.isLoading}
             emptyTitle="No branches added yet"
             emptyDescription="Add your first branch with its state code and office coordinates. Punch in and punch out are allowed within the saved radius."
-            emptyAction={<Button onClick={() => setDrawerOpen(true)}>Add Branch</Button>}
+            emptyAction={canCreate ? <Button onClick={() => setDrawerOpen(true)}>Add Branch</Button> : undefined}
           />
         )}
 
@@ -316,7 +409,7 @@ export default function OrganizationPage() {
             isLoading={deptsQ.isLoading}
             emptyTitle="No departments added yet"
             emptyDescription="Create departments to organize reporting teams and policy overrides."
-            emptyAction={<Button onClick={() => setDrawerOpen(true)}>Add Department</Button>}
+            emptyAction={canCreate ? <Button onClick={() => setDrawerOpen(true)}>Add Department</Button> : undefined}
           />
         )}
 
@@ -328,7 +421,7 @@ export default function OrganizationPage() {
             isLoading={desigsQ.isLoading}
             emptyTitle="No designations added yet"
             emptyDescription="Define job titles before importing or creating employees."
-            emptyAction={<Button onClick={() => setDrawerOpen(true)}>Add Designation</Button>}
+            emptyAction={canCreate ? <Button onClick={() => setDrawerOpen(true)}>Add Designation</Button> : undefined}
           />
         )}
 
@@ -340,7 +433,7 @@ export default function OrganizationPage() {
             isLoading={payGroupsQ.isLoading}
             emptyTitle="No pay groups configured"
             emptyDescription="Create pay groups for different cutoffs (e.g., 1st–31st Salaried vs. 25th–24th Contract)."
-            emptyAction={<Button onClick={() => setDrawerOpen(true)}>Add Pay Group</Button>}
+            emptyAction={canCreate ? <Button onClick={() => setDrawerOpen(true)}>Add Pay Group</Button> : undefined}
           />
         )}
 
