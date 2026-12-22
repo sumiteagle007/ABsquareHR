@@ -295,14 +295,18 @@ export default function OnboardingPage() {
           <div className="flex flex-wrap gap-2">
             {canManageAssets && (
               <Button size="sm" variant="outline" onClick={() => setAssetOpen(true)}>
-                <Laptop className="h-4 w-4" />
-                <span>Allocate Asset</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Laptop className="h-4 w-4 shrink-0" />
+                  <span>Allocate Asset</span>
+                </span>
               </Button>
             )}
             {canManagePreJoiners && (
               <Button size="sm" onClick={() => setInviteOpen(true)}>
-                <Plus className="h-4 w-4" />
-                <span>Invite Pre-Joiner</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Plus className="h-4 w-4 shrink-0" />
+                  <span>Invite Pre-Joiner</span>
+                </span>
               </Button>
             )}
           </div>
@@ -352,10 +356,13 @@ export default function OnboardingPage() {
               </div>
             ) : (
               (pjQ.data ?? []).map((p) => (
-                <div key={p.id} className="flex items-center justify-between px-4 py-3.5">
-                  <div>
+                <div
+                  key={p.id}
+                  className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
                     <div className="font-medium text-[14px]">{p.full_name}</div>
-                    <div className="text-[12px] text-[var(--karya-text-secondary)]">
+                    <div className="break-words text-[12px] text-[var(--karya-text-secondary)]">
                       {p.email} • Expected DOJ: {p.expected_doj}
                     </div>
                     <div className="text-[12px] text-[var(--karya-text-muted)]">
@@ -374,6 +381,7 @@ export default function OnboardingPage() {
                       <Button
                         size="sm"
                         variant="outline"
+                        className="whitespace-nowrap"
                         loading={resendPjMut.isPending}
                         onClick={() => resendPjMut.mutate(p.id)}
                       >
@@ -383,11 +391,14 @@ export default function OnboardingPage() {
                     {p.status !== "converted" && (
                       <Button
                         size="sm"
+                        className="whitespace-nowrap"
                         loading={convertMut.isPending}
                         onClick={() => convertMut.mutate(p.id)}
                       >
-                        <UserPlus className="h-3.5 w-3.5" />
-                        <span>Convert to Employee</span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <UserPlus className="h-3.5 w-3.5 shrink-0" />
+                          <span>Convert to Employee</span>
+                        </span>
                       </Button>
                     )}
                   </div>
