@@ -74,7 +74,7 @@ async def login(
     payload: LoginRequest,
     request: Request,
     response: Response,
-    session: AsyncSession = Depends(get_platform_db),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
     auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> AuthTokenResponse:
     token_res, refresh_token = await login_with_password(
@@ -94,7 +94,7 @@ async def mfa_verify(
     payload: MfaVerifyRequest,
     request: Request,
     response: Response,
-    session: AsyncSession = Depends(get_platform_db),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
     auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> AuthTokenResponse:
     token_res, refresh_token = await verify_mfa_challenge(
@@ -112,7 +112,7 @@ async def mfa_verify(
 async def forgot_password(
     payload: ForgotPasswordRequest,
     request: Request,
-    session: AsyncSession = Depends(get_platform_db),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
     auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> ForgotPasswordResponse:
     return await request_password_reset(
@@ -127,7 +127,7 @@ async def forgot_password(
 async def reset_password(
     payload: ResetPasswordRequest,
     request: Request,
-    session: AsyncSession = Depends(get_platform_db),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
     auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> dict[str, str]:
     return await reset_password_with_token(
@@ -144,7 +144,7 @@ async def reset_password(
 async def mfa_setup(
     mfa_challenge_token: str | None = None,
     ctx: TenantContext | None = Depends(get_optional_current_context),
-    session: AsyncSession = Depends(get_platform_db),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
 ) -> MfaSetupResponse:
     if ctx is not None:
         identity_id = ctx.identity_id
@@ -161,7 +161,7 @@ async def mfa_confirm(
     payload: MfaConfirmSetupRequest,
     mfa_challenge_token: str | None = None,
     ctx: TenantContext | None = Depends(get_optional_current_context),
-    session: AsyncSession = Depends(get_platform_db),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
 ) -> dict[str, str]:
     if ctx is not None:
         identity_id = ctx.identity_id
@@ -179,7 +179,7 @@ async def switch_tenant(
     payload: SwitchTenantRequest,
     response: Response,
     ctx: TenantContext = Depends(get_current_context),
-    session: AsyncSession = Depends(get_platform_db),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
     auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> AuthTokenResponse:
     token_res, refresh_token = await switch_tenant_workspace(
@@ -196,7 +196,7 @@ async def switch_tenant(
 async def refresh(
     response: Response,
     karyahr_refresh_token: str | None = Cookie(default=None),
-    session: AsyncSession = Depends(get_platform_db),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
     auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> AuthTokenResponse:
     if not karyahr_refresh_token:
@@ -229,6 +229,6 @@ async def logout(
 @router.get("/me", response_model=AuthMeResponse)
 async def me(
     ctx: TenantContext = Depends(get_current_context),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> AuthMeResponse:
     return await build_auth_me(tenant_session=session, ctx=ctx)

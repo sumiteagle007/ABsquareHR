@@ -45,7 +45,7 @@ async def get_requisitions(
     ctx: TenantContext = Depends(
         require_any_permission("recruitment.view", "recruitment.create")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[RequisitionResponse]:
     return await service.list_requisitions(session, ctx)
 
@@ -58,7 +58,7 @@ async def get_requisitions(
 async def create_requisition(
     payload: RequisitionCreateRequest,
     ctx: TenantContext = Depends(require_permission("recruitment.create")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> RequisitionResponse:
     return await service.create_requisition(session, ctx, payload)
 
@@ -68,7 +68,7 @@ async def decide_requisition(
     req_id: uuid.UUID,
     payload: RequisitionDecisionRequest,
     ctx: TenantContext = Depends(require_permission("recruitment.approve")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> RequisitionResponse:
     return await service.decide_requisition(session, ctx, req_id, payload)
 
@@ -81,7 +81,7 @@ async def get_job_postings(
     ctx: TenantContext = Depends(
         require_any_permission("recruitment.view", "recruitment.referral")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[JobPostingResponse]:
     return await service.list_job_postings(session, ctx)
 
@@ -90,7 +90,7 @@ async def get_job_postings(
 async def create_job(
     payload: JobPostingCreateRequest,
     ctx: TenantContext = Depends(require_permission("recruitment.create")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> JobPostingResponse:
     return await service.create_job_posting(session, ctx, payload)
 
@@ -100,7 +100,7 @@ async def change_job_status(
     job_id: uuid.UUID,
     payload: JobPostingStatusUpdateRequest,
     ctx: TenantContext = Depends(require_permission("recruitment.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> JobPostingResponse:
     return await service.update_job_posting_status(session, ctx, job_id, payload)
 
@@ -108,7 +108,7 @@ async def change_job_status(
 @router.get("/public/careers/{tenant_slug}/jobs", response_model=list[PublicCareerJobItem])
 async def get_public_careers_jobs(
     tenant_slug: str,
-    session: AsyncSession = Depends(get_platform_db),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
 ) -> list[PublicCareerJobItem]:
     return await service.list_public_careers_jobs(session, tenant_slug)
 
@@ -122,7 +122,7 @@ async def apply_to_public_job(
     tenant_slug: str,
     job_id: uuid.UUID,
     payload: PublicCareerApplyRequest,
-    session: AsyncSession = Depends(get_platform_db),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
 ) -> CandidateResponse:
     return await service.apply_public_career_job(
         session, tenant_slug=tenant_slug, job_id=job_id, payload=payload
@@ -137,7 +137,7 @@ async def get_candidates(
     job_posting_id: uuid.UUID | None = Query(default=None),
     stage: str | None = Query(default=None),
     ctx: TenantContext = Depends(require_permission("recruitment.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[CandidateResponse]:
     return await service.list_candidates(
         session, ctx, job_posting_id=job_posting_id, stage=stage
@@ -154,7 +154,7 @@ async def add_candidate_or_referral(
     ctx: TenantContext = Depends(
         require_any_permission("recruitment.create", "recruitment.referral")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> CandidateResponse:
     return await service.create_candidate(session, ctx, payload)
 
@@ -164,7 +164,7 @@ async def move_candidate_stage(
     candidate_id: uuid.UUID,
     payload: CandidateStageUpdateRequest,
     ctx: TenantContext = Depends(require_permission("recruitment.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> CandidateResponse:
     return await service.advance_candidate_stage(session, ctx, candidate_id, payload)
 
@@ -178,7 +178,7 @@ async def get_interviews(
     ctx: TenantContext = Depends(
         require_any_permission("recruitment.view", "recruitment.feedback")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[InterviewResponse]:
     return await service.list_interviews(session, ctx, candidate_id=candidate_id)
 
@@ -191,7 +191,7 @@ async def get_interviews(
 async def schedule_candidate_interview(
     payload: InterviewScheduleRequest,
     ctx: TenantContext = Depends(require_permission("recruitment.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> InterviewResponse:
     return await service.schedule_interview(session, ctx, payload)
 
@@ -203,7 +203,7 @@ async def submit_scorecard(
     ctx: TenantContext = Depends(
         require_any_permission("recruitment.feedback", "recruitment.edit")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> InterviewResponse:
     return await service.submit_interview_scorecard(session, ctx, interview_id, payload)
 
@@ -214,7 +214,7 @@ async def submit_scorecard(
 @router.get("/offers", response_model=list[JobOfferResponse])
 async def get_offers(
     ctx: TenantContext = Depends(require_permission("recruitment.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[JobOfferResponse]:
     return await service.list_offers(session, ctx)
 
@@ -225,7 +225,7 @@ async def issue_offer(
     ctx: TenantContext = Depends(
         require_permission("recruitment.create", sensitive_flag="emp.compensation.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> JobOfferResponse:
     return await service.create_job_offer(session, ctx, payload)
 
@@ -236,7 +236,7 @@ async def download_offer_pdf(
     ctx: TenantContext = Depends(
         require_permission("recruitment.view", sensitive_flag="emp.compensation.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> Response:
     pdf_bytes = await service.generate_offer_letter_pdf(session, ctx, offer_id)
     return Response(
@@ -250,6 +250,6 @@ async def download_offer_pdf(
 async def respond_public_offer(
     offer_id: uuid.UUID,
     payload: PublicOfferDecisionRequest,
-    session: AsyncSession = Depends(get_platform_db),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
 ) -> JobOfferResponse:
     return await service.respond_to_public_offer(session, offer_id, payload)

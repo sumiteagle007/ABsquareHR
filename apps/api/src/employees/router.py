@@ -51,7 +51,7 @@ async def get_employees(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
     ctx: TenantContext = Depends(require_permission("emp.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> EmployeeListResponse:
     return await list_employees(
         session=session,
@@ -70,7 +70,7 @@ async def get_employees(
 async def post_employee(
     payload: EmployeeCreateRequest,
     ctx: TenantContext = Depends(require_permission("emp.create")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
     auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> EmployeeDetailResponse:
     return await create_employee(session=session, ctx=ctx, payload=payload, auth_store=auth_store)
@@ -93,7 +93,7 @@ async def download_import_template(
 async def post_import_preview(
     file: UploadFile = File(...),
     ctx: TenantContext = Depends(require_permission("emp.create")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> BulkImportPreviewResponse:
     file_bytes = await file.read()
     return await preview_bulk_import(session=session, ctx=ctx, file_bytes=file_bytes)
@@ -103,7 +103,7 @@ async def post_import_preview(
 async def post_import_commit(
     payload: BulkImportCommitRequest,
     ctx: TenantContext = Depends(require_permission("emp.create")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> BulkImportCommitResponse:
     return await commit_bulk_import(session=session, ctx=ctx, payload=payload)
 
@@ -112,7 +112,7 @@ async def post_import_commit(
 async def get_employee(
     employee_id: uuid.UUID,
     ctx: TenantContext = Depends(require_permission("emp.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> EmployeeDetailResponse:
     return await get_employee_detail(session=session, ctx=ctx, employee_id=employee_id)
 
@@ -122,7 +122,7 @@ async def patch_employee(
     employee_id: uuid.UUID,
     payload: EmployeeUpdateRequest,
     ctx: TenantContext = Depends(require_permission("emp.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> EmployeeDetailResponse:
     return await update_employee(session=session, ctx=ctx, employee_id=employee_id, payload=payload)
 
@@ -132,7 +132,7 @@ async def post_job_change(
     employee_id: uuid.UUID,
     payload: JobChangeRequest,
     ctx: TenantContext = Depends(require_permission("emp.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> EmployeeDetailResponse:
     return await apply_job_change(session=session, ctx=ctx, employee_id=employee_id, payload=payload)
 
@@ -144,7 +144,7 @@ async def post_compensation_revision(
     ctx: TenantContext = Depends(
         require_permission("emp.compensation.create", sensitive_flag="emp.compensation.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> EmployeeDetailResponse:
     return await apply_compensation_revision(
         session=session, ctx=ctx, employee_id=employee_id, payload=payload
@@ -156,7 +156,7 @@ async def post_probation_action(
     employee_id: uuid.UUID,
     payload: ProbationActionRequest,
     ctx: TenantContext = Depends(require_permission("emp.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> EmployeeDetailResponse:
     return await process_probation_action(
         session=session, ctx=ctx, employee_id=employee_id, payload=payload
@@ -168,7 +168,7 @@ async def post_provision_employee_access(
     employee_id: uuid.UUID,
     payload: EmployeeAccessProvisionRequest,
     ctx: TenantContext = Depends(require_permission("emp.create")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
     auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> EmployeeAccessProvisionResponse:
     return await provision_employee_access(

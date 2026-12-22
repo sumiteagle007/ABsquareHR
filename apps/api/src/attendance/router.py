@@ -49,7 +49,7 @@ router = APIRouter(prefix="/attendance", tags=["Attendance & Shifts"])
 @router.get("/shifts", response_model=list[ShiftResponse])
 async def get_shifts(
     ctx: TenantContext = Depends(require_permission("attendance.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[ShiftResponse]:
     return await list_shifts(session, ctx)
 
@@ -58,7 +58,7 @@ async def get_shifts(
 async def post_shift(
     payload: ShiftCreateRequest,
     ctx: TenantContext = Depends(require_permission("attendance.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> ShiftResponse:
     return await create_shift(session, ctx, payload)
 
@@ -66,7 +66,7 @@ async def post_shift(
 @router.get("/policies", response_model=list[AttendancePolicyResponse])
 async def get_policies(
     ctx: TenantContext = Depends(require_permission("attendance.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[AttendancePolicyResponse]:
     return await list_policies(session, ctx)
 
@@ -75,7 +75,7 @@ async def get_policies(
 async def post_policy(
     payload: AttendancePolicyCreateRequest,
     ctx: TenantContext = Depends(require_permission("attendance.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> AttendancePolicyResponse:
     return await create_policy(session, ctx, payload)
 
@@ -84,7 +84,7 @@ async def post_policy(
 async def get_holidays(
     year: int | None = None,
     ctx: TenantContext = Depends(require_permission("attendance.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[HolidayResponse]:
     return await list_holidays(session, ctx, year)
 
@@ -93,7 +93,7 @@ async def get_holidays(
 async def post_holiday(
     payload: HolidayCreateRequest,
     ctx: TenantContext = Depends(require_permission("attendance.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> HolidayResponse:
     return await create_holiday(session, ctx, payload)
 
@@ -110,7 +110,7 @@ async def post_punch(
     payload: PunchRequest,
     request: Request,
     ctx: TenantContext = Depends(require_permission("attendance.create")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PunchResponse:
     client_ip = request.client.host if request.client else None
     return await record_punch(session=session, ctx=ctx, payload=payload, client_ip=client_ip)
@@ -121,7 +121,7 @@ async def biometric_push(
     payload: BiometricPushRequest,
     tenant_id: uuid.UUID = Header(..., alias="X-Tenant-ID"),
     api_key: str = Header(..., alias="X-Biometric-Key"),
-    session: AsyncSession = Depends(get_platform_db),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
 ) -> BiometricPushResponse:
     await activate_tenant_rls(session, tenant_id=tenant_id)
     return await ingest_biometric_push(
@@ -138,7 +138,7 @@ async def get_daily(
     end_date: date = Query(...),
     employee_id: uuid.UUID | None = None,
     ctx: TenantContext = Depends(require_permission("attendance.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[DailyAttendanceItem]:
     return await list_daily_attendance(
         session=session,
@@ -153,7 +153,7 @@ async def get_daily(
 async def post_regularization(
     payload: RegularizationCreateRequest,
     ctx: TenantContext = Depends(require_permission("attendance.create")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> RegularizationResponse:
     return await submit_regularization(session=session, ctx=ctx, payload=payload)
 
@@ -162,6 +162,6 @@ async def post_regularization(
 async def post_cutoff_lock(
     payload: CutoffLockRequest,
     ctx: TenantContext = Depends(require_permission("attendance.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> CutoffLockResponse:
     return await lock_attendance_cutoff(session=session, ctx=ctx, payload=payload)

@@ -58,7 +58,12 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
 
 
 async def get_platform_db() -> AsyncIterator[AsyncSession]:
-    """Provide an explicit transaction session for non-RLS platform/identity tables."""
+    """Provide an explicit transaction session for non-RLS platform/identity tables.
+
+    Callers must inject this with ``Depends(get_platform_db, scope="function")``.
+    FastAPI closes request-scoped sessions only after the response is sent, so a
+    client that immediately reads its own write can otherwise observe the old row.
+    """
     factory = get_session_factory()
     async with factory() as session:
         async with session.begin():

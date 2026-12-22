@@ -44,7 +44,7 @@ router = APIRouter(prefix="/payroll", tags=["Payroll & Statutory Compliance"])
 @router.get("/statutory-rules", response_model=list[StatutoryRuleOut])
 async def get_statutory_rules(
     _ctx: TenantContext = Depends(require_permission("statutory.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[StatutoryRuleOut]:
     return await service.list_statutory_rules(session)
 
@@ -52,7 +52,7 @@ async def get_statutory_rules(
 @router.post("/statutory-rules/seed-defaults", response_model=list[StatutoryRuleOut])
 async def seed_statutory_rules(
     ctx: TenantContext = Depends(require_permission("statutory.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[StatutoryRuleOut]:
     return await service.seed_default_india_statutory_rules(session, ctx)
 
@@ -62,7 +62,7 @@ async def get_salary_structures(
     ctx: TenantContext = Depends(
         require_permission("emp.compensation.view", sensitive_flag="emp.compensation.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[SalaryStructureResponse]:
     return await service.list_salary_structures(session, ctx)
 
@@ -77,7 +77,7 @@ async def create_salary_structure(
     ctx: TenantContext = Depends(
         require_permission("emp.compensation.create", sensitive_flag="emp.compensation.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> SalaryStructureResponse:
     return await service.create_salary_structure(session, ctx, payload)
 
@@ -88,7 +88,7 @@ async def get_ytd_imports(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.view", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[YtdImportResponse]:
     return await service.list_ytd_imports(session, ctx, financial_year)
 
@@ -99,7 +99,7 @@ async def upsert_ytd_import(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.edit", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> YtdImportResponse:
     return await service.upsert_ytd_import(session, ctx, payload)
 
@@ -110,7 +110,7 @@ async def sign_off_ytd(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.approve", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> YtdImportResponse:
     return await service.sign_off_ytd_import(session, ctx, ytd_id)
 
@@ -122,7 +122,7 @@ async def get_adhoc_inputs(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.view", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[AdhocInputResponse]:
     return await service.list_adhoc_inputs(session, ctx, pay_year, pay_month)
 
@@ -137,7 +137,7 @@ async def create_adhoc_input(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.edit", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> AdhocInputResponse:
     return await service.create_adhoc_input(session, ctx, payload)
 
@@ -147,7 +147,7 @@ async def get_loans(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.view", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[LoanResponse]:
     return await service.list_employee_loans(session, ctx)
 
@@ -158,7 +158,7 @@ async def create_loan(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.edit", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> LoanResponse:
     return await service.create_employee_loan(session, ctx, payload)
 
@@ -168,7 +168,7 @@ async def get_payroll_runs(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.view", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[PayrollRunResponse]:
     return await service.list_payroll_runs(session, ctx)
 
@@ -179,7 +179,7 @@ async def compute_payroll_run(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.create", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PayrollRunResponse:
     return await service.create_or_recompute_payroll_run(session, ctx, payload)
 
@@ -190,7 +190,7 @@ async def get_single_payroll_run(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.view", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PayrollRunResponse:
     return await service.get_payroll_run(session, ctx, run_id)
 
@@ -201,7 +201,7 @@ async def delete_sandbox_dry_run(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.edit", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> Response:
     await service.purge_dry_run(session, ctx, run_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -213,7 +213,7 @@ async def get_payroll_run_items(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.view", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[PayrollItemResponse]:
     return await service.list_payroll_run_items(session, ctx, run_id)
 
@@ -224,7 +224,7 @@ async def get_run_reconciliation(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.view", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> ReconciliationResponse:
     return await service.get_payroll_reconciliation(session, ctx, run_id)
 
@@ -236,7 +236,7 @@ async def toggle_item_hold(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.edit", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PayrollItemResponse:
     return await service.toggle_payroll_item_hold(session, ctx, item_id, payload)
 
@@ -247,7 +247,7 @@ async def submit_run_to_checker(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.edit", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PayrollRunResponse:
     return await service.submit_payroll_run_for_approval(session, ctx, run_id)
 
@@ -258,7 +258,7 @@ async def approve_run_stage1(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.approve", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PayrollRunResponse:
     return await service.approve_payroll_stage1(session, ctx, run_id)
 
@@ -270,7 +270,7 @@ async def unlock_run_stage1(
     ctx: TenantContext = Depends(
         require_permission("payroll.pre_disburse_unlock", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PayrollRunResponse:
     return await service.unlock_payroll_stage1(session, ctx, run_id, payload)
 
@@ -282,7 +282,7 @@ async def finalize_run_stage2(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.approve", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PayrollRunResponse:
     return await service.finalize_payroll_stage2(session, ctx, run_id, payload)
 
@@ -293,7 +293,7 @@ async def release_held_salaries(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.export", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> HoldReleaseBatchResponse:
     return await service.release_holds_batch(session, ctx, payload)
 
@@ -305,7 +305,7 @@ async def download_bank_neft(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.export", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PlainTextResponse:
     csv_text = await service.export_run_bank_neft(session, ctx, run_id, bank_format)
     return PlainTextResponse(
@@ -321,7 +321,7 @@ async def download_epf_ecr(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.export", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PlainTextResponse:
     ecr_txt = await service.export_run_epf_ecr(session, ctx, run_id)
     return PlainTextResponse(
@@ -337,7 +337,7 @@ async def download_esi_csv(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.export", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PlainTextResponse:
     csv_text = await service.export_run_esi_csv(session, ctx, run_id)
     return PlainTextResponse(
@@ -353,7 +353,7 @@ async def download_pt_lwf_csv(
     ctx: TenantContext = Depends(
         require_permission("payroll.run.export", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PlainTextResponse:
     csv_text = await service.export_run_pt_lwf_csv(session, ctx, run_id)
     return PlainTextResponse(
@@ -369,7 +369,7 @@ async def download_pt_lwf_csv(
 @router.get("/my/payslips", response_model=list[PayrollItemResponse])
 async def get_my_payslips(
     ctx: TenantContext = Depends(require_permission("payroll.payslip.self")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[PayrollItemResponse]:
     return await service.list_my_payslips(session, ctx)
 
@@ -379,7 +379,7 @@ async def download_my_payslip_pdf(
     item_id: uuid.UUID,
     payload: PayslipUnlockDownloadRequest,
     ctx: TenantContext = Depends(require_permission("payroll.payslip.self")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> Response:
     pdf_bytes = await service.download_my_payslip_pdf(
         session, ctx, item_id, payload.password
@@ -395,7 +395,7 @@ async def download_my_payslip_pdf(
 async def get_my_tax_declaration(
     financial_year: str = Query(default="2026-27"),
     ctx: TenantContext = Depends(require_permission("tax.self.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> TaxDeclarationResponse:
     return await service.get_my_tax_declaration(session, ctx, financial_year)
 
@@ -404,7 +404,7 @@ async def get_my_tax_declaration(
 async def update_my_tax_declaration(
     payload: TaxDeclarationUpsertRequest,
     ctx: TenantContext = Depends(require_permission("tax.self.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> TaxDeclarationResponse:
     return await service.upsert_my_tax_declaration(session, ctx, payload)
 
@@ -416,7 +416,7 @@ async def verify_tax_declaration(
     ctx: TenantContext = Depends(
         require_permission("statutory.approve", sensitive_flag="emp.documents.tax_proofs")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> TaxDeclarationResponse:
     return await service.verify_employee_tax_declaration(
         session, ctx, declaration_id, payload
@@ -431,7 +431,7 @@ async def get_form_24q_filing(
     ctx: TenantContext = Depends(
         require_permission("statutory.export", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> Form24QExportResponse:
     return await service.export_form_24q(
         session,
@@ -449,7 +449,7 @@ async def get_employee_form_16(
     ctx: TenantContext = Depends(
         require_permission("statutory.export", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> Form16PartBResponse:
     return await service.get_employee_form16_response(
         session, ctx, employee_id=employee_id, financial_year=financial_year
@@ -460,7 +460,7 @@ async def get_employee_form_16(
 async def get_my_form_16_pdf(
     financial_year: str = Query(default="2026-27"),
     ctx: TenantContext = Depends(require_permission("tax.self.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> Response:
     pdf_bytes = await service.download_my_form16_pdf(session, ctx, financial_year)
     return Response(

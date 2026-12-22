@@ -25,7 +25,7 @@ router = APIRouter(prefix="/expenses", tags=["Expense & Reimbursement (MVP 1B)"]
 @router.get("/categories", response_model=list[ExpenseCategoryResponse])
 async def get_expense_categories(
     ctx: TenantContext = Depends(require_permission("expense.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[ExpenseCategoryResponse]:
     return await service.list_categories(session, ctx)
 
@@ -38,7 +38,7 @@ async def get_expense_categories(
 async def create_expense_category(
     payload: ExpenseCategoryCreateRequest,
     ctx: TenantContext = Depends(require_permission("org.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> ExpenseCategoryResponse:
     return await service.create_category(session, ctx, payload)
 
@@ -46,7 +46,7 @@ async def create_expense_category(
 @router.get("/claims", response_model=list[ExpenseClaimResponse])
 async def get_expense_claims(
     ctx: TenantContext = Depends(require_permission("expense.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[ExpenseClaimResponse]:
     return await service.list_expense_claims(session, ctx)
 
@@ -59,7 +59,7 @@ async def get_expense_claims(
 async def submit_claim(
     payload: ExpenseClaimCreateRequest,
     ctx: TenantContext = Depends(require_permission("expense.create")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> ExpenseClaimResponse:
     return await service.submit_expense_claim(session, ctx, payload)
 
@@ -69,7 +69,7 @@ async def manager_decision(
     claim_id: uuid.UUID,
     payload: ExpenseManagerDecisionRequest,
     ctx: TenantContext = Depends(require_permission("expense.approve")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> ExpenseClaimResponse:
     return await service.manager_decide_claim(session, ctx, claim_id, payload)
 
@@ -81,6 +81,6 @@ async def finance_verify(
     ctx: TenantContext = Depends(
         require_permission("expense.approve", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> ExpenseClaimResponse:
     return await service.finance_verify_claim(session, ctx, claim_id, payload)

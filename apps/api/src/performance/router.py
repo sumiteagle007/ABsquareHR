@@ -41,7 +41,7 @@ async def get_cycles(
     ctx: TenantContext = Depends(
         require_any_permission("performance.view", "performance.cycle.manage")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[PerformanceCycleResponse]:
     return await service.list_cycles(session, ctx)
 
@@ -54,7 +54,7 @@ async def get_cycles(
 async def create_performance_cycle(
     payload: PerformanceCycleCreateRequest,
     ctx: TenantContext = Depends(require_permission("performance.cycle.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PerformanceCycleResponse:
     return await service.create_cycle(session, ctx, payload)
 
@@ -64,7 +64,7 @@ async def change_cycle_status(
     cycle_id: uuid.UUID,
     payload: PerformanceCycleStatusUpdateRequest,
     ctx: TenantContext = Depends(require_permission("performance.cycle.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PerformanceCycleResponse:
     return await service.update_cycle_status(session, ctx, cycle_id, payload)
 
@@ -77,7 +77,7 @@ async def get_goals(
     cycle_id: uuid.UUID | None = Query(default=None),
     employee_id: uuid.UUID | None = Query(default=None),
     ctx: TenantContext = Depends(require_permission("performance.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[GoalResponse]:
     return await service.list_goals(
         session, ctx, cycle_id=cycle_id, employee_id=employee_id
@@ -90,7 +90,7 @@ async def create_employee_goal(
     ctx: TenantContext = Depends(
         require_any_permission("performance.self", "performance.edit")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> GoalResponse:
     return await service.create_goal(session, ctx, payload)
 
@@ -102,7 +102,7 @@ async def update_employee_goal_progress(
     ctx: TenantContext = Depends(
         require_any_permission("performance.self", "performance.edit")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> GoalResponse:
     return await service.update_goal_progress(session, ctx, goal_id, payload)
 
@@ -114,7 +114,7 @@ async def update_employee_goal_progress(
 async def get_reviews(
     cycle_id: uuid.UUID | None = Query(default=None),
     ctx: TenantContext = Depends(require_permission("performance.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[AppraisalReviewResponse]:
     return await service.list_reviews(session, ctx, cycle_id=cycle_id)
 
@@ -127,7 +127,7 @@ async def submit_self_review(
     review_id: uuid.UUID,
     payload: SelfAssessmentSubmitRequest,
     ctx: TenantContext = Depends(require_permission("performance.self")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> AppraisalReviewResponse:
     return await service.submit_self_assessment(session, ctx, review_id, payload)
 
@@ -142,7 +142,7 @@ async def submit_manager_review(
     ctx: TenantContext = Depends(
         require_any_permission("performance.edit", "performance.approve")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> AppraisalReviewResponse:
     return await service.submit_manager_evaluation(session, ctx, review_id, payload)
 
@@ -160,7 +160,7 @@ async def submit_feedback_note(
             "performance.feedback", "performance.edit", "performance.approve"
         )
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> FeedbackNoteResponse:
     return await service.add_feedback_note(session, ctx, review_id, payload)
 
@@ -173,7 +173,7 @@ async def calibrate_review(
     review_id: uuid.UUID,
     payload: CalibrationDecisionRequest,
     ctx: TenantContext = Depends(require_permission("performance.approve")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> AppraisalReviewResponse:
     return await service.calibrate_and_release_review(session, ctx, review_id, payload)
 
@@ -188,7 +188,7 @@ async def apply_comp_handoff(
     ctx: TenantContext = Depends(
         require_permission("performance.approve", sensitive_flag="emp.compensation.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> AppraisalReviewResponse:
     return await service.apply_merit_compensation_handoff(session, ctx, review_id, payload)
 
@@ -200,7 +200,7 @@ async def apply_comp_handoff(
 async def acknowledge_review(
     review_id: uuid.UUID,
     ctx: TenantContext = Depends(require_permission("performance.self")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> AppraisalReviewResponse:
     return await service.acknowledge_released_review(session, ctx, review_id)
 
@@ -209,7 +209,7 @@ async def acknowledge_review(
 async def download_appraisal_letter_pdf(
     review_id: uuid.UUID,
     ctx: TenantContext = Depends(require_permission("performance.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> Response:
     pdf_bytes = await service.generate_appraisal_letter_pdf(session, ctx, review_id)
     return Response(

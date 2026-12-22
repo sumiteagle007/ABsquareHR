@@ -49,7 +49,7 @@ async def get_accounting_ledgers(
     ctx: TenantContext = Depends(
         require_permission("integrations.finance.export", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[LedgerMappingResponse]:
     return await service.list_ledger_mappings(session, ctx)
 
@@ -64,7 +64,7 @@ async def save_accounting_ledger(
     ctx: TenantContext = Depends(
         require_permission("integrations.finance.export", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> LedgerMappingResponse:
     return await service.upsert_ledger_mapping(session, ctx, payload)
 
@@ -78,7 +78,7 @@ async def preview_payroll_journal_voucher(
     ctx: TenantContext = Depends(
         require_permission("integrations.finance.export", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PayrollJournalVoucherResponse:
     jv, _ = await service.export_payroll_jv_formatted(session, ctx, run_id, "json")
     return jv
@@ -91,7 +91,7 @@ async def download_payroll_journal_voucher_file(
     ctx: TenantContext = Depends(
         require_permission("integrations.finance.export", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> Response:
     eff_fmt = "tally_xml" if fmt == "json" else fmt
     jv, raw_text = await service.export_payroll_jv_formatted(session, ctx, run_id, eff_fmt)
@@ -122,7 +122,7 @@ async def generate_direct_payout_batch(
     ctx: TenantContext = Depends(
         require_permission("integrations.finance.export", sensitive_flag="payroll.run.view")
     ),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> DirectPayoutBatchResponse:
     return await service.create_direct_payout_batch(session, ctx, run_id, payload)
 
@@ -133,7 +133,7 @@ async def generate_direct_payout_batch(
 @router.get("/api-keys", response_model=list[PublicApiKeyResponse])
 async def get_public_api_keys(
     ctx: TenantContext = Depends(require_permission("integrations.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[PublicApiKeyResponse]:
     return await service.list_api_keys(session, ctx)
 
@@ -146,7 +146,7 @@ async def get_public_api_keys(
 async def mint_public_api_key(
     payload: PublicApiKeyCreateRequest,
     ctx: TenantContext = Depends(require_permission("integrations.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PublicApiKeyResponse:
     return await service.create_api_key(session, ctx, payload)
 
@@ -155,7 +155,7 @@ async def mint_public_api_key(
 async def revoke_public_api_key(
     key_id: uuid.UUID,
     ctx: TenantContext = Depends(require_permission("integrations.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PublicApiKeyResponse:
     return await service.revoke_api_key(session, ctx, key_id)
 
@@ -163,7 +163,7 @@ async def revoke_public_api_key(
 @router.get("/webhooks", response_model=list[WebhookEndpointResponse])
 async def get_webhook_endpoints(
     ctx: TenantContext = Depends(require_permission("integrations.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[WebhookEndpointResponse]:
     return await service.list_webhooks(session, ctx)
 
@@ -176,7 +176,7 @@ async def get_webhook_endpoints(
 async def register_webhook_endpoint(
     payload: WebhookEndpointCreateRequest,
     ctx: TenantContext = Depends(require_permission("integrations.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> WebhookEndpointResponse:
     return await service.create_webhook(session, ctx, payload)
 
@@ -188,7 +188,7 @@ async def register_webhook_endpoint(
 async def send_test_webhook_ping(
     endpoint_id: uuid.UUID,
     ctx: TenantContext = Depends(require_permission("integrations.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> WebhookTestDispatchResponse:
     return await service.dispatch_test_webhook(session, ctx, endpoint_id)
 
@@ -199,7 +199,7 @@ async def send_test_webhook_ping(
 @router.get("/custom-reports", response_model=list[CustomReportDefinitionResponse])
 async def get_custom_report_definitions(
     ctx: TenantContext = Depends(require_permission("reports.custom.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[CustomReportDefinitionResponse]:
     return await service.list_custom_reports(session, ctx)
 
@@ -212,7 +212,7 @@ async def get_custom_report_definitions(
 async def save_custom_report_definition(
     payload: CustomReportCreateRequest,
     ctx: TenantContext = Depends(require_permission("reports.custom.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> CustomReportDefinitionResponse:
     return await service.create_custom_report(session, ctx, payload)
 
@@ -224,7 +224,7 @@ async def save_custom_report_definition(
 async def run_saved_custom_report(
     definition_id: uuid.UUID,
     ctx: TenantContext = Depends(require_permission("reports.custom.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> CustomReportExecutionResponse:
     return await service.execute_custom_report(session, ctx, definition_id)
 
@@ -236,7 +236,7 @@ async def run_saved_custom_report(
 async def download_custom_report_csv(
     definition_id: uuid.UUID,
     ctx: TenantContext = Depends(require_permission("reports.custom.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PlainTextResponse:
     csv_text = await service.export_custom_report_csv(session, ctx, definition_id)
     return PlainTextResponse(
@@ -255,7 +255,7 @@ async def download_custom_report_csv(
 async def trigger_scheduled_report_email(
     definition_id: uuid.UUID,
     ctx: TenantContext = Depends(require_permission("reports.custom.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> CustomReportDefinitionResponse:
     return await service.send_scheduled_custom_report_now(session, ctx, definition_id)
 
@@ -266,7 +266,7 @@ async def trigger_scheduled_report_email(
 @router.get("/messaging/channels", response_model=list[MessagingConfigResponse])
 async def get_messaging_channels(
     ctx: TenantContext = Depends(require_permission("integrations.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[MessagingConfigResponse]:
     return await service.list_messaging_configs(session, ctx)
 
@@ -275,7 +275,7 @@ async def get_messaging_channels(
 async def configure_messaging_channel(
     payload: MessagingConfigUpsertRequest,
     ctx: TenantContext = Depends(require_permission("integrations.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> MessagingConfigResponse:
     return await service.upsert_messaging_config(session, ctx, payload)
 
@@ -284,7 +284,7 @@ async def configure_messaging_channel(
 async def send_messaging_alert(
     payload: MessagingDispatchRequest,
     ctx: TenantContext = Depends(require_permission("integrations.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> dict[str, str]:
     return await service.dispatch_sms_or_whatsapp_alert(session, ctx, payload)
 
@@ -292,7 +292,7 @@ async def send_messaging_alert(
 @router.get("/sso/providers", response_model=list[SsoProviderResponse])
 async def get_sso_providers(
     ctx: TenantContext = Depends(require_permission("integrations.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[SsoProviderResponse]:
     return await service.list_sso_providers(session, ctx)
 
@@ -301,7 +301,7 @@ async def get_sso_providers(
 async def configure_sso_provider(
     payload: SsoProviderUpsertRequest,
     ctx: TenantContext = Depends(require_permission("integrations.manage")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> SsoProviderResponse:
     return await service.upsert_sso_provider(session, ctx, payload)
 
@@ -309,6 +309,6 @@ async def configure_sso_provider(
 @router.post("/public/sso/discover", response_model=SsoDiscoverResponse)
 async def discover_enterprise_sso(
     payload: SsoDiscoverRequest,
-    session: AsyncSession = Depends(get_platform_db),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
 ) -> SsoDiscoverResponse:
     return await service.discover_public_sso(session, payload)

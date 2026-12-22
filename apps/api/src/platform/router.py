@@ -32,7 +32,7 @@ router = APIRouter(tags=["Platform & Support Access"])
 
 
 @router.get("/platform/plans", response_model=list[PlanSummary])
-async def get_plans(session: AsyncSession = Depends(get_platform_db)) -> list[PlanSummary]:
+async def get_plans(session: AsyncSession = Depends(get_platform_db, scope="function")) -> list[PlanSummary]:
     return await list_plans(session)
 
 
@@ -40,7 +40,7 @@ async def get_plans(session: AsyncSession = Depends(get_platform_db)) -> list[Pl
 async def tenant_signup(
     payload: TenantSignupRequest,
     request: Request,
-    session: AsyncSession = Depends(get_platform_db),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
     auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> TenantSignupResponse:
     client_ip = request.client.host if request.client else None
@@ -55,7 +55,7 @@ async def tenant_signup(
 @router.get("/support-access", response_model=list[SupportAccessGrantResponse])
 async def get_support_access_grants(
     ctx: TenantContext = Depends(require_permission("support_access.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[SupportAccessGrantResponse]:
     return await list_support_grants(session=session, ctx=ctx)
 
@@ -65,7 +65,7 @@ async def grant_support_access(
     payload: SupportAccessGrantCreateRequest,
     request: Request,
     ctx: TenantContext = Depends(require_permission("support_access.create")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> SupportAccessGrantResponse:
     client_ip = request.client.host if request.client else None
     return await create_support_grant(
@@ -81,7 +81,7 @@ async def delete_support_access(
     grant_id: uuid.UUID,
     request: Request,
     ctx: TenantContext = Depends(require_permission("support_access.delete")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> SupportAccessGrantResponse:
     client_ip = request.client.host if request.client else None
     return await revoke_support_grant(
@@ -97,7 +97,7 @@ async def assume_support_access(
     grant_id: uuid.UUID,
     request: Request,
     ctx: TenantContext = Depends(get_current_context),
-    session: AsyncSession = Depends(get_platform_db),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
 ) -> SupportAccessAssumeResponse:
     client_ip = request.client.host if request.client else None
     return await assume_support_grant(
@@ -111,7 +111,7 @@ async def assume_support_access(
 @router.get("/platform/takeout.zip")
 async def download_tenant_data_takeout(
     ctx: TenantContext = Depends(require_permission("billing.export")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> Response:
     zip_bytes, filename = await export_tenant_data_takeout_zip(session, ctx)
     return Response(

@@ -36,7 +36,7 @@ router = APIRouter(prefix="/onboarding", tags=["Onboarding, Assets, Rosters & Di
 @router.get("/pre-joiners", response_model=list[PreJoinerResponse])
 async def get_pre_joiners(
     ctx: TenantContext = Depends(require_permission("emp.create")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[PreJoinerResponse]:
     return await service.list_pre_joiners(session, ctx)
 
@@ -45,7 +45,7 @@ async def get_pre_joiners(
 async def invite_pre_joiner(
     payload: PreJoinerCreateRequest,
     ctx: TenantContext = Depends(require_permission("emp.create")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PreJoinerResponse:
     return await service.create_pre_joiner(session, ctx, payload)
 
@@ -55,7 +55,7 @@ async def submit_kyc(
     pre_joiner_id: uuid.UUID,
     payload: PreJoinerKycSubmitRequest,
     ctx: TenantContext = Depends(require_permission("emp.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PreJoinerResponse:
     return await service.submit_pre_joiner_kyc(session, ctx, pre_joiner_id, payload)
 
@@ -64,7 +64,7 @@ async def submit_kyc(
 async def submit_public_kyc(
     pre_joiner_id: uuid.UUID,
     payload: PublicPreJoinerKycSubmitRequest,
-    session: AsyncSession = Depends(get_platform_db),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
 ) -> PreJoinerResponse:
     return await service.submit_public_pre_joiner_kyc(session, pre_joiner_id, payload)
 
@@ -73,7 +73,7 @@ async def submit_public_kyc(
 async def convert_pre_joiner(
     pre_joiner_id: uuid.UUID,
     ctx: TenantContext = Depends(require_permission("emp.create")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PreJoinerResponse:
     return await service.convert_pre_joiner_to_employee(session, ctx, pre_joiner_id)
 
@@ -82,7 +82,7 @@ async def convert_pre_joiner(
 async def get_onboarding_tasks(
     employee_id: uuid.UUID | None = Query(default=None),
     ctx: TenantContext = Depends(require_permission("emp.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[OnboardingTaskResponse]:
     return await service.list_onboarding_tasks(session, ctx, employee_id=employee_id)
 
@@ -91,7 +91,7 @@ async def get_onboarding_tasks(
 async def complete_task(
     task_id: uuid.UUID,
     ctx: TenantContext = Depends(require_permission("emp.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> OnboardingTaskResponse:
     return await service.complete_onboarding_task(session, ctx, task_id)
 
@@ -99,7 +99,7 @@ async def complete_task(
 @router.get("/assets", response_model=list[AssetResponse])
 async def get_assets(
     ctx: TenantContext = Depends(require_permission("emp.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[AssetResponse]:
     return await service.list_assets(session, ctx)
 
@@ -108,7 +108,7 @@ async def get_assets(
 async def issue_employee_asset(
     payload: AssetCreateRequest,
     ctx: TenantContext = Depends(require_permission("emp.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> AssetResponse:
     return await service.issue_asset(session, ctx, payload)
 
@@ -118,7 +118,7 @@ async def return_employee_asset(
     asset_id: uuid.UUID,
     payload: AssetReturnRequest,
     ctx: TenantContext = Depends(require_permission("emp.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> AssetResponse:
     return await service.return_asset(session, ctx, asset_id, payload)
 
@@ -126,7 +126,7 @@ async def return_employee_asset(
 @router.get("/disciplinary", response_model=list[DisciplinaryResponse])
 async def get_disciplinary(
     ctx: TenantContext = Depends(require_permission("emp.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[DisciplinaryResponse]:
     return await service.list_disciplinary_records(session, ctx)
 
@@ -139,7 +139,7 @@ async def get_disciplinary(
 async def add_disciplinary(
     payload: DisciplinaryCreateRequest,
     ctx: TenantContext = Depends(require_permission("emp.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> DisciplinaryResponse:
     return await service.create_disciplinary_record(session, ctx, payload)
 
@@ -149,7 +149,7 @@ async def get_rosters(
     date_from: date | None = Query(default=None),
     date_to: date | None = Query(default=None),
     ctx: TenantContext = Depends(require_permission("attendance.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[ShiftRosterResponse]:
     return await service.list_shift_rosters(session, ctx, date_from=date_from, date_to=date_to)
 
@@ -158,7 +158,7 @@ async def get_rosters(
 async def bulk_upsert_rosters(
     payload: ShiftRosterBulkRequest,
     ctx: TenantContext = Depends(require_permission("attendance.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[ShiftRosterResponse]:
     return await service.upsert_shift_rosters_bulk(session, ctx, payload)
 
@@ -167,7 +167,7 @@ async def bulk_upsert_rosters(
 async def get_exit_clearances(
     exit_request_id: uuid.UUID,
     ctx: TenantContext = Depends(require_permission("exit.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[ExitClearanceResponse]:
     return await service.ensure_and_list_exit_clearances(session, ctx, exit_request_id)
 
@@ -177,7 +177,7 @@ async def act_exit_clearance(
     clearance_id: uuid.UUID,
     payload: ExitClearanceActionRequest,
     ctx: TenantContext = Depends(require_permission("exit.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> ExitClearanceResponse:
     return await service.act_on_exit_clearance(session, ctx, clearance_id, payload)
 
@@ -185,7 +185,7 @@ async def act_exit_clearance(
 @router.get("/letter-templates", response_model=list[LetterTemplateResponse])
 async def get_letter_templates(
     ctx: TenantContext = Depends(require_permission("org.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[LetterTemplateResponse]:
     return await service.list_letter_templates(session, ctx)
 
@@ -194,6 +194,6 @@ async def get_letter_templates(
 async def save_letter_template(
     payload: LetterTemplateCreateRequest,
     ctx: TenantContext = Depends(require_permission("org.edit")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> LetterTemplateResponse:
     return await service.upsert_letter_template(session, ctx, payload)

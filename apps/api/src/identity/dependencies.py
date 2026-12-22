@@ -78,7 +78,11 @@ async def get_optional_current_context(
 async def get_tenant_db(
     ctx: TenantContext = Depends(get_current_context),
 ) -> AsyncIterator[AsyncSession]:
-    """Yield a transaction-scoped AsyncSession with FORCE RLS and Support Access DB guards."""
+    """Yield a transaction-scoped AsyncSession with FORCE RLS and Support Access DB guards.
+
+    Callers must inject this with ``Depends(get_tenant_db, scope="function")`` so the
+    transaction commits before the HTTP response is sent.
+    """
     factory = get_session_factory()
     async with factory() as session:
         async with session.begin():
@@ -352,7 +356,7 @@ def require_permission(
 
     async def _dependency(
         ctx: TenantContext = Depends(get_current_context),
-        session: AsyncSession = Depends(get_tenant_db),
+        session: AsyncSession = Depends(get_tenant_db, scope="function"),
     ) -> TenantContext:
         grants = await load_actor_grants(session, ctx)
         allowed = has_capability_grant(
@@ -374,7 +378,7 @@ def require_any_permission(
 
     async def _dependency(
         ctx: TenantContext = Depends(get_current_context),
-        session: AsyncSession = Depends(get_tenant_db),
+        session: AsyncSession = Depends(get_tenant_db, scope="function"),
     ) -> TenantContext:
         grants = await load_actor_grants(session, ctx)
         if not any(has_capability_grant(grants, required_permission=p) for p in permissions):

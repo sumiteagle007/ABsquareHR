@@ -20,7 +20,7 @@ async def get_my_notifications(
     unread_only: bool = Query(default=False),
     limit: int = Query(default=50, ge=1, le=100),
     ctx: TenantContext = Depends(get_current_context),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> NotificationFeedResponse:
     return await service.list_my_notifications(
         session, ctx, unread_only=unread_only, limit=limit
@@ -31,7 +31,7 @@ async def get_my_notifications(
 async def read_single_notification(
     notification_id: uuid.UUID,
     ctx: TenantContext = Depends(get_current_context),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> NotificationItemResponse:
     return await service.mark_notification_read(session, ctx, notification_id)
 
@@ -39,7 +39,7 @@ async def read_single_notification(
 @router.post("/read-all")
 async def read_all_notifications(
     ctx: TenantContext = Depends(get_current_context),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> dict[str, int]:
     marked = await service.mark_all_notifications_read(session, ctx)
     return {"marked_read": marked}

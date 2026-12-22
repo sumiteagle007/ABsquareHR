@@ -26,7 +26,7 @@ router = APIRouter(prefix="/reports", tags=["Dashboards, Global Search & Reports
 @router.get("/dashboard", response_model=DashboardSummaryResponse)
 async def get_role_dashboard(
     ctx: TenantContext = Depends(get_current_context),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> DashboardSummaryResponse:
     return await service.get_dashboard_summary(session, ctx)
 
@@ -35,7 +35,7 @@ async def get_role_dashboard(
 async def search_global(
     q: str = Query(default="", max_length=100),
     ctx: TenantContext = Depends(get_current_context),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> GlobalSearchResponse:
     return await service.global_search(session, ctx, q)
 
@@ -43,7 +43,7 @@ async def search_global(
 @router.get("/catalog", response_model=list[ReportCatalogItem])
 async def get_report_catalog(
     ctx: TenantContext = Depends(require_permission("reports.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[ReportCatalogItem]:
     return await service.list_authorized_reports(session, ctx)
 
@@ -53,7 +53,7 @@ async def get_activity_log(
     entity_type: str | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     ctx: TenantContext = Depends(require_permission("audit.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[ActivityLogEntryResponse]:
     return await service.list_activity_logs(session, ctx, entity_type=entity_type, limit=limit)
 
@@ -66,7 +66,7 @@ async def preview_report(
     date_from: date | None = Query(default=None),
     date_to: date | None = Query(default=None),
     ctx: TenantContext = Depends(require_permission("reports.view")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> ReportDataResponse:
     return await service.run_standard_report(
         session,
@@ -87,7 +87,7 @@ async def export_report_csv(
     date_from: date | None = Query(default=None),
     date_to: date | None = Query(default=None),
     ctx: TenantContext = Depends(require_permission("reports.export")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PlainTextResponse:
     csv_text = await service.export_standard_report_csv(
         session,

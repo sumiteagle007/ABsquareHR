@@ -27,7 +27,7 @@ router = APIRouter(prefix="/ai", tags=["AI HR Co-Pilot & Conversational Analytic
 @router.get("/prompts", response_model=list[str])
 async def get_role_suggested_prompts(
     ctx: TenantContext = Depends(require_permission("ai.copilot.use")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[str]:
     return await service.get_suggested_prompts(session, ctx)
 
@@ -35,7 +35,7 @@ async def get_role_suggested_prompts(
 @router.get("/conversations", response_model=list[AiConversationItem])
 async def get_my_ai_conversations(
     ctx: TenantContext = Depends(require_permission("ai.copilot.use")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[AiConversationItem]:
     return await service.list_conversations(session, ctx)
 
@@ -47,7 +47,7 @@ async def get_my_ai_conversations(
 async def get_conversation_thread(
     conversation_id: uuid.UUID,
     ctx: TenantContext = Depends(require_permission("ai.copilot.use")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[AiMessageItem]:
     return await service.list_conversation_messages(session, ctx, conversation_id)
 
@@ -60,7 +60,7 @@ async def get_conversation_thread(
 async def ask_hr_copilot(
     payload: AiAskRequest,
     ctx: TenantContext = Depends(require_permission("ai.copilot.use")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> AiAskResponse:
     return await service.ask_copilot(session, ctx, payload)
 
@@ -68,7 +68,7 @@ async def ask_hr_copilot(
 @router.get("/drafts", response_model=list[AiDraftResponse])
 async def get_ai_drafts(
     ctx: TenantContext = Depends(require_permission("ai.draft.confirm")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[AiDraftResponse]:
     return await service.list_pending_drafts(session, ctx)
 
@@ -78,7 +78,7 @@ async def confirm_or_discard_ai_draft(
     draft_id: uuid.UUID,
     payload: AiDraftDecisionRequest,
     ctx: TenantContext = Depends(require_permission("ai.draft.confirm")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> AiDraftResponse:
     return await service.decide_draft_proposal(session, ctx, draft_id, payload)
 
@@ -87,6 +87,6 @@ async def confirm_or_discard_ai_draft(
 async def query_conversational_analytics(
     payload: ConversationalAnalyticsRequest,
     ctx: TenantContext = Depends(require_permission("ai.analytics.query")),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> ConversationalAnalyticsResponse:
     return await service.run_conversational_analytics(session, ctx, payload)

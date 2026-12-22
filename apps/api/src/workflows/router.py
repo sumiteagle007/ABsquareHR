@@ -28,7 +28,7 @@ router = APIRouter(prefix="/inbox", tags=["Unified Task Inbox & Approvals"])
 @router.get("", response_model=TaskInboxResponse)
 async def get_inbox(
     ctx: TenantContext = Depends(get_current_context),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> TaskInboxResponse:
     return await list_unified_inbox(session, ctx)
 
@@ -38,7 +38,7 @@ async def decide_approval(
     instance_id: uuid.UUID,
     payload: ApprovalDecisionRequest,
     ctx: TenantContext = Depends(get_current_context),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> ApprovalDecisionResponse:
     return await act_on_approval_instance(
         session=session,
@@ -52,6 +52,6 @@ async def decide_approval(
 async def bulk_approve(
     payload: BulkApproveRequest,
     ctx: TenantContext = Depends(get_current_context),
-    session: AsyncSession = Depends(get_tenant_db),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> BulkApproveResponse:
     return await bulk_approve_instances(session=session, ctx=ctx, payload=payload)
