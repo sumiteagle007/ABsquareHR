@@ -97,7 +97,7 @@ jobs:
               "docker ps -aq --filter \"name=migrator\" | xargs -r docker rm -f || true",
               "rollback() { echo \"ERROR: Health gate failed; rolling back to $PREV_SHA\"; if [ -n \"$PREV_SHA\" ]; then git fetch --depth=1 origin \"$PREV_SHA\" && git reset --hard FETCH_HEAD && docker compose -f docker-compose.uat.yml --env-file .env.uat up -d --build; fi; exit 1; }",
               "docker compose -f docker-compose.uat.yml --env-file .env.uat up -d --build --remove-orphans || rollback",
-              "SITE_ADDR=$(grep -E \"^UAT_SITE_ADDRESS=\" .env.uat 2>/dev/null | cut -d= -f2- | tr -d \"\\r\\\"'\" || echo \":80\")",
+              "SITE_ADDR=$(grep -E \"^UAT_SITE_ADDRESS=\" .env.uat 2>/dev/null | cut -d= -f2- | tr -d \"[:space:]\\\"\" || echo \":80\")",
               "HEALTH_OK=0",
               "for i in $(seq 1 45); do if [ -z \"$SITE_ADDR\" ] || [ \"$SITE_ADDR\" = \":80\" ]; then curl -fsS http://127.0.0.1/health >/dev/null 2>&1 && HEALTH_OK=1 && break; else curl -fsS --resolve \"${SITE_ADDR}:443:127.0.0.1\" \"https://${SITE_ADDR}/health\" >/dev/null 2>&1 && HEALTH_OK=1 && break; fi; sleep 2; done",
               "if [ \"$HEALTH_OK\" -ne 1 ]; then docker compose -f docker-compose.uat.yml logs --tail=80; rollback; fi",
