@@ -25,12 +25,14 @@ from src.attendance.schemas import (
     SelfieUploadUrlResponse,
     ShiftCreateRequest,
     ShiftResponse,
+    TodayAttendanceResponse,
 )
 from src.attendance.service import (
     create_holiday,
     create_policy,
     create_selfie_upload_spec,
     create_shift,
+    get_today_attendance,
     ingest_biometric_push,
     list_daily_attendance,
     list_holidays,
@@ -130,6 +132,14 @@ async def biometric_push(
         raw_api_key=api_key,
         payload=payload,
     )
+
+
+@router.get("/today", response_model=TodayAttendanceResponse)
+async def get_today(
+    ctx: TenantContext = Depends(require_permission("attendance.view")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> TodayAttendanceResponse:
+    return await get_today_attendance(session=session, ctx=ctx)
 
 
 @router.get("/daily", response_model=list[DailyAttendanceItem])

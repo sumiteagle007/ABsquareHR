@@ -49,8 +49,17 @@ export default function InboxPage() {
   const { pushToast } = useToast();
 
   const [tab, setTab] = React.useState("all");
+  const [entityFilter, setEntityFilter] = React.useState<string | null>(null);
   const [selected, setSelected] = React.useState<Record<string, boolean>>({});
   const [rejectRemarks, setRejectRemarks] = React.useState<Record<string, string>>({});
+
+  React.useEffect(() => {
+    const type = new URLSearchParams(window.location.search).get("type");
+    if (type === "leave_request" || type === "attendance_regularization") {
+      setEntityFilter(type);
+      setTab("approvals");
+    }
+  }, []);
 
   const inboxQ = useQuery({
     queryKey: ["inbox", me?.tenant_id],
@@ -104,6 +113,7 @@ export default function InboxPage() {
 
   const allItems = inboxQ.data?.items ?? [];
   const filtered = allItems.filter((item) => {
+    if (entityFilter && item.entity_type !== entityFilter) return false;
     if (tab === "approvals") return item.category === "approval";
     if (tab === "hr_alerts") return item.category !== "approval";
     return true;
@@ -118,9 +128,17 @@ export default function InboxPage() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-[24px] font-semibold tracking-tight">Unified Task Inbox</h1>
+            <h1 className="text-[24px] font-semibold tracking-tight">
+              {entityFilter === "leave_request"
+                ? "Leave Approval"
+                : entityFilter === "attendance_regularization"
+                  ? "Regularization Approval"
+                  : "Unified Task Inbox"}
+            </h1>
             <p className="text-[14px] text-[var(--karya-text-secondary)]">
-              Centralized approvals, overdue SLA aging, probation alerts, and pending verifications.
+              {entityFilter
+                ? "Approve or reject the requests waiting for you."
+                : "Centralized approvals, overdue SLA aging, probation alerts, and pending verifications."}
             </p>
           </div>
           {selectedIds.length > 0 && (

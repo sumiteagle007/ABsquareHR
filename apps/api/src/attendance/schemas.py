@@ -129,6 +129,17 @@ class DailyAttendanceItem(BaseModel):
     is_locked: bool
 
 
+class TodayAttendanceResponse(BaseModel):
+    work_date: date
+    status: str
+    shift_name: str | None
+    first_in_utc: datetime | None
+    last_out_utc: datetime | None
+    last_punch_type: Literal["in", "out"] | None
+    next_punch_type: Literal["in", "out"]
+    worked_mins: int
+
+
 class RegularizationCreateRequest(BaseModel):
     work_date: date
     requested_in: datetime

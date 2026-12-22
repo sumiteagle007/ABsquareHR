@@ -49,6 +49,13 @@ export default function AttendancePage() {
   const [isWfh, setIsWfh] = React.useState(false);
   const [queued, setQueued] = React.useState<OfflineQueuedPunch[]>([]);
   const [regOpen, setRegOpen] = React.useState(false);
+  const [view, setView] = React.useState<"summary" | "history">("summary");
+
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("regularize") === "1") setRegOpen(true);
+    if (params.get("view") === "history") setView("history");
+  }, []);
   const [regDate, setRegDate] = React.useState("");
   const [regIn, setRegIn] = React.useState("");
   const [regOut, setRegOut] = React.useState("");
@@ -249,7 +256,9 @@ export default function AttendancePage() {
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-[24px] font-semibold tracking-tight">Attendance &amp; Shifts</h1>
+            <h1 className="text-[24px] font-semibold tracking-tight">
+              {view === "history" ? "Attendance History" : "Attendance Summary"}
+            </h1>
             <p className="text-[14px] text-[var(--karya-text-secondary)]">
               GPS/WFH mobile PWA punch, cross-midnight night shift support, and regularizations.
             </p>
@@ -259,6 +268,7 @@ export default function AttendancePage() {
           </Button>
         </div>
 
+        {view === "summary" && (
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
@@ -295,6 +305,7 @@ export default function AttendancePage() {
             </div>
           </div>
         </Card>
+        )}
 
         <DataTable
           columns={columns}

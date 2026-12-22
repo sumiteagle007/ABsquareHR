@@ -6,21 +6,24 @@ import { usePathname, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
-  BookOpen,
   CalendarDays,
   Clock,
   Home,
-  IndianRupee,
+  Inbox,
   LogOut,
+  Menu,
   Moon,
   Search,
   ShieldCheck,
   Sparkles,
   Sun,
+  UserRound,
+  X,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { Sidebar } from "@/components/layout/sidebar";
+import { MobileMenu } from "@/components/layout/mobile-menu";
 import { KaryaLogo } from "@/components/brand/logo";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { CopilotDrawer } from "@/components/layout/copilot-drawer";
@@ -45,6 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = React.useState(false);
   const [paletteOpen, setPaletteOpen] = React.useState(false);
   const [copilotOpen, setCopilotOpen] = React.useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [notifOpen, setNotifOpen] = React.useState(false);
   const [theme, setTheme] = React.useState<"light" | "dark">("light");
 
@@ -110,15 +114,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       requiredPermissions?: string[];
     }> = [
       { href: "/dashboard", label: "Home", icon: Home },
-      { href: "/attendance", label: "Punch", icon: Clock, requiredPermissions: ["attendance.view"] },
+      { href: "/ess", label: "Profile", icon: UserRound },
+      { href: "/attendance", label: "Att Log", icon: Clock, requiredPermissions: ["attendance.view"] },
       { href: "/leave", label: "Leave", icon: CalendarDays, requiredPermissions: ["leave.view"] },
       {
-        href: "/payroll",
-        label: "Pay",
-        icon: IndianRupee,
-        requiredPermissions: ["payroll.run.view", "payroll.payslip.self"],
+        href: "/inbox",
+        label: "Approvals",
+        icon: Inbox,
+        requiredPermissions: ["leave.approve", "attendance.approve"],
       },
-      { href: "/ess", label: "More", icon: BookOpen },
     ];
     return allTabs.filter(
       (t) => !t.requiredPermissions || t.requiredPermissions.some((p) => permSet.has(p))
@@ -141,6 +145,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col pb-16 md:pb-0">
         <header className="sticky top-0 z-30 flex h-14 min-w-0 items-center justify-between gap-2 border-b border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 md:gap-3 md:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-3">
+            <button
+              type="button"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--karya-radius-sm)] text-[var(--karya-text-primary)] md:hidden"
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
             <span className="shrink-0 md:hidden">
               <KaryaLogo href="/dashboard" className="h-8" />
             </span>
@@ -184,7 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 aria-label="Open AI HR Co-Pilot (Ctrl+J)"
                 onClick={() => setCopilotOpen(true)}
-                className="flex h-9 items-center gap-1.5 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-subtle)] px-2.5 text-[12.5px] font-medium text-[var(--karya-brand)] hover:border-[var(--karya-brand)]"
+                className="hidden h-9 items-center gap-1.5 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-subtle)] px-2.5 text-[12.5px] font-medium text-[var(--karya-brand)] hover:border-[var(--karya-brand)] sm:flex"
               >
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden lg:inline">AI Co-Pilot</span>
@@ -195,7 +208,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
               onClick={toggleTheme}
-              className="flex h-9 w-9 items-center justify-center rounded-[var(--karya-radius-sm)] text-[var(--karya-text-secondary)] hover:bg-[var(--karya-bg-subtle)]"
+              className="hidden h-9 w-9 items-center justify-center rounded-[var(--karya-radius-sm)] text-[var(--karya-text-secondary)] hover:bg-[var(--karya-bg-subtle)] sm:flex"
             >
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -272,6 +285,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Button>
           </div>
         </header>
+
+        <MobileMenu
+          me={me}
+          open={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          onLogout={() => void logout()}
+        />
 
         <main id="main-content" className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 p-4 md:p-6">
           {children}

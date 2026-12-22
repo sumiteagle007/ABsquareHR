@@ -44,6 +44,7 @@ from src.attendance.schemas import (
     SelfieUploadUrlResponse,
     ShiftCreateRequest,
     ShiftResponse,
+    TodayAttendanceResponse,
 )
 from src.core.database import TenantContext
 from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError
@@ -593,6 +594,112 @@ async def list_daily_attendance(
         )
         for d in rows
     ]
+
+
+async def get_today_attendance(
+    *,
+    session: AsyncSession,
+    ctx: TenantContext,
+) -> TodayAttendanceResponse:
+    """Return the signed-in employee's punch state for the current branch day."""
+    emp = await _get_actor_employee(session, ctx)
+    branch = (
+        await session.execute(select(Branch).where(Branch.id == emp.branch_id, Branch.tenant_id == ctx.tenant_id))
+    ).scalar_one()
+    tz = ZoneInfo(branch.timezone or "Asia/Kolkata")
+    work_date = datetime.now(tz).date()
+
+    policies = (
+        (
+            await session.execute(
+                select(AttendancePolicy).where(
+                    AttendancePolicy.tenant_id == ctx.tenant_id,
+                    AttendancePolicy.deleted_at.is_(None),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    policy = resolve_effective_policy(
+        list(policies),
+        employee_id=emp.id,
+        dept_id=emp.dept_id,
+        branch_id=emp.branch_id,
+    )
+    roster = (
+        await session.execute(
+            select(ShiftRoster)
+            .where(
+                ShiftRoster.tenant_id == ctx.tenant_id,
+                ShiftRoster.employee_id == emp.id,
+                ShiftRoster.roster_date == work_date,
+                ShiftRoster.deleted_at.is_(None),
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    shift: Shift | None = None
+    if roster is not None:
+        shift = (
+            await session.execute(
+                select(Shift).where(Shift.id == roster.shift_id, Shift.tenant_id == ctx.tenant_id)
+            )
+        ).scalar_one_or_none()
+    if shift is None and policy and policy.shift_id:
+        shift = (
+            await session.execute(
+                select(Shift).where(Shift.id == policy.shift_id, Shift.tenant_id == ctx.tenant_id)
+            )
+        ).scalar_one_or_none()
+
+    day_start = datetime.combine(work_date, time.min, tzinfo=tz).astimezone(UTC)
+    day_end = datetime.combine(work_date + timedelta(days=1), time.min, tzinfo=tz).astimezone(UTC)
+    punches = (
+        (
+            await session.execute(
+                select(AttendancePunch)
+                .where(
+                    AttendancePunch.tenant_id == ctx.tenant_id,
+                    AttendancePunch.employee_id == emp.id,
+                    AttendancePunch.punch_time_utc >= day_start,
+                    AttendancePunch.punch_time_utc < day_end,
+                )
+                .order_by(AttendancePunch.punch_time_utc.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+    first_in = next((p.punch_time_utc for p in punches if p.punch_type == "in"), None)
+    last_out = next((p.punch_time_utc for p in reversed(punches) if p.punch_type == "out"), None)
+    last_type = punches[-1].punch_type if punches else None
+    if last_type not in ("in", "out"):
+        last_type = None
+    next_punch: str = "out" if last_type == "in" else "in"
+
+    daily = (
+        await session.execute(
+            select(AttendanceDaily).where(
+                AttendanceDaily.tenant_id == ctx.tenant_id,
+                AttendanceDaily.employee_id == emp.id,
+                AttendanceDaily.work_date == work_date,
+                AttendanceDaily.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+
+    return TodayAttendanceResponse(
+        work_date=work_date,
+        status=daily.status if daily else "not_punched",
+        shift_name=shift.name if shift else None,
+        first_in_utc=first_in,
+        last_out_utc=last_out,
+        last_punch_type=last_type,  # type: ignore[arg-type]
+        next_punch_type=next_punch,  # type: ignore[arg-type]
+        worked_mins=daily.worked_mins if daily else 0,
+    )
 
 
 async def submit_regularization(

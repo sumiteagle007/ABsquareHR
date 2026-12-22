@@ -65,6 +65,14 @@ export default function LeavePage() {
 
   const [applyOpen, setApplyOpen] = React.useState(false);
   const [ledgerType, setLedgerType] = React.useState<LeaveBalance | null>(null);
+  const [leaveView, setLeaveView] = React.useState<"all" | "summary" | "history">("all");
+
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("apply") === "1") setApplyOpen(true);
+    const view = params.get("view");
+    if (view === "summary" || view === "history") setLeaveView(view);
+  }, []);
 
   const [leaveTypeId, setLeaveTypeId] = React.useState("");
   const [startDate, setStartDate] = React.useState("");
@@ -195,6 +203,7 @@ export default function LeavePage() {
           </Button>
         </div>
 
+        {leaveView !== "history" && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {(balancesQ.data ?? []).map((b) => (
             <button
@@ -214,7 +223,9 @@ export default function LeavePage() {
             </button>
           ))}
         </div>
+        )}
 
+        {leaveView !== "summary" && (
         <DataTable
           columns={cols}
           rows={requestsQ.data ?? []}
@@ -224,6 +235,7 @@ export default function LeavePage() {
           emptyDescription="Apply for leave to see live Sandwich and Cross-Month balance previews."
           emptyAction={<Button onClick={() => setApplyOpen(true)}>Apply Leave</Button>}
         />
+        )}
       </div>
 
       <Drawer open={applyOpen} onClose={() => setApplyOpen(false)} title="Apply for Leave">

@@ -24,6 +24,7 @@ import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { generateId } from "@/lib/utils";
 import { AppShell } from "@/components/layout/app-shell";
+import { EmployeeHome } from "@/components/dashboard/employee-home";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -247,7 +248,9 @@ export default function DashboardPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <EmployeeHome />
+
+        <div className="hidden flex-wrap items-center justify-between gap-3 md:flex">
           <div>
             <h1 className="text-[24px] font-semibold tracking-tight text-[var(--karya-text-primary)]">
               Welcome, {me.full_name}
@@ -267,7 +270,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Live Role-Aware KPI Cards */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="hidden gap-4 sm:grid-cols-2 md:grid lg:grid-cols-4">
           <Link
             href="/attendance"
             className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4 transition-colors hover:border-[var(--karya-brand)]"
@@ -367,7 +370,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Quick Actions Bar */}
-        <Card>
+        <Card className="hidden md:block">
           <h2 className="text-[15px] font-semibold">Quick Actions</h2>
           <div className="mt-3 flex flex-wrap gap-2.5">
             {quickActions.map((act) => {

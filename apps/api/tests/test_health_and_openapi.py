@@ -47,6 +47,7 @@ def test_openapi_schema_exports_sprint1_routes() -> None:
         "/api/v1/attendance/shifts",
         "/api/v1/attendance/punch",
         "/api/v1/attendance/biometric/push",
+        "/api/v1/attendance/today",
         "/api/v1/attendance/daily",
         "/api/v1/attendance/regularizations",
         "/api/v1/attendance/cutoff-lock",
