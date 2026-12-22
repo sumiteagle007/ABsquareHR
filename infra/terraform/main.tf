@@ -141,6 +141,14 @@ resource "aws_security_group" "alb" {
   vpc_id      = aws_vpc.main.id
 
   ingress {
+    description = "HTTP to HTTPS Redirect"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
     description = "TLS 1.3 HTTPS"
     from_port   = 443
     to_port     = 443
@@ -455,6 +463,10 @@ resource "aws_ecs_task_definition" "api" {
         {
           name  = "REDIS_URL"
           value = "rediss://${aws_elasticache_replication_group.redis.primary_endpoint_address}:6379/0?ssl_cert_reqs=CERT_REQUIRED"
+        },
+        {
+          name  = "CELERY_BROKER_URL"
+          value = "rediss://${aws_elasticache_replication_group.redis.primary_endpoint_address}:6379/1?ssl_cert_reqs=CERT_REQUIRED"
         }
       ]
       secrets = [
@@ -536,6 +548,10 @@ resource "aws_ecs_task_definition" "celery_worker" {
         {
           name  = "REDIS_URL"
           value = "rediss://${aws_elasticache_replication_group.redis.primary_endpoint_address}:6379/0?ssl_cert_reqs=CERT_REQUIRED"
+        },
+        {
+          name  = "CELERY_BROKER_URL"
+          value = "rediss://${aws_elasticache_replication_group.redis.primary_endpoint_address}:6379/1?ssl_cert_reqs=CERT_REQUIRED"
         }
       ]
       secrets = [
@@ -595,6 +611,22 @@ resource "aws_lb_target_group" "web" {
     timeout             = 5
     interval            = 30
     matcher             = "200-399"
+  }
+}
+
+resource "aws_lb_listener" "http_redirect" {
+  load_balancer_arn = aws_lb.public.arn
+  port              = 80
+  protocol          = "HTTP"
+
+  default_action {
+    type = "redirect"
+
+    redirect {
+      port        = "443"
+      protocol    = "HTTPS"
+      status_code = "HTTP_301"
+    }
   }
 }
 

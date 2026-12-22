@@ -74,6 +74,7 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-staging}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CORS_ORIGINS: '${CORS_ORIGINS:-["https://uat.spekkatech.com","http://localhost:3000"]}'
       DATABASE_URL: postgresql+asyncpg://karyahr_app:${APP_DB_PASSWORD:-karyahr_app_dev_secret}@postgres:5432/karyahr
       MIGRATION_DATABASE_URL: postgresql+asyncpg://karyahr_migrator:${MIGRATOR_DB_PASSWORD:-karyahr_migrator_dev_secret}@postgres:5432/karyahr
       REDIS_URL: redis://redis:6379/0

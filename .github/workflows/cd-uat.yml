@@ -97,9 +97,10 @@ jobs:
               "docker ps -aq --filter \"name=migrator\" | xargs -r docker rm -f || true",
               "rollback() { echo \"ERROR: Health gate failed; rolling back to $PREV_SHA\"; if [ -n \"$PREV_SHA\" ]; then git fetch --depth=1 origin \"$PREV_SHA\" && git reset --hard FETCH_HEAD && docker compose -f docker-compose.uat.yml --env-file .env.uat up -d --build; fi; exit 1; }",
               "docker compose -f docker-compose.uat.yml --env-file .env.uat up -d --build --remove-orphans || rollback",
+              "SITE_ADDR=$(grep -E \"^UAT_SITE_ADDRESS=\" .env.uat 2>/dev/null | cut -d= -f2- | tr -d \"\\r\\\"'\" || echo \":80\")",
               "HEALTH_OK=0",
-              "for i in $(seq 1 30); do if curl -fsS http://127.0.0.1/health >/dev/null 2>&1; then HEALTH_OK=1; break; fi; sleep 2; done",
-              "if [ \"$HEALTH_OK\" -ne 1 ]; then docker compose -f docker-compose.uat.yml logs --tail=60; rollback; fi",
+              "for i in $(seq 1 45); do if [ -z \"$SITE_ADDR\" ] || [ \"$SITE_ADDR\" = \":80\" ]; then curl -fsS http://127.0.0.1/health >/dev/null 2>&1 && HEALTH_OK=1 && break; else curl -fsS --resolve \"${SITE_ADDR}:443:127.0.0.1\" \"https://${SITE_ADDR}/health\" >/dev/null 2>&1 && HEALTH_OK=1 && break; fi; sleep 2; done",
+              "if [ \"$HEALTH_OK\" -ne 1 ]; then docker compose -f docker-compose.uat.yml logs --tail=80; rollback; fi",
               "docker image prune -f >/dev/null 2>&1 || true",
               "echo \"Deployed SHA: $(git rev-parse --short HEAD)\""
             ]
@@ -140,25 +141,27 @@ jobs:
             exit 1
           fi
 
-      - name: External Public HTTP Post-Deploy Smoke Verification
+      - name: External Public HTTPS Post-Deploy Smoke Verification
         if: steps.discover.outputs.server_running == 'true'
         run: |
+          UAT_DOMAIN="${{ vars.UAT_PUBLIC_DOMAIN || 'uat.spekkatech.com' }}"
           PUBLIC_IP="${{ steps.discover.outputs.public_ip }}"
           TARGET_SHA="${{ steps.discover.outputs.target_sha }}"
+          BASE_URL="https://${UAT_DOMAIN}"
 
-          curl -fsS "http://${PUBLIC_IP}/health" | grep -q '"status":"ok"'
-          curl -fsS "http://${PUBLIC_IP}/login" | grep -q 'Sign in to KaryaHR'
-          PATHS_COUNT=$(curl -fsS "http://${PUBLIC_IP}/openapi.json" | jq '.paths | length')
-          echo "Verified live OpenAPI 3.1 paths: $PATHS_COUNT"
+          curl -fsS "${BASE_URL}/health" | grep -q '"status":"ok"'
+          curl -fsS "${BASE_URL}/login" | grep -q 'Sign in to KaryaHR'
+          PATHS_COUNT=$(curl -fsS "${BASE_URL}/openapi.json" | jq '.paths | length')
+          echo "Verified live HTTPS OpenAPI 3.1 paths on ${BASE_URL}: $PATHS_COUNT"
 
           {
-            echo "## KaryaHR AWS Mumbai (\`ap-south-1\`) UAT Deployment Succeeded"
+            echo "## KaryaHR AWS Mumbai (\`ap-south-1\`) HTTPS UAT Deployment Succeeded"
             echo ""
             echo "| Property | Value |"
             echo "|---|---|"
-            echo "| **Instance ID** | \`${{ steps.discover.outputs.instance_id }}\` |"
+            echo "| **Instance ID** | \`${{ steps.discover.outputs.instance_id }}\` (\`${PUBLIC_IP}\`) |"
             echo "| **Deployed Commit** | \`${TARGET_SHA}\` |"
-            echo "| **Web Login UI** | http://${PUBLIC_IP}/login |"
-            echo "| **Swagger OpenAPI Docs** | http://${PUBLIC_IP}/docs (\`${PATHS_COUNT}\` paths) |"
-            echo "| **Health Check** | http://${PUBLIC_IP}/health (\`200 OK\`) |"
+            echo "| **Web Login UI (TLS 1.3)** | ${BASE_URL}/login |"
+            echo "| **Swagger OpenAPI Docs** | ${BASE_URL}/docs (\`${PATHS_COUNT}\` paths) |"
+            echo "| **Health Check** | ${BASE_URL}/health (\`200 OK\`) |"
           } >> "$GITHUB_STEP_SUMMARY"
