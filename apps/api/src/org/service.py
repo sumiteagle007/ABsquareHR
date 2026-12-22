@@ -23,6 +23,7 @@ from src.org.models import (
 )
 from src.org.schemas import (
     BranchCreateRequest,
+    BranchLocationUpdateRequest,
     BranchResponse,
     CostCenterCreateRequest,
     CostCenterResponse,
@@ -224,6 +225,62 @@ async def create_branch(
         entity_type="branch",
         entity_id=branch.id,
         after_jsonb={"name": branch.name, "state_code": branch.state_code},
+        support_grant_id=ctx.support_grant_id,
+    )
+    return BranchResponse(
+        id=branch.id,
+        legal_entity_id=branch.legal_entity_id,
+        name=branch.name,
+        state_code=branch.state_code,
+        country_code=branch.country_code,
+        timezone=branch.timezone,
+        lat=branch.lat,
+        lng=branch.lng,
+        geofence_radius_m=branch.geofence_radius_m,
+        allowed_ips=list(branch.allowed_ips_jsonb or []),
+    )
+
+
+async def update_branch_location(
+    session: AsyncSession,
+    ctx: TenantContext,
+    branch_id: uuid.UUID,
+    payload: BranchLocationUpdateRequest,
+) -> BranchResponse:
+    branch = (
+        await session.execute(
+            select(Branch).where(
+                Branch.id == branch_id, Branch.tenant_id == ctx.tenant_id, Branch.deleted_at.is_(None)
+            )
+        )
+    ).scalar_one_or_none()
+    if branch is None:
+        raise NotFoundError("Branch not found.")
+
+    before: dict[str, object] = {
+        "lat": str(branch.lat) if branch.lat is not None else None,
+        "lng": str(branch.lng) if branch.lng is not None else None,
+        "geofence_radius_m": branch.geofence_radius_m,
+    }
+    branch.lat = payload.lat
+    branch.lng = payload.lng
+    branch.geofence_radius_m = payload.geofence_radius_m
+    branch.updated_by = ctx.identity_id
+    await session.flush()
+    after: dict[str, object] = {
+        "lat": str(branch.lat),
+        "lng": str(branch.lng),
+        "geofence_radius_m": branch.geofence_radius_m,
+    }
+    await write_audit_log(
+        session=session,
+        tenant_id=ctx.tenant_id,
+        actor_identity_id=ctx.identity_id,
+        action="org.branch.location_updated",
+        entity_type="branch",
+        entity_id=branch.id,
+        before_jsonb=before,
+        after_jsonb=after,
         support_grant_id=ctx.support_grant_id,
     )
     return BranchResponse(

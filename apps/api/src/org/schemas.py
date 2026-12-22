@@ -34,10 +34,16 @@ class BranchCreateRequest(BaseModel):
     state_code: str = Field(min_length=2, max_length=16)
     country_code: str = Field(default="IN", min_length=2, max_length=8)
     timezone: str = Field(default="Asia/Kolkata", max_length=64)
-    lat: Decimal | None = None
-    lng: Decimal | None = None
-    geofence_radius_m: int | None = Field(default=None, ge=10, le=50000)
+    lat: Decimal = Field(ge=Decimal("-90"), le=Decimal("90"))
+    lng: Decimal = Field(ge=Decimal("-180"), le=Decimal("180"))
+    geofence_radius_m: int = Field(default=100, ge=10, le=50000)
     allowed_ips: list[str] = Field(default_factory=list)
+
+
+class BranchLocationUpdateRequest(BaseModel):
+    lat: Decimal = Field(ge=Decimal("-90"), le=Decimal("90"))
+    lng: Decimal = Field(ge=Decimal("-180"), le=Decimal("180"))
+    geofence_radius_m: int = Field(default=100, ge=10, le=50000)
 
 
 class BranchResponse(BaseModel):

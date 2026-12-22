@@ -11,6 +11,7 @@ from src.core.database import TenantContext
 from src.identity.dependencies import get_tenant_db, require_permission
 from src.org.schemas import (
     BranchCreateRequest,
+    BranchLocationUpdateRequest,
     BranchResponse,
     CostCenterCreateRequest,
     CostCenterResponse,
@@ -49,6 +50,7 @@ from src.org.service import (
     list_id_series,
     list_legal_entities,
     list_pay_groups,
+    update_branch_location,
     update_org_settings,
 )
 
@@ -87,6 +89,16 @@ async def post_branch(
     session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> BranchResponse:
     return await create_branch(session, ctx, payload)
+
+
+@router.patch("/branches/{branch_id}/location", response_model=BranchResponse)
+async def patch_branch_location(
+    branch_id: uuid.UUID,
+    payload: BranchLocationUpdateRequest,
+    ctx: TenantContext = Depends(require_permission("org.edit")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> BranchResponse:
+    return await update_branch_location(session, ctx, branch_id, payload)
 
 
 @router.delete("/branches/{branch_id}", status_code=status.HTTP_204_NO_CONTENT)

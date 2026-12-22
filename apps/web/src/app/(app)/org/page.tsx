@@ -22,6 +22,9 @@ interface Branch {
   state_code: string;
   country_code: string;
   timezone: string;
+  lat: string | number | null;
+  lng: string | number | null;
+  geofence_radius_m: number | null;
 }
 
 interface Department {
@@ -66,6 +69,12 @@ export default function OrganizationPage() {
   const [dayBasis, setDayBasis] = React.useState<"calendar_days" | "fixed_30" | "working_days">(
     "calendar_days"
   );
+  const [lat, setLat] = React.useState("");
+  const [lng, setLng] = React.useState("");
+  const [radiusM, setRadiusM] = React.useState("100");
+  const [locationBranch, setLocationBranch] = React.useState<Branch | null>(null);
+  const [locationError, setLocationError] = React.useState<string | null>(null);
+  const [locating, setLocating] = React.useState(false);
 
   const branchesQ = useQuery({
     queryKey: ["org", "branches", me?.tenant_id],
@@ -93,6 +102,38 @@ export default function OrganizationPage() {
     queryFn: () => apiFetch<OrgSettings>("/org/settings", { token }),
   });
 
+  const locationMutation = useMutation({
+    mutationFn: async () => {
+      if (!locationBranch) throw new Error("Choose a branch first.");
+      return apiFetch(`/org/branches/${locationBranch.id}/location`, {
+        method: "PATCH",
+        token,
+        idempotencyKey: generateId(),
+        body: JSON.stringify({
+          lat: Number(lat),
+          lng: Number(lng),
+          geofence_radius_m: Number(radiusM),
+        }),
+      });
+    },
+    onSuccess: () => {
+      setLocationBranch(null);
+      setLat("");
+      setLng("");
+      setRadiusM("100");
+      setLocationError(null);
+      void queryClient.invalidateQueries({ queryKey: ["org"] });
+      pushToast({ tone: "success", title: "Office location saved" });
+    },
+    onError: (err) => {
+      pushToast({
+        tone: "error",
+        title: "Could not save office location",
+        description: err instanceof ApiError ? err.message : undefined,
+      });
+    },
+  });
+
   const createMutation = useMutation({
     mutationFn: async () => {
       if (tab === "branches") {
@@ -100,7 +141,13 @@ export default function OrganizationPage() {
           method: "POST",
           token,
           idempotencyKey: generateId(),
-          body: JSON.stringify({ name, state_code: codeOrState }),
+          body: JSON.stringify({
+            name,
+            state_code: codeOrState,
+            lat: Number(lat),
+            lng: Number(lng),
+            geofence_radius_m: Number(radiusM),
+          }),
         });
       }
       if (tab === "departments") {
@@ -130,6 +177,10 @@ export default function OrganizationPage() {
       setDrawerOpen(false);
       setName("");
       setCodeOrState("");
+      setLat("");
+      setLng("");
+      setRadiusM("100");
+      setLocationError(null);
       void queryClient.invalidateQueries({ queryKey: ["org"] });
       pushToast({ tone: "success", title: "Organization record saved" });
     },
@@ -157,6 +208,37 @@ export default function OrganizationPage() {
 
   const branchCols: DataColumn<Branch>[] = [
     { key: "name", header: "Branch Name", sortable: true, sortValue: (r) => r.name, render: (r) => r.name },
+    {
+      key: "location",
+      header: "Punch location",
+      render: (r) =>
+        r.lat != null && r.lng != null && r.geofence_radius_m != null ? (
+          <span className="font-mono text-[12px]">
+            {Number(r.lat).toFixed(6)}, {Number(r.lng).toFixed(6)} · {r.geofence_radius_m} m
+          </span>
+        ) : (
+          <StatusBadge tone="warning">Location not set</StatusBadge>
+        ),
+    },
+    {
+      key: "location_action",
+      header: "",
+      render: (r) => (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            setLocationBranch(r);
+            setLat(r.lat != null ? String(r.lat) : "");
+            setLng(r.lng != null ? String(r.lng) : "");
+            setRadiusM(r.geofence_radius_m != null ? String(r.geofence_radius_m) : "100");
+            setLocationError(null);
+          }}
+        >
+          {r.lat != null && r.lng != null ? "Update location" : "Set location"}
+        </Button>
+      ),
+    },
     {
       key: "state",
       header: "State",
@@ -186,7 +268,7 @@ export default function OrganizationPage() {
 
   return (
     <AppShell>
-      <div className="space-y-5">
+      <div className="min-w-0 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-[24px] font-semibold tracking-tight">Organization Structure</h1>
@@ -221,7 +303,7 @@ export default function OrganizationPage() {
             rowKey={(r) => r.id}
             isLoading={branchesQ.isLoading}
             emptyTitle="No branches added yet"
-            emptyDescription="Add your first branch with its Indian State code to drive PT, LWF, and Holiday Calendars."
+            emptyDescription="Add your first branch with its state code and office coordinates. Punch in and punch out are allowed within the saved radius."
             emptyAction={<Button onClick={() => setDrawerOpen(true)}>Add Branch</Button>}
           />
         )}
@@ -302,8 +384,25 @@ export default function OrganizationPage() {
         title={`Add ${tab === "branches" ? "Branch" : tab === "departments" ? "Department" : tab === "designations" ? "Designation" : "Pay Group"}`}
       >
         <form
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
+            if (!name.trim() || name.trim().length < 2) {
+              setLocationError("Enter a name of at least 2 characters.");
+              return;
+            }
+            if (tab !== "pay_groups" && !codeOrState.trim()) {
+              setLocationError(tab === "branches" ? "Enter the state code." : "Enter a code.");
+              return;
+            }
+            if (tab === "branches") {
+              const problem = locationProblem(lat, lng, radiusM);
+              if (problem) {
+                setLocationError(problem);
+                return;
+              }
+            }
+            setLocationError(null);
             createMutation.mutate();
           }}
           className="space-y-4"
@@ -315,6 +414,11 @@ export default function OrganizationPage() {
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
+          {locationError && tab !== "branches" ? (
+            <p role="alert" className="text-[12px] text-[var(--karya-danger-fg)]">
+              {locationError}
+            </p>
+          ) : null}
           {tab !== "pay_groups" ? (
             <Input
               label={tab === "branches" ? "State Code (e.g. MH, KA, TN)" : "Code"}
@@ -323,7 +427,23 @@ export default function OrganizationPage() {
               value={codeOrState}
               onChange={(e) => setCodeOrState(e.target.value)}
             />
-          ) : (
+          ) : null}
+          {tab === "branches" ? (
+            <BranchLocationFields
+              lat={lat}
+              lng={lng}
+              radiusM={radiusM}
+              locating={locating}
+              error={locationError}
+              onLat={setLat}
+              onLng={setLng}
+              onRadius={setRadiusM}
+              onUseCurrentLocation={() =>
+                void fillCurrentLocation(setLat, setLng, setLocationError, setLocating)
+              }
+            />
+          ) : null}
+          {tab === "pay_groups" ? (
             <div className="flex flex-col gap-1.5">
               <label htmlFor="day_calc_basis" className="text-[13px] font-medium">
                 Daily Rate Denominator
@@ -341,9 +461,9 @@ export default function OrganizationPage() {
                 <option value="working_days">Working Days (Excl. Weekly Offs)</option>
               </select>
             </div>
-          )}
+          ) : null}
           <div className="flex justify-end gap-2 pt-4">
-            <Button variant="outline" onClick={() => setDrawerOpen(false)}>
+            <Button type="button" variant="outline" onClick={() => setDrawerOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" loading={createMutation.isPending}>
@@ -352,6 +472,162 @@ export default function OrganizationPage() {
           </div>
         </form>
       </Drawer>
+
+      <Drawer
+        open={locationBranch !== null}
+        onClose={() => setLocationBranch(null)}
+        title={locationBranch ? `Office location · ${locationBranch.name}` : "Office location"}
+      >
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            const problem = locationProblem(lat, lng, radiusM);
+            if (problem) {
+              setLocationError(problem);
+              return;
+            }
+            setLocationError(null);
+            locationMutation.mutate();
+          }}
+          className="space-y-4"
+        >
+          <p className="text-[13px] text-[var(--karya-text-secondary)]">
+            Save the office coordinates and punch radius. Employees can clock in and clock out only
+            within this distance, unless the punch is marked work from home.
+          </p>
+          <BranchLocationFields
+            lat={lat}
+            lng={lng}
+            radiusM={radiusM}
+            locating={locating}
+            error={locationError}
+            onLat={setLat}
+            onLng={setLng}
+            onRadius={setRadiusM}
+            onUseCurrentLocation={() =>
+              void fillCurrentLocation(setLat, setLng, setLocationError, setLocating)
+            }
+          />
+          <div className="flex justify-end gap-2 pt-4">
+            <Button type="button" variant="outline" onClick={() => setLocationBranch(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={locationMutation.isPending}>
+              Save location
+            </Button>
+          </div>
+        </form>
+      </Drawer>
     </AppShell>
+  );
+}
+
+function locationProblem(lat: string, lng: string, radiusM: string): string | null {
+  const latN = Number(lat);
+  const lngN = Number(lng);
+  const radiusN = Number(radiusM);
+  if (!lat.trim() || !lng.trim() || Number.isNaN(latN) || Number.isNaN(lngN)) {
+    return "Enter the office latitude and longitude.";
+  }
+  if (latN < -90 || latN > 90 || lngN < -180 || lngN > 180) {
+    return "Latitude must be between -90 and 90, and longitude between -180 and 180.";
+  }
+  if (!Number.isInteger(radiusN) || radiusN < 10 || radiusN > 50000) {
+    return "Punch radius must be a whole number of metres from 10 to 50000.";
+  }
+  return null;
+}
+
+async function fillCurrentLocation(
+  setLat: (value: string) => void,
+  setLng: (value: string) => void,
+  setError: (value: string | null) => void,
+  setLocating: (value: boolean) => void
+) {
+  if (!("geolocation" in navigator)) {
+    setError("This browser cannot read the current location. Enter the coordinates manually.");
+    return;
+  }
+  setLocating(true);
+  setError(null);
+  try {
+    const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: true,
+        timeout: 10000,
+      })
+    );
+    setLat(pos.coords.latitude.toFixed(6));
+    setLng(pos.coords.longitude.toFixed(6));
+  } catch {
+    setError("Location permission was denied or timed out. Enter the coordinates manually.");
+  } finally {
+    setLocating(false);
+  }
+}
+
+function BranchLocationFields({
+  lat,
+  lng,
+  radiusM,
+  locating,
+  error,
+  onLat,
+  onLng,
+  onRadius,
+  onUseCurrentLocation,
+}: {
+  lat: string;
+  lng: string;
+  radiusM: string;
+  locating: boolean;
+  error: string | null;
+  onLat: (value: string) => void;
+  onLng: (value: string) => void;
+  onRadius: (value: string) => void;
+  onUseCurrentLocation: () => void;
+}) {
+  return (
+    <div className="space-y-3 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] p-3">
+      <div>
+        <p className="text-[13px] font-medium">Office coordinates</p>
+        <p className="text-[12px] text-[var(--karya-text-muted)]">
+          Required for punch in and punch out. The default radius is 100 metres.
+        </p>
+      </div>
+      <Button type="button" variant="outline" loading={locating} onClick={onUseCurrentLocation}>
+        Use current location
+      </Button>
+      <Input
+        label="Latitude"
+        required
+        inputMode="decimal"
+        placeholder="Example: 12.971599"
+        value={lat}
+        onChange={(e) => onLat(e.target.value)}
+      />
+      <Input
+        label="Longitude"
+        required
+        inputMode="decimal"
+        placeholder="Example: 77.594566"
+        value={lng}
+        onChange={(e) => onLng(e.target.value)}
+      />
+      <Input
+        label="Punch radius (metres)"
+        required
+        inputMode="numeric"
+        value={radiusM}
+        onChange={(e) => onRadius(e.target.value)}
+        helperText="Office punches are accepted inside this distance from the saved point."
+      />
+      {error ? (
+        <p role="alert" className="text-[12px] text-[var(--karya-danger-fg)]">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }
