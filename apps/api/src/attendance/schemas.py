@@ -124,11 +124,21 @@ class DailyAttendanceItem(BaseModel):
     employee_name: str
     emp_code: str
     work_date: date
+    shift_name: str | None = None
+    is_night_shift: bool = False
+    first_in_utc: datetime | None = None
+    last_out_utc: datetime | None = None
     status: str
     worked_mins: int
     late_mins: int
     ot_mins: int
     is_locked: bool
+
+
+class TeamAttendanceMember(BaseModel):
+    employee_id: uuid.UUID
+    employee_name: str
+    emp_code: str
 
 
 class TodayAttendanceResponse(BaseModel):

@@ -18,6 +18,7 @@ REQUIRE_LIVE = os.environ.get("KARYAHR_REQUIRE_LIVE", "").strip().lower() in {"1
 DEMO_PASSWORD = os.environ.get("UAT_DEMO_CREDENTIAL", "KaryaUAT#2026")
 EMPLOYEE_EMAIL = "employee@acmeindia.in"
 HR_EMAIL = "hr@acmeindia.in"
+MANAGER_EMAIL = "manager@acmeindia.in"
 TENANT_SLUG = "acme-india"
 
 
@@ -99,6 +100,51 @@ def test_employee_cannot_see_other_attendance_reports_search_or_dashboard(
     assert emp_team.status_code == 403, emp_team.text
     team_ids = {row["employee_id"] for row in hr_team.json()}
     assert emp_emp_ids <= team_ids or not emp_emp_ids
+    if hr_team.json():
+        sample = hr_team.json()[0]
+        assert "first_in_utc" in sample
+        assert "last_out_utc" in sample
+        assert "is_night_shift" in sample
+        filtered = client.get(
+            f"/api/v1/attendance/daily?start_date={start}&end_date={end}&scope=team"
+            f"&employee_id={sample['employee_id']}&shift_kind=day",
+            headers=_auth(hr_token),
+        )
+        assert filtered.status_code == 200, filtered.text
+        assert {row["employee_id"] for row in filtered.json()} <= {sample["employee_id"]}
+        night = client.get(
+            f"/api/v1/attendance/daily?start_date={start}&end_date={end}&scope=team&shift_kind=night",
+            headers=_auth(hr_token),
+        )
+        assert night.status_code == 200, night.text
+        assert all(row["is_night_shift"] for row in night.json())
+
+    emp_members = client.get("/api/v1/attendance/team-members", headers=_auth(emp_token))
+    hr_members = client.get("/api/v1/attendance/team-members", headers=_auth(hr_token))
+    assert emp_members.status_code == 403, emp_members.text
+    assert hr_members.status_code == 200, hr_members.text
+    assert all(row["employee_id"] not in hr_emp_ids for row in hr_members.json()) or not hr_emp_ids
+
+    emp_export = client.get(
+        f"/api/v1/attendance/daily/export?start_date={start}&end_date={end}",
+        headers=_auth(emp_token),
+    )
+    manager_token = _login(client, MANAGER_EMAIL)
+    manager_export = client.get(
+        f"/api/v1/attendance/daily/export?start_date={start}&end_date={end}",
+        headers=_auth(manager_token),
+    )
+    hr_export = client.get(
+        f"/api/v1/attendance/daily/export?start_date={start}&end_date={end}",
+        headers=_auth(hr_token),
+    )
+    assert emp_export.status_code == 403, emp_export.text
+    assert manager_export.status_code == 200, manager_export.text
+    assert hr_export.status_code == 200, hr_export.text
+    assert manager_export.content[:2] == b"PK"
+    assert hr_export.headers["content-type"].startswith(
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
 
     hr_leave = client.get("/api/v1/reports/leave_utilization", headers=_auth(hr_token))
     emp_leave = client.get("/api/v1/reports/leave_utilization", headers=_auth(emp_token))

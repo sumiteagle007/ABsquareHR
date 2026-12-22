@@ -44,6 +44,7 @@ from src.attendance.schemas import (
     SelfieUploadUrlResponse,
     ShiftCreateRequest,
     ShiftResponse,
+    TeamAttendanceMember,
     TodayAttendanceResponse,
 )
 from src.core.database import TenantContext
@@ -583,6 +584,7 @@ async def list_daily_attendance(
     end_date: date,
     employee_id: uuid.UUID | None = None,
     scope: str = "self",
+    shift_kind: str | None = None,
 ) -> list[DailyAttendanceItem]:
     actor = (
         await session.execute(
@@ -602,6 +604,10 @@ async def list_daily_attendance(
         target_ids = set(visible_ids)
         if actor is not None:
             target_ids.discard(actor.id)
+        if employee_id is not None:
+            if employee_id not in target_ids:
+                raise ForbiddenError("You do not have permission to view this employee's attendance.")
+            target_ids = {employee_id}
     elif employee_id is not None:
         if actor is None or employee_id != actor.id:
             if not can_view_team or employee_id not in visible_ids:
@@ -632,21 +638,291 @@ async def list_daily_attendance(
             .order_by(AttendanceDaily.work_date.desc(), Employee.first_name, Employee.last_name)
         )
     ).all()
+
+    shift_ids = {daily.shift_id for daily, _employee in rows if daily.shift_id is not None}
+    shifts: dict[uuid.UUID, Shift] = {}
+    if shift_ids:
+        shift_rows = (
+            await session.execute(select(Shift).where(Shift.tenant_id == ctx.tenant_id, Shift.id.in_(shift_ids)))
+        ).scalars().all()
+        shifts = {shift.id: shift for shift in shift_rows}
+
+    branch_ids = {employee.branch_id for _daily, employee in rows}
+    branches: dict[uuid.UUID, Branch] = {}
+    if branch_ids:
+        branch_rows = (
+            await session.execute(
+                select(Branch).where(Branch.tenant_id == ctx.tenant_id, Branch.id.in_(branch_ids))
+            )
+        ).scalars().all()
+        branches = {branch.id: branch for branch in branch_rows}
+
+    window_start = datetime.combine(start_date - timedelta(days=1), time.min, tzinfo=UTC)
+    window_end = datetime.combine(end_date + timedelta(days=2), time.min, tzinfo=UTC)
+    punches = (
+        await session.execute(
+            select(AttendancePunch)
+            .where(
+                AttendancePunch.tenant_id == ctx.tenant_id,
+                AttendancePunch.employee_id.in_(target_ids),
+                AttendancePunch.punch_time_utc >= window_start,
+                AttendancePunch.punch_time_utc < window_end,
+            )
+            .order_by(AttendancePunch.punch_time_utc.asc())
+        )
+    ).scalars().all()
+    punches_by_employee: dict[uuid.UUID, list[AttendancePunch]] = {}
+    for punch in punches:
+        punches_by_employee.setdefault(punch.employee_id, []).append(punch)
+
+    items: list[DailyAttendanceItem] = []
+    for daily, employee in rows:
+        shift = shifts.get(daily.shift_id) if daily.shift_id else None
+        is_night = bool(shift.is_night_shift) if shift else False
+        if shift_kind == "night" and not is_night:
+            continue
+        if shift_kind == "day" and is_night:
+            continue
+        branch = branches.get(employee.branch_id)
+        tz = ZoneInfo((branch.timezone if branch else None) or "Asia/Kolkata")
+        matched: list[AttendancePunch] = []
+        for punch in punches_by_employee.get(employee.id, []):
+            local_dt = punch.punch_time_utc.astimezone(tz)
+            attributed = attribute_work_date(
+                punch_local_dt=local_dt,
+                shift_start=shift.start_time if shift else time(9, 30),
+                shift_end=shift.end_time if shift else time(18, 30),
+                is_night_shift=is_night,
+            )
+            if attributed == daily.work_date:
+                matched.append(punch)
+        first_in = next((punch.punch_time_utc for punch in matched if punch.punch_type == "in"), None)
+        last_out = next((punch.punch_time_utc for punch in reversed(matched) if punch.punch_type == "out"), None)
+        items.append(
+            DailyAttendanceItem(
+                id=daily.id,
+                employee_id=daily.employee_id,
+                employee_name=f"{employee.first_name} {employee.last_name}".strip(),
+                emp_code=employee.emp_code,
+                work_date=daily.work_date,
+                shift_name=shift.name if shift else None,
+                is_night_shift=is_night,
+                first_in_utc=first_in,
+                last_out_utc=last_out,
+                status=daily.status,
+                worked_mins=daily.worked_mins,
+                late_mins=daily.late_mins,
+                ot_mins=daily.ot_mins,
+                is_locked=daily.is_locked,
+            )
+        )
+    return items
+
+
+async def list_team_attendance_members(
+    *,
+    session: AsyncSession,
+    ctx: TenantContext,
+) -> list[TeamAttendanceMember]:
+    if not await _actor_can_view_team_attendance(session, ctx):
+        raise ForbiddenError("Only a manager, supervisor, HR, owner, or admin can view team attendance.")
+    actor = (
+        await session.execute(
+            select(Employee).where(
+                Employee.tenant_id == ctx.tenant_id,
+                Employee.membership_id == ctx.membership_id,
+                Employee.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    visible_ids = await list_visible_employee_ids(session, ctx, "attendance.view")
+    if actor is not None:
+        visible_ids.discard(actor.id)
+    if not visible_ids:
+        return []
+    employees = (
+        await session.execute(
+            select(Employee)
+            .where(
+                Employee.tenant_id == ctx.tenant_id,
+                Employee.id.in_(visible_ids),
+                Employee.deleted_at.is_(None),
+            )
+            .order_by(Employee.first_name, Employee.last_name)
+        )
+    ).scalars().all()
     return [
-        DailyAttendanceItem(
-            id=daily.id,
-            employee_id=daily.employee_id,
+        TeamAttendanceMember(
+            employee_id=employee.id,
             employee_name=f"{employee.first_name} {employee.last_name}".strip(),
             emp_code=employee.emp_code,
-            work_date=daily.work_date,
-            status=daily.status,
-            worked_mins=daily.worked_mins,
-            late_mins=daily.late_mins,
-            ot_mins=daily.ot_mins,
-            is_locked=daily.is_locked,
         )
-        for daily, employee in rows
+        for employee in employees
     ]
+
+
+async def export_team_attendance_xlsx(
+    *,
+    session: AsyncSession,
+    ctx: TenantContext,
+    start_date: date,
+    end_date: date,
+    employee_id: uuid.UUID | None = None,
+    shift_kind: str | None = None,
+) -> bytes:
+    from io import BytesIO
+
+    from openpyxl import Workbook
+
+    rows = await list_daily_attendance(
+        session=session,
+        ctx=ctx,
+        start_date=start_date,
+        end_date=end_date,
+        employee_id=employee_id,
+        scope="team",
+        shift_kind=shift_kind,
+    )
+    workbook = Workbook()
+    daily_sheet = workbook.active
+    daily_sheet.title = "Attendance"
+    daily_sheet.append(
+        [
+            "Employee",
+            "Employee Code",
+            "Work Date",
+            "Shift",
+            "Shift Type",
+            "Punch In",
+            "Punch Out",
+            "Status",
+            "Worked Hours",
+            "Late Minutes",
+            "Overtime Minutes",
+        ]
+    )
+    def _local_punch(value: datetime | None, tz: ZoneInfo) -> str:
+        if value is None:
+            return ""
+        return value.astimezone(tz).strftime("%Y-%m-%d %H:%M")
+
+    employee_ids = {row.employee_id for row in rows}
+    employees_by_id: dict[uuid.UUID, Employee] = {}
+    branches: dict[uuid.UUID, Branch] = {}
+    if employee_ids:
+        employee_rows = (
+            await session.execute(
+                select(Employee).where(Employee.tenant_id == ctx.tenant_id, Employee.id.in_(employee_ids))
+            )
+        ).scalars().all()
+        employees_by_id = {employee.id: employee for employee in employee_rows}
+        branch_ids = {employee.branch_id for employee in employee_rows}
+        if branch_ids:
+            branch_rows = (
+                await session.execute(
+                    select(Branch).where(Branch.tenant_id == ctx.tenant_id, Branch.id.in_(branch_ids))
+                )
+            ).scalars().all()
+            branches = {branch.id: branch for branch in branch_rows}
+
+    def _employee_tz(employee_id: uuid.UUID) -> ZoneInfo:
+        employee = employees_by_id.get(employee_id)
+        branch = branches.get(employee.branch_id) if employee is not None else None
+        return ZoneInfo((branch.timezone if branch else None) or "Asia/Kolkata")
+
+    for row in rows:
+        tz = _employee_tz(row.employee_id)
+        daily_sheet.append(
+            [
+                row.employee_name,
+                row.emp_code,
+                row.work_date.isoformat(),
+                row.shift_name or "",
+                "Night" if row.is_night_shift else "Day",
+                _local_punch(row.first_in_utc, tz),
+                _local_punch(row.last_out_utc, tz),
+                row.status,
+                round(row.worked_mins / 60, 2),
+                row.late_mins,
+                row.ot_mins,
+            ]
+        )
+
+    punch_sheet = workbook.create_sheet("Punches")
+    punch_sheet.append(["Employee", "Employee Code", "Work Date", "Punch Type", "Punch Time", "Source"])
+    if employee_ids:
+        names = {row.employee_id: (row.employee_name, row.emp_code) for row in rows}
+        daily_rows = (
+            await session.execute(
+                select(AttendanceDaily).where(
+                    AttendanceDaily.tenant_id == ctx.tenant_id,
+                    AttendanceDaily.employee_id.in_(employee_ids),
+                    AttendanceDaily.work_date >= start_date,
+                    AttendanceDaily.work_date <= end_date,
+                    AttendanceDaily.deleted_at.is_(None),
+                )
+            )
+        ).scalars().all()
+        shift_ids = {daily.shift_id for daily in daily_rows if daily.shift_id is not None}
+        shifts: dict[uuid.UUID, Shift] = {}
+        if shift_ids:
+            shift_rows = (
+                await session.execute(
+                    select(Shift).where(Shift.tenant_id == ctx.tenant_id, Shift.id.in_(shift_ids))
+                )
+            ).scalars().all()
+            shifts = {shift.id: shift for shift in shift_rows}
+        punches = (
+            await session.execute(
+                select(AttendancePunch)
+                .where(
+                    AttendancePunch.tenant_id == ctx.tenant_id,
+                    AttendancePunch.employee_id.in_(employee_ids),
+                    AttendancePunch.punch_time_utc
+                    >= datetime.combine(start_date - timedelta(days=1), time.min, tzinfo=UTC),
+                    AttendancePunch.punch_time_utc
+                    < datetime.combine(end_date + timedelta(days=2), time.min, tzinfo=UTC),
+                )
+                .order_by(AttendancePunch.punch_time_utc.asc())
+            )
+        ).scalars().all()
+        exported_keys = {(row.employee_id, row.work_date) for row in rows}
+        daily_by_key = {(daily.employee_id, daily.work_date): daily for daily in daily_rows}
+        for punch in punches:
+            tz = _employee_tz(punch.employee_id)
+            local_dt = punch.punch_time_utc.astimezone(tz)
+            matched_date = None
+            for candidate in (local_dt.date(), local_dt.date() - timedelta(days=1)):
+                if (punch.employee_id, candidate) not in exported_keys:
+                    continue
+                daily = daily_by_key.get((punch.employee_id, candidate))
+                shift = shifts.get(daily.shift_id) if daily is not None and daily.shift_id else None
+                attributed = attribute_work_date(
+                    punch_local_dt=local_dt,
+                    shift_start=shift.start_time if shift else time(9, 30),
+                    shift_end=shift.end_time if shift else time(18, 30),
+                    is_night_shift=bool(shift.is_night_shift) if shift else False,
+                )
+                if attributed == candidate:
+                    matched_date = candidate
+                    break
+            if matched_date is None:
+                continue
+            name, code = names[punch.employee_id]
+            punch_sheet.append(
+                [
+                    name,
+                    code,
+                    matched_date.isoformat(),
+                    punch.punch_type,
+                    local_dt.strftime("%Y-%m-%d %H:%M"),
+                    punch.source,
+                ]
+            )
+
+    buffer = BytesIO()
+    workbook.save(buffer)
+    return buffer.getvalue()
 
 
 async def get_today_attendance(

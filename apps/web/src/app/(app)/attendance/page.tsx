@@ -28,11 +28,38 @@ interface DailyItem {
   employee_name: string;
   emp_code: string;
   work_date: string;
+  shift_name: string | null;
+  is_night_shift: boolean;
+  first_in_utc: string | null;
+  last_out_utc: string | null;
   status: string;
   worked_mins: number;
   late_mins: number;
   ot_mins: number;
   is_locked: boolean;
+}
+
+interface TeamMember {
+  employee_id: string;
+  employee_name: string;
+  emp_code: string;
+}
+
+function localIsoDate(value = new Date()): string {
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const day = String(value.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatPunch(value: string | null): string {
+  if (!value) return "--:--";
+  return new Intl.DateTimeFormat("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(value));
 }
 
 const attTone: Record<string, BadgeTone> = {
@@ -76,18 +103,60 @@ export default function AttendancePage() {
   const [regOut, setRegOut] = React.useState("");
   const [regReason, setRegReason] = React.useState("");
 
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = localIsoDate();
   const monthStart = `${todayStr.slice(0, 8)}01`;
+  const [startDate, setStartDate] = React.useState(monthStart);
+  const [endDate, setEndDate] = React.useState(todayStr);
+  const [employeeFilter, setEmployeeFilter] = React.useState("");
+  const [shiftFilter, setShiftFilter] = React.useState("");
+  const [exporting, setExporting] = React.useState(false);
+
+  const teamMembersQ = useQuery({
+    queryKey: ["attendance", "team-members", me?.tenant_id],
+    enabled: Boolean(token && canViewTeam && scope === "team"),
+    queryFn: () => apiFetch<TeamMember[]>("/attendance/team-members", { token }),
+  });
 
   const dailyQ = useQuery({
-    queryKey: ["attendance", "daily", me?.tenant_id, monthStart, todayStr, scope],
+    queryKey: ["attendance", "daily", me?.tenant_id, startDate, endDate, scope, employeeFilter, shiftFilter],
     enabled: Boolean(token && (scope === "self" || canViewTeam)),
-    queryFn: () =>
-      apiFetch<DailyItem[]>(
-        `/attendance/daily?start_date=${monthStart}&end_date=${todayStr}&scope=${scope}`,
-        { token }
-      ),
+    queryFn: () => {
+      const params = new URLSearchParams({
+        start_date: startDate,
+        end_date: endDate,
+        scope,
+      });
+      if (scope === "team" && employeeFilter) params.set("employee_id", employeeFilter);
+      if (scope === "team" && shiftFilter) params.set("shift_kind", shiftFilter);
+      return apiFetch<DailyItem[]>(`/attendance/daily?${params.toString()}`, { token });
+    },
   });
+
+  const downloadTeamReport = async () => {
+    if (!token) return;
+    setExporting(true);
+    try {
+      const params = new URLSearchParams({ start_date: startDate, end_date: endDate });
+      if (employeeFilter) params.set("employee_id", employeeFilter);
+      if (shiftFilter) params.set("shift_kind", shiftFilter);
+      const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+      const res = await fetch(`${base}/attendance/daily/export?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Export failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `team-attendance-${startDate}-to-${endDate}.xlsx`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      pushToast({ tone: "error", title: "Could not download the attendance report" });
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const syncOfflineQueue = React.useCallback(async () => {
     if (!token || !navigator.onLine) return;
@@ -237,7 +306,7 @@ export default function AttendancePage() {
             render: (r: DailyItem) => (
               <span>
                 {r.employee_name}
-                <span className="ml-2 font-mono text-[12px] text-[var(--karya-text-muted)]">{r.emp_code}</span>
+                <span className="ml-2 whitespace-nowrap font-mono text-[12px] text-[var(--karya-text-muted)]">{r.emp_code}</span>
               </span>
             ),
           } satisfies DataColumn<DailyItem>,
@@ -250,6 +319,25 @@ export default function AttendancePage() {
       sortValue: (r) => r.work_date,
       render: (r) => <span className="whitespace-nowrap">{r.work_date}</span>,
     },
+    ...(scope === "team"
+      ? [
+          {
+            key: "shift",
+            header: "Shift",
+            render: (r: DailyItem) => r.shift_name ?? (r.is_night_shift ? "Night" : "Day"),
+          } satisfies DataColumn<DailyItem>,
+          {
+            key: "punch_in",
+            header: "Punch In",
+            render: (r: DailyItem) => formatPunch(r.first_in_utc),
+          } satisfies DataColumn<DailyItem>,
+          {
+            key: "punch_out",
+            header: "Punch Out",
+            render: (r: DailyItem) => formatPunch(r.last_out_utc),
+          } satisfies DataColumn<DailyItem>,
+        ]
+      : []),
     {
       key: "status",
       header: "Status",
@@ -322,6 +410,49 @@ export default function AttendancePage() {
           />
         )}
 
+        {scope === "team" && (
+          <Card>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Input label="From date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              <Input label="To date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="team-employee" className="text-[13px] font-medium">Employee</label>
+                <select
+                  id="team-employee"
+                  value={employeeFilter}
+                  onChange={(e) => setEmployeeFilter(e.target.value)}
+                  className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+                >
+                  <option value="">All employees</option>
+                  {(teamMembersQ.data ?? []).map((member) => (
+                    <option key={member.employee_id} value={member.employee_id}>
+                      {member.employee_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="team-shift" className="text-[13px] font-medium">Shift</label>
+                <select
+                  id="team-shift"
+                  value={shiftFilter}
+                  onChange={(e) => setShiftFilter(e.target.value)}
+                  className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+                >
+                  <option value="">Day and night</option>
+                  <option value="day">Day</option>
+                  <option value="night">Night</option>
+                </select>
+              </div>
+            </div>
+            <div className="mt-3">
+              <Button variant="outline" loading={exporting} onClick={() => void downloadTeamReport()}>
+                Download Excel
+              </Button>
+            </div>
+          </Card>
+        )}
+
         {view === "summary" && scope === "self" && (
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -366,10 +497,10 @@ export default function AttendancePage() {
           rows={dailyQ.data ?? []}
           rowKey={(r) => r.id}
           isLoading={dailyQ.isLoading}
-          emptyTitle={scope === "team" ? "No team attendance for this month" : "No attendance records for this month"}
+          emptyTitle={scope === "team" ? "No team attendance for these filters" : "No attendance records for this month"}
           emptyDescription={
             scope === "team"
-              ? "Team records appear here after those employees punch or a daily record is created."
+              ? "Change the date, employee, or shift filter, or wait until those employees punch."
               : "Clock in above or import biometric punch logs to populate the daily register."
           }
         />

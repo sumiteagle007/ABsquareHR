@@ -6,7 +6,7 @@ import uuid
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.attendance.schemas import (
@@ -26,6 +26,7 @@ from src.attendance.schemas import (
     SelfieUploadUrlResponse,
     ShiftCreateRequest,
     ShiftResponse,
+    TeamAttendanceMember,
     TodayAttendanceResponse,
 )
 from src.attendance.service import (
@@ -33,12 +34,14 @@ from src.attendance.service import (
     create_policy,
     create_selfie_upload_spec,
     create_shift,
+    export_team_attendance_xlsx,
     get_today_attendance,
     ingest_biometric_push,
     list_daily_attendance,
     list_holidays,
     list_policies,
     list_shifts,
+    list_team_attendance_members,
     lock_attendance_cutoff,
     record_punch,
     submit_regularization,
@@ -149,6 +152,7 @@ async def get_daily(
     end_date: date = Query(...),
     employee_id: uuid.UUID | None = None,
     scope: Literal["self", "team"] = "self",
+    shift_kind: Literal["day", "night"] | None = None,
     ctx: TenantContext = Depends(require_permission("attendance.view")),
     session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> list[DailyAttendanceItem]:
@@ -159,6 +163,40 @@ async def get_daily(
         end_date=end_date,
         employee_id=employee_id,
         scope=scope,
+        shift_kind=shift_kind,
+    )
+
+
+@router.get("/team-members", response_model=list[TeamAttendanceMember])
+async def get_team_members(
+    ctx: TenantContext = Depends(require_permission("attendance.view")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> list[TeamAttendanceMember]:
+    return await list_team_attendance_members(session=session, ctx=ctx)
+
+
+@router.get("/daily/export")
+async def export_daily(
+    start_date: date = Query(...),
+    end_date: date = Query(...),
+    employee_id: uuid.UUID | None = None,
+    shift_kind: Literal["day", "night"] | None = None,
+    ctx: TenantContext = Depends(require_permission("attendance.view")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> Response:
+    content = await export_team_attendance_xlsx(
+        session=session,
+        ctx=ctx,
+        start_date=start_date,
+        end_date=end_date,
+        employee_id=employee_id,
+        shift_kind=shift_kind,
+    )
+    filename = f"team-attendance-{start_date.isoformat()}-to-{end_date.isoformat()}.xlsx"
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 
