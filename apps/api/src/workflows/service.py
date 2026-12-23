@@ -463,7 +463,11 @@ async def list_unified_inbox(session: AsyncSession, ctx: TenantContext) -> TaskI
                 category="approval",
                 entity_type=inst.entity_type,
                 entity_id=inst.entity_id,
-                title="OD Request" if inst.entity_type == "od_request" else inst.entity_type.replace("_", " ").title(),
+                title=(
+                    "OD Request"
+                    if inst.entity_type == "od_request"
+                    else inst.entity_type.replace("_", " ").title()
+                ),
                 subtitle=f"Step {inst.current_step} • Workflow v{inst.workflow_version}",
                 priority=priority,
                 due_at=inst.sla_due_at,
