@@ -53,12 +53,14 @@ class PublicPreJoinerKycResponse(BaseModel):
 
 class PreJoinerKycSubmitRequest(BaseModel):
     submitted_data: dict[str, Any]
+    dpdp_consent: bool = False
 
 
 class PublicPreJoinerKycSubmitRequest(BaseModel):
     tenant_id: uuid.UUID
     invite_token: str = Field(..., min_length=16, max_length=256)
     submitted_data: dict[str, Any]
+    dpdp_consent: bool = False
 
 
 class OnboardingTaskResponse(BaseModel):

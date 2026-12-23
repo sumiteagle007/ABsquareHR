@@ -36,6 +36,7 @@ function PreJoinerJoinForm() {
   const [bankAccount, setBankAccount] = React.useState("");
   const [bankIfsc, setBankIfsc] = React.useState("");
   const [uan, setUan] = React.useState("");
+  const [dpdpConsent, setDpdpConsent] = React.useState(false);
 
   React.useEffect(() => {
     if (!params.id || !tenantId || !token) {
@@ -67,6 +68,7 @@ function PreJoinerJoinForm() {
         body: JSON.stringify({
           tenant_id: tenantId,
           invite_token: token,
+          dpdp_consent: dpdpConsent,
           submitted_data: {
             phone,
             pan,
@@ -130,8 +132,20 @@ function PreJoinerJoinForm() {
               onChange={(e) => setBankIfsc(e.target.value.toUpperCase())}
             />
             <Input label="UAN (optional)" value={uan} onChange={(e) => setUan(e.target.value)} />
+            <label className="flex items-start gap-2 text-[13px] text-[var(--karya-text-secondary)]">
+              <input
+                type="checkbox"
+                checked={dpdpConsent}
+                onChange={(e) => setDpdpConsent(e.target.checked)}
+                required
+              />
+              <span>
+                I consent to KaryaHR storing these KYC details for onboarding under the current
+                privacy notice.
+              </span>
+            </label>
             {submitError && <p className="text-[13px] text-[var(--karya-danger-fg)]">{submitError}</p>}
-            <Button type="submit" loading={submitting}>
+            <Button type="submit" loading={submitting} disabled={!dpdpConsent}>
               Submit KYC
             </Button>
           </form>

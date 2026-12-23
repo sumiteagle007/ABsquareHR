@@ -22,7 +22,7 @@ from src.employees.models import (
     EmployeeJobHistory,
     EmployeeSensitiveData,
 )
-from src.identity.dependencies import load_actor_grants
+from src.identity.dependencies import actor_can_access_employee, load_actor_grants
 from src.identity.models import Identity
 from src.identity.service import write_audit_log
 from src.leave.models import LeaveRequest, LeaveType
@@ -1640,13 +1640,11 @@ async def finalize_payroll_stage2(
                 )
             except Exception:
                 logger.warning(
-                    "Celery pdf_exports broker unavailable; payslips remain available on-demand from snapshot."
+                    "Celery pdf_exports broker unavailable; rendering this payslip chunk inline."
                 )
+                render_inline = True
 
         for item, emp in chunk:
-            if item.payout_status == "ready":
-                item.payout_status = "disbursed"
-
             sens = sens_by_emp.get(emp.id)
             pan_plain = decrypt_secret(sens.pan_enc) if (sens and sens.pan_enc) else None
             pw, hint = derive_payslip_password(
@@ -1811,9 +1809,9 @@ async def export_run_bank_neft(
             "Sandbox Dry-Run payroll runs cannot export bank NEFT files.",
             code="DRY_RUN_SIDE_EFFECT_BLOCKED",
         )
-    if run.status not in {"approved_pre_disbursement", "disbursed_finalized"}:
+    if run.status != "disbursed_finalized":
         raise ConflictError(
-            "Payroll run must be Stage 1 Approved before exporting bank NEFT file.",
+            "Payroll run must be finalized before exporting the bank NEFT file.",
             code="INVALID_PAYROLL_STATE",
         )
 
@@ -1879,6 +1877,9 @@ async def export_run_bank_neft(
             updated_by=ctx.identity_id,
         )
     )
+    for item, _emp in rows:
+        if item.payout_status == "ready":
+            item.payout_status = "disbursed"
     await session.flush()
     return csv_text
 
@@ -2508,6 +2509,12 @@ async def compute_employee_form16_summary(
     ).scalar_one_or_none()
     if emp is None:
         raise NotFoundError("Employee not found.")
+    is_self = emp.membership_id is not None and emp.membership_id == ctx.membership_id
+    if not is_self and not await actor_can_access_employee(session, ctx, emp, "emp.view"):
+        raise ForbiddenError(
+            "You do not have permission to view Form 16 for this employee.",
+            code="FORM16_SCOPE_FORBIDDEN",
+        )
 
     entity = (
         await session.execute(

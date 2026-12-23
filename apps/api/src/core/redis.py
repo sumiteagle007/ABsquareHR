@@ -47,6 +47,18 @@ class AuthVersionStore:
     def _pw_reset_key(email_norm: str) -> str:
         return f"pw_reset:{email_norm}"
 
+    @staticmethod
+    def _mfa_challenge_key(identity_id: uuid.UUID) -> str:
+        return f"mfa_challenge:{identity_id}"
+
+    @staticmethod
+    def _mfa_pending_key(identity_id: uuid.UUID) -> str:
+        return f"mfa_pending:{identity_id}"
+
+    @staticmethod
+    def _selfie_grant_key(tenant_id: uuid.UUID, s3_key: str) -> str:
+        return f"selfie_grant:{tenant_id}:{s3_key}"
+
     async def set_auth_version(
         self, tenant_id: uuid.UUID, identity_id: uuid.UUID, auth_version: int
     ) -> None:
@@ -117,6 +129,53 @@ class AuthVersionStore:
 
     async def clear_password_reset_hash(self, email_norm: str) -> None:
         await self._client.delete(self._pw_reset_key(email_norm))
+
+    async def store_mfa_challenge_jti(
+        self, identity_id: uuid.UUID, jti: str, *, ttl_seconds: int = 300
+    ) -> None:
+        await self._client.set(self._mfa_challenge_key(identity_id), jti, ex=ttl_seconds)
+
+    async def get_mfa_challenge_jti(self, identity_id: uuid.UUID) -> str | None:
+        raw = await self._client.get(self._mfa_challenge_key(identity_id))
+        if raw is None:
+            return None
+        return raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)
+
+    async def store_mfa_pending_secret(
+        self, identity_id: uuid.UUID, secret_enc: str, *, ttl_seconds: int = 600
+    ) -> None:
+        await self._client.set(self._mfa_pending_key(identity_id), secret_enc, ex=ttl_seconds)
+
+    async def get_mfa_pending_secret(self, identity_id: uuid.UUID) -> str | None:
+        raw = await self._client.get(self._mfa_pending_key(identity_id))
+        if raw is None:
+            return None
+        return raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)
+
+    async def clear_mfa_pending_secret(self, identity_id: uuid.UUID) -> None:
+        await self._client.delete(self._mfa_pending_key(identity_id))
+
+    async def clear_mfa_challenge_jti(self, identity_id: uuid.UUID) -> None:
+        await self._client.delete(self._mfa_challenge_key(identity_id))
+
+    async def store_selfie_grant(
+        self,
+        tenant_id: uuid.UUID,
+        s3_key: str,
+        payload: str,
+        *,
+        ttl_seconds: int = 300,
+    ) -> None:
+        await self._client.set(self._selfie_grant_key(tenant_id, s3_key), payload, ex=ttl_seconds)
+
+    async def get_selfie_grant(self, tenant_id: uuid.UUID, s3_key: str) -> str | None:
+        raw = await self._client.get(self._selfie_grant_key(tenant_id, s3_key))
+        if raw is None:
+            return None
+        return raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)
+
+    async def clear_selfie_grant(self, tenant_id: uuid.UUID, s3_key: str) -> None:
+        await self._client.delete(self._selfie_grant_key(tenant_id, s3_key))
 
 
 _redis_client: aioredis.Redis | None = None

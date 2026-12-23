@@ -55,6 +55,11 @@ class Settings(BaseSettings):
     public_app_url: str = "http://127.0.0.1:43127"
     mail_outbox_path: str = ""
 
+    s3_upload_bucket: str = ""
+    s3_region: str = ""
+    selfie_storage_dir: str = "var/karyahr-selfies"
+    dpdp_notice_version: str = "2026-12-01"
+
     @property
     def use_secure_cookies(self) -> bool:
         if self.cookie_secure is not None:

@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
+import asyncio
 import calendar
 import csv
 import io
+import ipaddress
+import json
 import secrets
+import socket
+import urllib.error
+import urllib.request
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
+from urllib.parse import urlparse
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -194,7 +201,7 @@ async def build_payroll_run_jv_bundle(
             "Sandbox Dry-Run payrolls cannot be exported to Accounting ledgers.",
             code="DRY_RUN_EXPORT_BLOCKED",
         )
-    if run.status not in {"approved_stage1", "disbursed_finalized"}:
+    if run.status not in {"approved_pre_disbursement", "disbursed_finalized"}:
         raise ConflictError(
             "Payroll run must reach Stage-1 Approval or Stage-2 Finalization before JV export.",
             code="PAYROLL_RUN_NOT_APPROVED",
@@ -352,9 +359,9 @@ async def create_direct_payout_batch(
             "Sandbox Dry-Run payrolls cannot trigger bank payouts.",
             code="DRY_RUN_EXPORT_BLOCKED",
         )
-    if run.status not in {"approved_stage1", "disbursed_finalized"}:
+    if run.status != "disbursed_finalized":
         raise ConflictError(
-            "Payroll run must be Stage-1 Approved before generating direct bank-API payouts.",
+            "Payroll run must be finalized before generating direct bank-API payouts.",
             code="PAYROLL_RUN_NOT_APPROVED",
         )
 
@@ -420,6 +427,9 @@ async def create_direct_payout_batch(
         updated_by=ctx.identity_id,
     )
     session.add(batch)
+    for item, _emp, _sens in rows:
+        if item.payout_status == "ready":
+            item.payout_status = "disbursed"
     await session.flush()
 
     await write_audit_log(
@@ -653,6 +663,57 @@ async def create_webhook(
     )
 
 
+def _assert_webhook_host_resolves_public(url: str) -> None:
+    host = (urlparse(url).hostname or "").strip().lower()
+    try:
+        addrinfo = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise ConflictError(
+            "Webhook host could not be resolved.",
+            code="WEBHOOK_HOST_UNRESOLVED",
+        ) from exc
+    for info in addrinfo:
+        ip_obj = ipaddress.ip_address(info[4][0])
+        if (
+            ip_obj.is_private
+            or ip_obj.is_loopback
+            or ip_obj.is_link_local
+            or ip_obj.is_multicast
+            or ip_obj.is_reserved
+            or ip_obj.is_unspecified
+        ):
+            raise ForbiddenError(
+                "Webhook host resolves to a private or reserved address.",
+                code="WEBHOOK_SSRF_BLOCKED",
+            )
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args: object, **kwargs: object) -> None:
+        return None
+
+
+def _post_webhook_ping(url: str, body: bytes, signature_header: str) -> str:
+    request = urllib.request.Request(  # noqa: S310
+        url,
+        data=body,
+        method="POST",
+        headers={
+            "Content-Type": "application/json",
+            "X-KaryaHR-Signature": signature_header,
+            "User-Agent": "KaryaHR-Webhook/1.0",
+        },
+    )
+    opener = urllib.request.build_opener(_NoRedirect)
+    try:
+        with opener.open(request, timeout=8) as response:
+            if 200 <= int(response.status) < 300:
+                return "delivered"
+    except (urllib.error.URLError, TimeoutError, ValueError):
+        return "failed"
+    return "failed"
+
+
 async def dispatch_test_webhook(
     session: AsyncSession,
     ctx: TenantContext,
@@ -670,7 +731,8 @@ async def dispatch_test_webhook(
     if ep is None:
         raise NotFoundError("Webhook endpoint not found.")
 
-    validate_webhook_target_url(ep.target_url)
+    checked_url = validate_webhook_target_url(ep.target_url)
+    _assert_webhook_host_resolves_public(checked_url)
     now = datetime.now(UTC)
     signing_key = decrypt_secret(ep.secret_enc)
     ping_payload = {
@@ -681,17 +743,29 @@ async def dispatch_test_webhook(
     }
     _body, sig_header = sign_webhook_payload(signing_key, int(now.timestamp()), ping_payload)
 
+    body = json.dumps(ping_payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    delivery_status = await asyncio.to_thread(
+        _post_webhook_ping, checked_url, body, sig_header
+    )
+
     deliv = WebhookDelivery(
         tenant_id=ctx.tenant_id,
         endpoint_id=ep.id,
         event_type="webhook.ping",
         payload_jsonb=ping_payload,
         signature_header=sig_header,
-        status="queued",
+        status=delivery_status,
         attempt_count=1,
     )
     session.add(deliv)
+    if delivery_status != "delivered":
+        ep.failure_count += 1
     await session.flush()
+    if delivery_status != "delivered":
+        raise ConflictError(
+            "Webhook ping was not accepted by the target URL.",
+            code="WEBHOOK_DELIVERY_FAILED",
+        )
 
     return WebhookTestDispatchResponse(
         delivery_id=deliv.id,
@@ -998,26 +1072,14 @@ async def dispatch_sms_or_whatsapp_alert(
     if member_ok is None:
         raise NotFoundError("Recipient workspace membership not found.")
 
-    e164 = normalize_e164_phone(payload.recipient_phone)
-    notif = Notification(
-        tenant_id=ctx.tenant_id,
-        recipient_membership_id=payload.recipient_membership_id,
-        channel=payload.channel,
-        event_type=f"messaging.{payload.channel}.dispatched",
-        title=payload.template_title.strip(),
-        body=payload.message_body.strip(),
-        payload_jsonb={"provider": cfg.provider, "recipient_e164": e164},
-        delivery_status="queued",
+    normalize_e164_phone(payload.recipient_phone)
+    raise ConflictError(
+        (
+            f"{payload.channel.upper()} delivery is not configured for provider "
+            f"'{cfg.provider}'. Messages are not marked sent until a live provider accepts them."
+        ),
+        code="MESSAGING_PROVIDER_NOT_CONFIGURED",
     )
-    session.add(notif)
-    await session.flush()
-    return {
-        "notification_id": str(notif.id),
-        "channel": payload.channel,
-        "provider": cfg.provider,
-        "recipient_e164": e164,
-        "status": "queued",
-    }
 
 
 async def list_sso_providers(

@@ -69,6 +69,30 @@ export default function EmployeesPage() {
   const [addOpen, setAddOpen] = React.useState(false);
   const [importOpen, setImportOpen] = React.useState(false);
   const [preview, setPreview] = React.useState<BulkPreview | null>(null);
+  const [templateDownloading, setTemplateDownloading] = React.useState(false);
+
+  const downloadImportTemplate = async () => {
+    if (!token) return;
+    setTemplateDownloading(true);
+    try {
+      const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+      const res = await fetch(`${base}/employees/import/template`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Template download failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "employee-import-template.xlsx";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      pushToast({ tone: "error", title: "Could not download the import template" });
+    } finally {
+      setTemplateDownloading(false);
+    }
+  };
 
   const [firstName, setFirstName] = React.useState("");
   const [lastName, setLastName] = React.useState("");
@@ -451,12 +475,14 @@ export default function EmployeesPage() {
         width="lg"
       >
         <div className="space-y-4">
-          <a
-            href={`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1"}/employees/import/template`}
-            className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--karya-brand)] hover:underline"
+          <Button
+            type="button"
+            variant="outline"
+            loading={templateDownloading}
+            onClick={() => void downloadImportTemplate()}
           >
             <Download className="h-4 w-4" /> Download .xlsx Import Template
-          </a>
+          </Button>
 
           <input
             type="file"

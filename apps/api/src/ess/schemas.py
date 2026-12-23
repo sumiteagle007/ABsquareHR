@@ -129,6 +129,19 @@ class HrQueryStatusUpdateRequest(BaseModel):
     status: Literal["open", "in_progress", "resolved"]
 
 
+class DpdpConsentCreateRequest(BaseModel):
+    consent_scope: Literal["selfie", "kyc"]
+    notice_version: str | None = Field(default=None, max_length=32)
+
+
+class DpdpConsentResponse(BaseModel):
+    id: uuid.UUID
+    employee_id: uuid.UUID
+    notice_version: str
+    consent_scope: str
+    accepted_at: datetime
+
+
 class HrQueryResponse(BaseModel):
     id: uuid.UUID
     ticket_no: str

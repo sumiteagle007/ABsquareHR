@@ -409,8 +409,9 @@ export default function ExitsPage() {
 
             <div className="flex flex-wrap gap-2.5 pt-2">
               {canComputeFnf &&
-                selectedExit.status !== "completed" &&
-                selectedExit.status !== "withdrawn" && (
+                (selectedExit.status === "initiated" ||
+                  selectedExit.status === "approved" ||
+                  selectedExit.status === "fnf_computed") && (
                   <Button
                     variant="secondary"
                     loading={fnfMut.isPending}
@@ -430,9 +431,7 @@ export default function ExitsPage() {
                   <span>Withdraw Resignation</span>
                 </Button>
               )}
-              {canComplete &&
-                selectedExit.status !== "completed" &&
-                selectedExit.status !== "withdrawn" && (
+              {canComplete && selectedExit.status === "fnf_computed" && (
                   <Button
                     variant="destructive"
                     loading={completeMut.isPending}

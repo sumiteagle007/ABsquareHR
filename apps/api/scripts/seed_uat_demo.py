@@ -21,11 +21,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.attendance.models import AttendancePolicy, Shift
 from src.core.database import activate_tenant_rls, get_engine, get_session_factory
 from src.core.security import encrypt_secret, hash_password
 from src.employees.models import (
+    DpdpConsent,
     Employee,
     EmployeeCompHistory,
     EmployeeJobHistory,
@@ -44,6 +46,41 @@ def _demo_credential() -> str:
     return os.environ.get("UAT_DEMO_CREDENTIAL", "KaryaUAT#2026")
 
 
+async def _ensure_demo_consents(session: AsyncSession, tenant_id: uuid.UUID) -> None:
+    await activate_tenant_rls(session, tenant_id=tenant_id)
+    employees = (
+        await session.execute(
+            select(Employee).where(
+                Employee.tenant_id == tenant_id,
+                Employee.deleted_at.is_(None),
+            )
+        )
+    ).scalars().all()
+    existing = {
+        (row.employee_id, row.consent_scope, row.notice_version)
+        for row in (
+            await session.execute(
+                select(DpdpConsent).where(DpdpConsent.tenant_id == tenant_id)
+            )
+        ).scalars().all()
+    }
+    notice_version = "2026-12-01"
+    for emp in employees:
+        for scope in ("selfie", "kyc"):
+            key = (emp.id, scope, notice_version)
+            if key in existing:
+                continue
+            session.add(
+                DpdpConsent(
+                    tenant_id=tenant_id,
+                    employee_id=emp.id,
+                    notice_version=notice_version,
+                    consent_scope=scope,
+                    accepted_at=datetime.now(UTC),
+                )
+            )
+
+
 async def seed_uat_workspace() -> None:
     factory = get_session_factory()
     async with factory() as session:
@@ -51,7 +88,9 @@ async def seed_uat_workspace() -> None:
             await session.execute(select(Tenant).where(Tenant.slug == "acme-india"))
         ).scalar_one_or_none()
         if existing is not None:
-            print("UAT workspace 'acme-india' already exists — skipping seed.")
+            await _ensure_demo_consents(session, existing.id)
+            await session.commit()
+            print("UAT workspace 'acme-india' already exists — consents ensured.")
             return
 
         plan = (
@@ -532,6 +571,7 @@ async def seed_uat_workspace() -> None:
             ]
         )
 
+        await _ensure_demo_consents(session, tenant.id)
         await session.commit()
         print("Successfully seeded KaryaHR UAT workspace 'acme-india' (6 demo accounts ready).")
     await get_engine().dispose()

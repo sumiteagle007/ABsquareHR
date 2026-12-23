@@ -130,12 +130,34 @@ export default function Employee360Page() {
     },
   });
 
-  if (detailQ.isLoading || !detailQ.data) {
+  if (detailQ.isLoading) {
     return (
       <AppShell>
         <div className="space-y-4">
           <Skeleton className="h-10 w-72" />
           <Skeleton className="h-64 w-full" />
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (detailQ.isError || !detailQ.data) {
+    const status = detailQ.error instanceof ApiError ? detailQ.error.status : 0;
+    const title =
+      status === 403
+        ? "You do not have access to this employee"
+        : status === 404
+          ? "Employee not found"
+          : "Could not load this employee";
+    return (
+      <AppShell>
+        <div className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] p-6">
+          <h1 className="text-[20px] font-semibold">{title}</h1>
+          <p className="mt-2 text-[13px] text-[var(--karya-text-secondary)]">
+            {detailQ.error instanceof ApiError
+              ? detailQ.error.message
+              : "The employee profile could not be loaded."}
+          </p>
         </div>
       </AppShell>
     );

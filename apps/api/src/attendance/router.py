@@ -7,6 +7,7 @@ from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.attendance.schemas import (
@@ -31,12 +32,14 @@ from src.attendance.schemas import (
     TeamAttendanceMember,
     TodayAttendanceResponse,
 )
+from src.attendance.selfie_storage import store_local_selfie_bytes
 from src.attendance.service import (
     create_holiday,
     create_policy,
     create_selfie_upload_spec,
     create_shift,
     export_team_attendance_xlsx,
+    get_actor_employee,
     get_today_attendance,
     ingest_biometric_push,
     list_daily_attendance,
@@ -51,6 +54,7 @@ from src.attendance.service import (
     submit_regularization,
 )
 from src.core.database import TenantContext, activate_tenant_rls, get_platform_db
+from src.core.redis import AuthVersionStore, get_auth_store
 from src.identity.dependencies import get_tenant_db, require_permission
 
 router = APIRouter(prefix="/attendance", tags=["Attendance & Shifts"])
@@ -111,8 +115,31 @@ async def post_holiday(
 @router.post("/selfie-upload-url", response_model=SelfieUploadUrlResponse)
 async def get_selfie_upload_url(
     ctx: TenantContext = Depends(require_permission("attendance.create")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> SelfieUploadUrlResponse:
-    return create_selfie_upload_spec(ctx)
+    return await create_selfie_upload_spec(session, ctx, auth_store)
+
+
+@router.put("/selfies/upload")
+async def put_local_selfie(
+    request: Request,
+    key: str = Query(..., min_length=16, max_length=240),
+    ctx: TenantContext = Depends(require_permission("attendance.create")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
+) -> JSONResponse:
+    emp = await get_actor_employee(session, ctx)
+    body = await request.body()
+    await store_local_selfie_bytes(
+        auth_store=auth_store,
+        tenant_id=ctx.tenant_id,
+        employee_id=emp.id,
+        s3_key=key,
+        content_type=request.headers.get("content-type"),
+        body=body,
+    )
+    return JSONResponse({"status": "stored", "s3_key": key})
 
 
 @router.post("/punch", response_model=PunchResponse, status_code=201)
@@ -121,9 +148,16 @@ async def post_punch(
     request: Request,
     ctx: TenantContext = Depends(require_permission("attendance.create")),
     session: AsyncSession = Depends(get_tenant_db, scope="function"),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> PunchResponse:
     client_ip = request.client.host if request.client else None
-    return await record_punch(session=session, ctx=ctx, payload=payload, client_ip=client_ip)
+    return await record_punch(
+        session=session,
+        ctx=ctx,
+        payload=payload,
+        client_ip=client_ip,
+        auth_store=auth_store,
+    )
 
 
 @router.post("/biometric/push", response_model=BiometricPushResponse)

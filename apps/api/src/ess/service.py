@@ -10,10 +10,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.attendance.models import AttendanceRegularization
+from src.core.config import settings
 from src.core.database import TenantContext
 from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from src.core.security import encrypt_secret
-from src.employees.models import Employee, EmployeeContactNominee, EmployeeSensitiveData
+from src.employees.models import DpdpConsent, Employee, EmployeeContactNominee, EmployeeSensitiveData
 from src.ess.models import (
     Announcement,
     EmployeeProfileChangeRequest,
@@ -25,6 +26,8 @@ from src.ess.schemas import (
     AnnouncementCreateRequest,
     AnnouncementResponse,
     DirectoryMemberResponse,
+    DpdpConsentCreateRequest,
+    DpdpConsentResponse,
     HrQueryCreateRequest,
     HrQueryReplyRequest,
     HrQueryResponse,
@@ -39,7 +42,11 @@ from src.ess.schemas import (
     ProfileChangeReviewRequest,
 )
 from src.exits.models import ExitRequest
-from src.identity.dependencies import actor_can_access_employee, load_actor_grants
+from src.identity.dependencies import (
+    actor_can_access_employee,
+    list_visible_employee_ids,
+    load_actor_grants,
+)
 from src.identity.service import write_audit_log
 from src.leave.models import LeaveRequest
 from src.notifications.service import dispatch_notification
@@ -806,13 +813,21 @@ async def create_hr_query(
     )
 
 
+async def _visible_hr_query_employee_ids(
+    session: AsyncSession, ctx: TenantContext
+) -> set[uuid.UUID]:
+    visible = await list_visible_employee_ids(session, ctx, "emp.edit")
+    visible |= await list_visible_employee_ids(session, ctx, "emp.view")
+    actor = await _get_actor_emp_optional(session, ctx)
+    if actor is not None:
+        visible.add(actor.id)
+    return visible
+
+
 async def list_hr_queries(session: AsyncSession, ctx: TenantContext) -> list[HrQueryResponse]:
-    grants = await load_actor_grants(session, ctx)
-    is_hr_or_payroll = any(
-        ("emp.edit" in g.permissions or "payroll.run.view" in g.permissions)
-        and g.data_scope.value != "SELF"
-        for g in grants
-    )
+    visible_ids = await _visible_hr_query_employee_ids(session, ctx)
+    if not visible_ids:
+        return []
 
     stmt = (
         select(HrQuery, Employee)
@@ -820,14 +835,13 @@ async def list_hr_queries(session: AsyncSession, ctx: TenantContext) -> list[HrQ
             Employee,
             (Employee.id == HrQuery.employee_id) & (Employee.tenant_id == HrQuery.tenant_id),
         )
-        .where(HrQuery.tenant_id == ctx.tenant_id, HrQuery.deleted_at.is_(None))
+        .where(
+            HrQuery.tenant_id == ctx.tenant_id,
+            HrQuery.deleted_at.is_(None),
+            HrQuery.employee_id.in_(visible_ids),
+        )
         .order_by(HrQuery.created_at.desc())
     )
-    if not is_hr_or_payroll:
-        emp = await _get_actor_emp_optional(session, ctx)
-        if emp is None:
-            return []
-        stmt = stmt.where(HrQuery.employee_id == emp.id)
 
     rows = (await session.execute(stmt)).all()
     return [
@@ -872,19 +886,11 @@ async def reply_to_hr_query(
         raise NotFoundError("HR query ticket not found.")
     q, emp = row
     is_owner = emp.membership_id == ctx.membership_id
-    grants = await load_actor_grants(session, ctx)
-    is_hr = any(
-        ("emp.edit" in g.permissions or "payroll.run.view" in g.permissions)
-        and g.data_scope.value != "SELF"
-        for g in grants
-    )
-    if not is_owner and not is_hr:
+    can_staff_reply = await actor_can_access_employee(
+        session, ctx, emp, "emp.edit"
+    ) or await actor_can_access_employee(session, ctx, emp, "emp.view")
+    if not is_owner and not can_staff_reply:
         raise ForbiddenError("You do not have permission to reply to this HR query.")
-    if not is_owner and not await actor_can_access_employee(session, ctx, emp, "emp.edit"):
-        if not any(
-            "payroll.run.view" in g.permissions and g.data_scope.value != "SELF" for g in grants
-        ):
-            raise ForbiddenError("You do not have permission to reply to this HR query.")
 
     msgs = list(q.messages_jsonb or [])
     msgs.append(
@@ -980,4 +986,76 @@ async def update_hr_query_status(
         messages=list(q.messages_jsonb or []),
         created_at=q.created_at,
         resolved_at=q.resolved_at,
+    )
+
+
+async def list_my_dpdp_consents(
+    session: AsyncSession, ctx: TenantContext
+) -> list[DpdpConsentResponse]:
+    emp = await _get_actor_emp(session, ctx)
+    rows = (
+        await session.execute(
+            select(DpdpConsent)
+            .where(
+                DpdpConsent.tenant_id == ctx.tenant_id,
+                DpdpConsent.employee_id == emp.id,
+            )
+            .order_by(DpdpConsent.accepted_at.desc())
+        )
+    ).scalars().all()
+    return [
+        DpdpConsentResponse(
+            id=row.id,
+            employee_id=row.employee_id,
+            notice_version=row.notice_version,
+            consent_scope=row.consent_scope,
+            accepted_at=row.accepted_at,
+        )
+        for row in rows
+    ]
+
+
+async def record_my_dpdp_consent(
+    session: AsyncSession,
+    ctx: TenantContext,
+    payload: DpdpConsentCreateRequest,
+    *,
+    ip_address: str | None,
+) -> DpdpConsentResponse:
+    emp = await _get_actor_emp(session, ctx)
+    notice_version = (payload.notice_version or settings.dpdp_notice_version).strip()
+    existing = (
+        await session.execute(
+            select(DpdpConsent).where(
+                DpdpConsent.tenant_id == ctx.tenant_id,
+                DpdpConsent.employee_id == emp.id,
+                DpdpConsent.consent_scope == payload.consent_scope,
+                DpdpConsent.notice_version == notice_version,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        return DpdpConsentResponse(
+            id=existing.id,
+            employee_id=existing.employee_id,
+            notice_version=existing.notice_version,
+            consent_scope=existing.consent_scope,
+            accepted_at=existing.accepted_at,
+        )
+    row = DpdpConsent(
+        tenant_id=ctx.tenant_id,
+        employee_id=emp.id,
+        notice_version=notice_version,
+        consent_scope=payload.consent_scope,
+        accepted_at=datetime.now(UTC),
+        ip_address=ip_address,
+    )
+    session.add(row)
+    await session.flush()
+    return DpdpConsentResponse(
+        id=row.id,
+        employee_id=row.employee_id,
+        notice_version=row.notice_version,
+        consent_scope=row.consent_scope,
+        accepted_at=row.accepted_at,
     )

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import uuid
-
 from fastapi import APIRouter, Cookie, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,12 +22,14 @@ from src.identity.schemas import (
     ForgotPasswordResponse,
     LoginRequest,
     MfaConfirmSetupRequest,
+    MfaSetupRequest,
     MfaSetupResponse,
     MfaVerifyRequest,
     ResetPasswordRequest,
     SwitchTenantRequest,
 )
 from src.identity.service import (
+    assert_current_mfa_challenge,
     build_auth_me,
     confirm_mfa_setup,
     login_with_password,
@@ -142,18 +142,24 @@ async def reset_password(
 
 @router.post("/mfa/setup", response_model=MfaSetupResponse)
 async def mfa_setup(
+    payload: MfaSetupRequest | None = None,
     mfa_challenge_token: str | None = None,
     ctx: TenantContext | None = Depends(get_optional_current_context),
     session: AsyncSession = Depends(get_platform_db, scope="function"),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> MfaSetupResponse:
     if ctx is not None:
         identity_id = ctx.identity_id
     elif mfa_challenge_token:
-        decoded = decode_token(mfa_challenge_token, expected_type="mfa_challenge")
-        identity_id = uuid.UUID(str(decoded["sub"]))
+        identity_id = await assert_current_mfa_challenge(auth_store, mfa_challenge_token)
     else:
         raise UnauthorizedError("Authentication required to configure MFA.")
-    return await setup_mfa_for_identity(session, identity_id)
+    return await setup_mfa_for_identity(
+        session,
+        identity_id,
+        auth_store,
+        current_code=payload.current_code if payload else None,
+    )
 
 
 @router.post("/mfa/confirm")
@@ -162,15 +168,15 @@ async def mfa_confirm(
     mfa_challenge_token: str | None = None,
     ctx: TenantContext | None = Depends(get_optional_current_context),
     session: AsyncSession = Depends(get_platform_db, scope="function"),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> dict[str, str]:
     if ctx is not None:
         identity_id = ctx.identity_id
     elif mfa_challenge_token:
-        decoded = decode_token(mfa_challenge_token, expected_type="mfa_challenge")
-        identity_id = uuid.UUID(str(decoded["sub"]))
+        identity_id = await assert_current_mfa_challenge(auth_store, mfa_challenge_token)
     else:
         raise UnauthorizedError("Authentication required.")
-    await confirm_mfa_setup(session, identity_id, payload.code)
+    await confirm_mfa_setup(session, identity_id, payload.code, auth_store)
     return {"status": "mfa_enabled"}
 
 
@@ -222,7 +228,13 @@ async def logout(
             await auth_store.revoke_refresh_jti(str(payload["jti"]))
         except UnauthorizedError:
             pass
-    response.delete_cookie(key=_REFRESH_COOKIE_NAME, path="/api/v1/auth")
+    response.delete_cookie(
+        key=_REFRESH_COOKIE_NAME,
+        path="/api/v1/auth",
+        secure=settings.use_secure_cookies,
+        httponly=True,
+        samesite="lax",
+    )
     return {"status": "logged_out"}
 
 

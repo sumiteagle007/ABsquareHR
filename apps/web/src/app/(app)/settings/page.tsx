@@ -58,6 +58,8 @@ export default function SettingsBuildersPage() {
 
   const isCompanyOwner = Boolean(me?.role_codes.includes("company_owner"));
   const canViewRoles = Boolean(me?.permissions.includes("roles.view"));
+  const canViewWorkflows = Boolean(me?.permissions.includes("workflows.view"));
+  const canOpenSettings = canViewRoles || canViewWorkflows;
   const [tab, setTab] = React.useState("workflows");
 
   // Workflow Simulator state
@@ -78,13 +80,13 @@ export default function SettingsBuildersPage() {
 
   const workflowsQ = useQuery({
     queryKey: ["builders", "workflows", me?.tenant_id],
-    enabled: Boolean(token && tab === "workflows"),
+    enabled: Boolean(token && canViewWorkflows && tab === "workflows"),
     queryFn: () => apiFetch<WorkflowRow[]>("/builders/workflows", { token }),
   });
 
   const fieldsQ = useQuery({
     queryKey: ["builders", "custom-fields", me?.tenant_id],
-    enabled: Boolean(token && tab === "fields"),
+    enabled: Boolean(token && canOpenSettings && tab === "fields"),
     queryFn: () => apiFetch<CustomFieldRow[]>("/builders/custom-fields", { token }),
   });
 
@@ -154,6 +156,32 @@ export default function SettingsBuildersPage() {
     },
   });
 
+  React.useEffect(() => {
+    if (canViewWorkflows) setTab("workflows");
+    else if (canViewRoles) setTab("roles");
+  }, [canViewRoles, canViewWorkflows]);
+
+  if (!me) {
+    return (
+      <AppShell>
+        <p className="text-[13px] text-[var(--karya-text-secondary)]">Loading settings…</p>
+      </AppShell>
+    );
+  }
+
+  if (!canOpenSettings) {
+    return (
+      <AppShell>
+        <div className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] p-6">
+          <h1 className="text-[20px] font-semibold">Settings unavailable</h1>
+          <p className="mt-2 text-[13px] text-[var(--karya-text-secondary)]">
+            You do not have permission to view workflow or role builders.
+          </p>
+        </div>
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell>
       <div className="space-y-6">
@@ -171,9 +199,11 @@ export default function SettingsBuildersPage() {
           activeId={tab}
           onChange={setTab}
           items={[
-            { id: "workflows", label: "Workflow Builder & Simulator" },
+            ...(canViewWorkflows
+              ? [{ id: "workflows", label: "Workflow Builder & Simulator" }]
+              : []),
             ...(canViewRoles ? [{ id: "roles", label: "Roles & Permissions" }] : []),
-            { id: "fields", label: "Custom Fields" },
+            ...(canOpenSettings ? [{ id: "fields", label: "Custom Fields" }] : []),
             ...(isCompanyOwner ? [{ id: "portability", label: "Tenant Data Takeout" }] : []),
           ]}
         />
