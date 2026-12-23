@@ -159,7 +159,7 @@ Each holiday needs a date and a name. It can apply to one branch, or to every br
 
 **Why.** Leave day counts, sandwich rules, and loss of pay all depend on which dates are holidays for that branch. A Karnataka office and a Maharashtra office often do not share the same holiday list.
 
-**If skipped.** Those dates are ordinary working days. The Attendance screen does not create holidays. Use `POST /api/v1/attendance/holidays`.
+**If skipped.** Those dates are ordinary working days. An HR Head adds them from Holiday List, either one date at a time or by uploading the Excel or CSV template.
 
 ## 10. Leave types
 
@@ -278,7 +278,8 @@ The checklist links for the first two steps both open Organization. Shifts and l
 | Statutory rule packs and payroll dry run | Payroll |
 | Roles already exist as templates | Assign a role when provisioning the employee login |
 | Legal-entity PAN, TAN, PF, ESI | API. Not on the Organization screen |
-| Shift, attendance policy, holiday | API. Not on the Attendance screen |
+| Shift and attendance policy | API. Not on the Attendance screen |
+| Holiday list | Holiday List. Add one date, or upload the Excel or CSV template |
 | Leave types | API. Not on the Leave screen |
 | Salary structure | API. Not on the Payroll screen |
 | Employee ID series | API. Not on the Organization screen |
