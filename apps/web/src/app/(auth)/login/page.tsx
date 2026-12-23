@@ -125,6 +125,15 @@ export default function LoginPage() {
     }
   };
 
+  const restartSignIn = () => {
+    setStep("credentials");
+    setChallengeToken(null);
+    setMfaCode("");
+    setMfaSecret(null);
+    setMfaUri(null);
+    setServerError(null);
+  };
+
   const onVerifyMfa = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!challengeToken) return;
@@ -313,6 +322,10 @@ export default function LoginPage() {
                   {mfaUri && (
                     <p className="mt-1 break-all text-[11px] opacity-80">URI: {mfaUri}</p>
                   )}
+                  <p className="mt-2">
+                    Keep this screen open until the code is accepted. Signing in again creates a new
+                    key, and the previous key will stop working.
+                  </p>
                 </div>
               )}
 
@@ -328,6 +341,15 @@ export default function LoginPage() {
               <Button type="submit" size="lg" className="w-full" loading={mfaBusy}>
                 Verify &amp; Sign In
               </Button>
+              {step === "enroll_mfa" && (
+                <button
+                  type="button"
+                  onClick={restartSignIn}
+                  className="w-full text-center text-[12px] font-medium text-[var(--karya-brand)] hover:underline"
+                >
+                  Sign in again to start over
+                </button>
+              )}
             </form>
           )}
 
