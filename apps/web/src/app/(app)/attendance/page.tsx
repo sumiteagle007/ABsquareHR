@@ -263,7 +263,7 @@ export default function AttendancePage() {
     onError: (err) => {
       pushToast({
         tone: "error",
-        title: "Punch failed",
+        title: "Could not record punch",
         description: err instanceof ApiError ? err.message : undefined,
       });
     },
@@ -477,7 +477,7 @@ export default function AttendancePage() {
                 onClick={() => punchMutation.mutate("in")}
               >
                 <MapPin className="h-4 w-4" aria-hidden="true" />
-                Clock In
+                Punch In
               </Button>
               <Button
                 size="lg"
@@ -485,7 +485,7 @@ export default function AttendancePage() {
                 loading={punchMutation.isPending}
                 onClick={() => punchMutation.mutate("out")}
               >
-                Clock Out
+                Punch Out
               </Button>
             </div>
           </div>
@@ -501,7 +501,7 @@ export default function AttendancePage() {
           emptyDescription={
             scope === "team"
               ? "Change the date, employee, or shift filter, or wait until those employees punch."
-              : "Clock in above or import biometric punch logs to populate the daily register."
+              : "Punch in above or import biometric punch logs to populate the daily register."
           }
         />
       </div>

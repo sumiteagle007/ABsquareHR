@@ -577,7 +577,7 @@ export default function PayrollPage() {
             <h1 className="text-[22px] font-semibold tracking-tight text-[var(--karya-text-primary)]">
               {topMode === "admin"
                 ? "Monthly Payroll & India Statutory Compliance"
-                : "My Payslips & Tax Portal"}
+                : "My Payslips & Tax"}
             </h1>
             <p className="text-[13px] text-[var(--karya-text-secondary)]">
               {topMode === "admin"
@@ -607,7 +607,7 @@ export default function PayrollPage() {
                     : "text-[var(--karya-text-secondary)]"
                 }`}
               >
-                My ESS Payslips & Tax
+                My Payslips & Tax
               </button>
             </div>
           )}

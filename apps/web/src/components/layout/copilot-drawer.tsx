@@ -108,7 +108,7 @@ export function CopilotDrawer({
             onClick={onClose}
             className="inline-flex items-center gap-1 font-medium text-[var(--karya-brand)] hover:underline"
           >
-            <span>Full Workspace</span>
+            <span>Open AI Co-Pilot</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
         </div>

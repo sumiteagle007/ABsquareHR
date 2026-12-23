@@ -112,10 +112,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       icon: React.ComponentType<{ className?: string }>;
       requiredPermissions?: string[];
     }> = [
-      { href: "/dashboard", label: "Home", icon: Home },
-      { href: "/ess", label: "Profile", icon: UserRound },
+      { href: "/dashboard", label: "Dashboard", icon: Home },
+      { href: "/ess", label: "ESS & Policies", icon: UserRound },
       { href: "/od", label: "OD", icon: Briefcase, requiredPermissions: ["attendance.view"] },
-      { href: "/attendance", label: "Att Log", icon: Clock, requiredPermissions: ["attendance.view"] },
+      { href: "/attendance", label: "Attendance", icon: Clock, requiredPermissions: ["attendance.view"] },
     ];
     return allTabs.filter(
       (t) => !t.requiredPermissions || t.requiredPermissions.some((p) => permSet.has(p))

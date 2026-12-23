@@ -238,7 +238,7 @@ export default function LeavePage() {
         )}
       </div>
 
-      <Drawer open={applyOpen} onClose={() => setApplyOpen(false)} title="Apply for Leave">
+      <Drawer open={applyOpen} onClose={() => setApplyOpen(false)} title="Apply Leave">
         <form
           onSubmit={(e) => {
             e.preventDefault();

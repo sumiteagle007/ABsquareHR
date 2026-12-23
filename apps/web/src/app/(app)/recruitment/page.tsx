@@ -898,7 +898,7 @@ export default function RecruitmentPage() {
             </h1>
             <p className="text-[13px] text-[var(--karya-text-secondary)]">
               Manpower requisitions, hosted careers portal, employee referrals, structured
-              scorecards &amp; 1-click offer-to-pre-joiner handoff.
+              scorecards &amp; 1-click offer-to-Pre-Joiner handoff.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -1135,7 +1135,7 @@ export default function RecruitmentPage() {
         open={reqDrawerOpen}
         onClose={() => setReqDrawerOpen(false)}
         title="Raise Manpower Requisition"
-        description="Routes through the Unified Task Inbox for budget & headcount approval."
+        description="Routes through the Task Inbox for budget & headcount approval."
       >
         <div className="space-y-4">
           <Input

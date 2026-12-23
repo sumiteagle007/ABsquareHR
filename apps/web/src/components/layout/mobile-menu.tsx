@@ -64,7 +64,7 @@ export function MobileMenu({
   if (!open) return null;
 
   const links: MenuLink[] = [
-    { href: "/dashboard", label: "Home", icon: Home, show: true },
+    { href: "/dashboard", label: "Dashboard", icon: Home, show: true },
     { href: "/leave", label: "Leave", icon: CalendarDays, show: permSet.has("leave.view") },
     { href: "/od", label: "OD", icon: Briefcase, show: permSet.has("attendance.view") },
     {
@@ -126,7 +126,7 @@ export function MobileMenu({
         ].includes(role)
       ),
     },
-    { href: "/ess", label: "Profile", icon: UserRound, show: true },
+    { href: "/ess", label: "ESS & Policies", icon: UserRound, show: true },
     {
       href: "/holidays?optional=1",
       label: "Optional Holiday",
@@ -199,7 +199,7 @@ export function MobileMenu({
           className="flex min-h-[52px] items-center gap-3 border-t border-[var(--karya-border-default)] px-4 text-[15px] font-medium text-[var(--karya-danger-fg)]"
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
-          Logout
+          Sign out
         </button>
       </aside>
     </div>

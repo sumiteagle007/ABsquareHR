@@ -80,7 +80,7 @@ function inviteStatusText(result: {
       ? `Invite saved, but email failed: ${result.invite_email_error}`
       : "Invite saved, but the email could not be sent. Copy the link and share it.";
   }
-  return "Pre-joiner KYC invitation created.";
+  return "Pre-Joiner KYC invitation created.";
 }
 
 const pjTone: Record<string, BadgeTone> = {
@@ -353,7 +353,7 @@ export default function OnboardingPage() {
           <Card className="divide-y divide-[var(--karya-border-default)]">
             {(pjQ.data ?? []).length === 0 ? (
               <div className="p-8 text-center text-[13px] text-[var(--karya-text-muted)]">
-                No pre-joiners invited yet.
+                No Pre-Joiners invited yet.
               </div>
             ) : (
               (pjQ.data ?? []).map((p) => (

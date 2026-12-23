@@ -159,7 +159,7 @@ export function EmployeeHome() {
       title: "Leave",
       icon: CalendarDays,
       links: [
-        { href: "/leave?apply=1", label: "Leave Request", icon: FileText, tone: "bg-emerald-50 text-emerald-700" },
+        { href: "/leave?apply=1", label: "Apply Leave", icon: FileText, tone: "bg-emerald-50 text-emerald-700" },
         { href: "/leave?view=summary", label: "Leave Summary", icon: ClipboardList, tone: "bg-sky-50 text-sky-700" },
         { href: "/leave?view=history", label: "Leave History", icon: History, tone: "bg-rose-50 text-rose-700" },
       ],
@@ -190,7 +190,7 @@ export function EmployeeHome() {
     icon: UserRound,
     links: [
       { href: "/holidays", label: "Holiday List", icon: Palmtree, tone: "bg-teal-50 text-teal-700" },
-      { href: "/ess", label: "Profile", icon: UserRound, tone: "bg-indigo-50 text-indigo-700" },
+      { href: "/ess", label: "ESS & Policies", icon: UserRound, tone: "bg-indigo-50 text-indigo-700" },
     ],
   });
   if (canApproveAttendance || canApproveLeave) {
@@ -302,7 +302,7 @@ export function EmployeeHome() {
             <span
               className={`ml-auto shrink-0 font-medium ${working ? "text-[var(--karya-success-fg)]" : "text-[var(--karya-text-secondary)]"}`}
             >
-              {working ? "Working" : today?.last_punch_type === "out" ? "Punched out" : "Not punched"}
+              {working ? "Working" : today?.last_punch_type === "out" ? "Punched Out" : "Not Punched"}
             </span>
           </div>
 

@@ -91,7 +91,7 @@ function PreJoinerJoinForm() {
     <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col gap-5 px-4 py-8">
       <KaryaLogo href={null} />
       <div>
-        <h1 className="text-[24px] font-semibold tracking-tight">Joining KYC</h1>
+        <h1 className="text-[24px] font-semibold tracking-tight">Pre-Joiner KYC</h1>
         <p className="text-[14px] text-[var(--karya-text-secondary)]">
           Submit your identity and bank details so HR can complete onboarding.
         </p>

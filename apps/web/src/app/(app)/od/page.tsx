@@ -100,7 +100,7 @@ export default function OnDutyPage() {
     <AppShell>
       <div className="space-y-4">
         <div>
-          <h1 className="text-[24px] font-semibold tracking-tight">On Duty</h1>
+          <h1 className="text-[24px] font-semibold tracking-tight">OD</h1>
           <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">
             Request OD when you are working away from the office. Your manager approves it from OD Days Approval.
           </p>
