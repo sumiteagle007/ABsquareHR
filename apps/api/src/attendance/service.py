@@ -50,14 +50,21 @@ from src.attendance.schemas import (
     TeamAttendanceMember,
     TodayAttendanceResponse,
 )
+from src.attendance.selfie_storage import assert_punch_selfie, issue_selfie_upload
+from src.core.config import settings
 from src.core.database import TenantContext
 from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
-from src.employees.models import Employee
+from src.core.redis import AuthVersionStore
+from src.employees.models import DpdpConsent, Employee
 from src.identity.dependencies import list_visible_employee_ids, load_actor_grants
 from src.identity.service import write_audit_log
 from src.onboarding.models import ShiftRoster
 from src.org.models import Branch
 from src.workflows.service import start_approval_instance
+
+
+async def get_actor_employee(session: AsyncSession, ctx: TenantContext) -> Employee:
+    return await _get_actor_employee(session, ctx)
 
 
 async def _get_actor_employee(session: AsyncSession, ctx: TenantContext) -> Employee:
@@ -399,13 +406,36 @@ async def create_holiday(
     )
 
 
-def create_selfie_upload_spec(ctx: TenantContext) -> SelfieUploadUrlResponse:
-    """Issue tenant-prefixed S3 key & direct-to-S3 PUT URL spec (FastAPI never proxies selfie bytes)."""
-    obj_id = uuid.uuid4()
-    s3_key = f"tenants/{ctx.tenant_id}/attendance-selfies/{obj_id}.webp"
-    # In production, signed via boto3 S3 client generate_presigned_url('put_object')
-    upload_url = f"https://karyahr-uploads.s3.ap-south-1.amazonaws.com/{s3_key}?X-Amz-Expires=300"
-    return SelfieUploadUrlResponse(s3_key=s3_key, upload_url=upload_url, expires_in_seconds=300)
+async def create_selfie_upload_spec(
+    session: AsyncSession,
+    ctx: TenantContext,
+    auth_store: AuthVersionStore,
+) -> SelfieUploadUrlResponse:
+    """Issue a short-lived upload grant bound to the acting employee."""
+    emp = await _get_actor_employee(session, ctx)
+    consent = (
+        await session.execute(
+            select(DpdpConsent.id).where(
+                DpdpConsent.tenant_id == ctx.tenant_id,
+                DpdpConsent.employee_id == emp.id,
+                DpdpConsent.consent_scope == "selfie",
+                DpdpConsent.notice_version == settings.dpdp_notice_version,
+            )
+        )
+    ).scalar_one_or_none()
+    if consent is None:
+        raise ForbiddenError(
+            "Record DPDP consent for attendance selfies before requesting an upload.",
+            code="DPDP_CONSENT_REQUIRED",
+        )
+    s3_key, upload_url, expires = await issue_selfie_upload(
+        auth_store=auth_store,
+        tenant_id=ctx.tenant_id,
+        employee_id=emp.id,
+    )
+    return SelfieUploadUrlResponse(
+        s3_key=s3_key, upload_url=upload_url, expires_in_seconds=expires
+    )
 
 
 async def record_punch(
@@ -414,8 +444,16 @@ async def record_punch(
     ctx: TenantContext,
     payload: PunchRequest,
     client_ip: str | None,
+    auth_store: AuthVersionStore,
 ) -> PunchResponse:
     emp = await _get_actor_employee(session, ctx)
+    if payload.selfie_s3_key:
+        await assert_punch_selfie(
+            auth_store=auth_store,
+            tenant_id=ctx.tenant_id,
+            employee_id=emp.id,
+            s3_key=payload.selfie_s3_key,
+        )
     branch = (
         await session.execute(
             select(Branch).where(Branch.id == emp.branch_id, Branch.tenant_id == ctx.tenant_id)

@@ -193,7 +193,9 @@ async def login_with_password(
 
     if selected is None:
         # Multi-tenant user picks a workspace; issue challenge token to complete switch cleanly
-        challenge = create_mfa_challenge_token(identity_id=identity.id, tenant_id=None)
+        challenge = await _issue_bound_mfa_challenge(
+            auth_store, identity_id=identity.id, tenant_id=None
+        )
         return (
             AuthTokenResponse(
                 status="select_workspace",
@@ -205,7 +207,9 @@ async def login_with_password(
 
     mfa_required = identity.mfa_enabled or selected.requires_mfa
     if mfa_required:
-        challenge = create_mfa_challenge_token(identity_id=identity.id, tenant_id=selected.tenant_id)
+        challenge = await _issue_bound_mfa_challenge(
+            auth_store, identity_id=identity.id, tenant_id=selected.tenant_id
+        )
         if not identity.mfa_enabled or not identity.mfa_secret_enc:
             return (
                 AuthTokenResponse(
@@ -240,8 +244,8 @@ async def verify_mfa_challenge(
     code: str,
     client_ip: str = "unknown",
 ) -> tuple[AuthTokenResponse, str]:
+    identity_id = await assert_current_mfa_challenge(auth_store, challenge_token)
     payload = decode_token(challenge_token, expected_type="mfa_challenge")
-    identity_id = uuid.UUID(str(payload["sub"]))
     rl_bucket = f"{client_ip}:{identity_id}"
     if await auth_store.get_failed_attempts("mfa", rl_bucket) >= AUTH_MAX_FAILED_ATTEMPTS:
         raise RateLimitError(
@@ -268,6 +272,7 @@ async def verify_mfa_challenge(
         raise UnauthorizedError("Invalid 6-digit authentication code.", code="INVALID_MFA_CODE")
 
     await auth_store.clear_failed_attempts("mfa", rl_bucket)
+    await auth_store.clear_mfa_challenge_jti(identity_id)
 
     workspaces = await _load_workspaces_for_identity(session, identity.id)
     selected = next((w for w in workspaces if w.tenant_id == tenant_id), None)
@@ -282,20 +287,77 @@ async def verify_mfa_challenge(
     )
 
 
-async def setup_mfa_for_identity(session: AsyncSession, identity_id: uuid.UUID) -> MfaSetupResponse:
-    identity = (await session.execute(select(Identity).where(Identity.id == identity_id))).scalar_one()
+async def _issue_bound_mfa_challenge(
+    auth_store: AuthVersionStore,
+    *,
+    identity_id: uuid.UUID,
+    tenant_id: uuid.UUID | None,
+) -> str:
+    challenge = create_mfa_challenge_token(identity_id=identity_id, tenant_id=tenant_id)
+    payload = decode_token(challenge, expected_type="mfa_challenge")
+    await auth_store.store_mfa_challenge_jti(identity_id, str(payload["jti"]), ttl_seconds=300)
+    return challenge
+
+
+async def assert_current_mfa_challenge(
+    auth_store: AuthVersionStore, challenge_token: str
+) -> uuid.UUID:
+    payload = decode_token(challenge_token, expected_type="mfa_challenge")
+    identity_id = uuid.UUID(str(payload["sub"]))
+    current = await auth_store.get_mfa_challenge_jti(identity_id)
+    if current is None or current != str(payload.get("jti")):
+        raise UnauthorizedError(
+            "This MFA challenge is no longer valid. Sign in again.",
+            code="MFA_CHALLENGE_STALE",
+        )
+    return identity_id
+
+
+async def setup_mfa_for_identity(
+    session: AsyncSession,
+    identity_id: uuid.UUID,
+    auth_store: AuthVersionStore,
+    *,
+    current_code: str | None = None,
+) -> MfaSetupResponse:
+    identity = (
+        await session.execute(select(Identity).where(Identity.id == identity_id))
+    ).scalar_one()
+    if identity.mfa_enabled:
+        if not identity.mfa_secret_enc or not current_code:
+            raise UnauthorizedError(
+                "Enter the current authenticator code before replacing MFA.",
+                code="MFA_STEP_UP_REQUIRED",
+            )
+        if not verify_totp(decrypt_secret(identity.mfa_secret_enc), current_code):
+            raise UnauthorizedError("Invalid verification code.", code="INVALID_MFA_CODE")
+    elif await auth_store.get_mfa_pending_secret(identity_id):
+        raise UnauthorizedError(
+            "MFA enrollment is already in progress. Sign in again to restart it.",
+            code="MFA_ENROLLMENT_RESTART_REQUIRED",
+        )
     secret = generate_mfa_secret()
-    identity.mfa_secret_enc = encrypt_secret(secret)
+    await auth_store.store_mfa_pending_secret(identity_id, encrypt_secret(secret), ttl_seconds=600)
     return MfaSetupResponse(secret=secret, otpauth_uri=get_totp_uri(secret, identity.email))
 
 
-async def confirm_mfa_setup(session: AsyncSession, identity_id: uuid.UUID, code: str) -> None:
-    identity = (await session.execute(select(Identity).where(Identity.id == identity_id))).scalar_one()
-    if not identity.mfa_secret_enc:
+async def confirm_mfa_setup(
+    session: AsyncSession,
+    identity_id: uuid.UUID,
+    code: str,
+    auth_store: AuthVersionStore,
+) -> None:
+    identity = (
+        await session.execute(select(Identity).where(Identity.id == identity_id))
+    ).scalar_one()
+    pending = await auth_store.get_mfa_pending_secret(identity_id)
+    if not pending:
         raise UnauthorizedError("Initialize MFA setup before verifying.")
-    if not verify_totp(decrypt_secret(identity.mfa_secret_enc), code):
+    if not verify_totp(decrypt_secret(pending), code):
         raise UnauthorizedError("Invalid verification code.", code="INVALID_MFA_CODE")
+    identity.mfa_secret_enc = pending
     identity.mfa_enabled = True
+    await auth_store.clear_mfa_pending_secret(identity_id)
 
 
 async def request_password_reset(
@@ -308,13 +370,13 @@ async def request_password_reset(
     """Issue a 15-minute SHA-256 hashed password reset token with brute-force protection (QA-BUG-004)."""
     normalized = email.strip().lower()
     rl_bucket = f"{client_ip}:{normalized}"
-    if await auth_store.get_failed_attempts("forgot_pw", rl_bucket) >= AUTH_MAX_FAILED_ATTEMPTS:
+    if await auth_store.get_failed_attempts("forgot_pw_req", rl_bucket) >= 10:
         raise RateLimitError(
             "Too many password reset requests. Please wait 5 minutes before trying again.",
             retry_after_seconds=AUTH_LOCKOUT_WINDOW_SECONDS,
         )
     await auth_store.record_failed_attempt(
-        "forgot_pw", rl_bucket, ttl_seconds=AUTH_LOCKOUT_WINDOW_SECONDS
+        "forgot_pw_req", rl_bucket, ttl_seconds=AUTH_LOCKOUT_WINDOW_SECONDS
     )
 
     generic_msg = (
@@ -477,7 +539,9 @@ async def switch_tenant_workspace(
         raise ForbiddenError("You do not have access to the selected workspace.")
 
     if identity.mfa_enabled or selected.requires_mfa:
-        challenge = create_mfa_challenge_token(identity_id=identity.id, tenant_id=selected.tenant_id)
+        challenge = await _issue_bound_mfa_challenge(
+            auth_store, identity_id=identity.id, tenant_id=selected.tenant_id
+        )
         status_str = "mfa_required" if identity.mfa_enabled else "mfa_enrollment_required"
         return (
             AuthTokenResponse(status=status_str, mfa_challenge_token=challenge, workspaces=[selected]),

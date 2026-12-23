@@ -18,9 +18,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import settings
 from src.core.database import TenantContext, activate_tenant_rls
-from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from src.core.security import encrypt_secret, hash_password
-from src.employees.models import Employee, EmployeeJobHistory, EmployeeSensitiveData
+from src.employees.models import DpdpConsent, Employee, EmployeeJobHistory, EmployeeSensitiveData
 from src.employees.service import _next_emp_code
 from src.employees.validation import extract_aadhaar_last4
 from src.identity.dependencies import (
@@ -304,7 +304,15 @@ async def submit_pre_joiner_kyc(
         raise NotFoundError("Pre-joiner record not found.")
     if pj.status == "converted":
         raise ConflictError("Pre-joiner has already been converted.", code="ALREADY_CONVERTED")
-    pj.submitted_data_jsonb = dict(payload.submitted_data)
+    if not payload.dpdp_consent:
+        raise ValidationError(
+            "DPDP consent is required before KYC details can be stored.",
+            code="DPDP_CONSENT_REQUIRED",
+        )
+    submitted = dict(payload.submitted_data)
+    submitted["dpdp_consent"] = True
+    submitted["dpdp_notice_version"] = settings.dpdp_notice_version
+    pj.submitted_data_jsonb = submitted
     pj.status = "docs_submitted"
     pj.updated_by = ctx.identity_id
     await session.flush()
@@ -337,7 +345,15 @@ async def submit_public_pre_joiner_kyc(
         status=pj.status,
         now=datetime.now(UTC),
     )
-    pj.submitted_data_jsonb = dict(payload.submitted_data)
+    if not payload.dpdp_consent:
+        raise ValidationError(
+            "DPDP consent is required before KYC details can be stored.",
+            code="DPDP_CONSENT_REQUIRED",
+        )
+    submitted = dict(payload.submitted_data)
+    submitted["dpdp_consent"] = True
+    submitted["dpdp_notice_version"] = settings.dpdp_notice_version
+    pj.submitted_data_jsonb = submitted
     pj.status = "docs_submitted"
     await session.flush()
     return PublicPreJoinerKycResponse(id=pj.id, full_name=pj.full_name, status=pj.status)
@@ -448,6 +464,16 @@ async def convert_pre_joiner_to_employee(
     )
     session.add(emp)
     await session.flush()
+    if sub.get("dpdp_consent"):
+        session.add(
+            DpdpConsent(
+                tenant_id=ctx.tenant_id,
+                employee_id=emp.id,
+                notice_version=str(sub.get("dpdp_notice_version") or settings.dpdp_notice_version),
+                consent_scope="kyc",
+                accepted_at=datetime.now(UTC),
+            )
+        )
 
     # Carry over verified KYC & bank fields into encrypted EmployeeSensitiveData vault
     pan_raw = str(sub.get("pan") or "").strip().upper() or None

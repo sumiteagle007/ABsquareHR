@@ -13,6 +13,8 @@ from src.ess.schemas import (
     AnnouncementCreateRequest,
     AnnouncementResponse,
     DirectoryMemberResponse,
+    DpdpConsentCreateRequest,
+    DpdpConsentResponse,
     HrQueryCreateRequest,
     HrQueryReplyRequest,
     HrQueryResponse,
@@ -144,6 +146,27 @@ async def get_policy_ack_report(
     session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> PolicyAckComplianceResponse:
     return await service.get_policy_ack_compliance(session, ctx, policy_id)
+
+
+@router.get("/consents", response_model=list[DpdpConsentResponse])
+async def get_my_consents(
+    ctx: TenantContext = Depends(get_current_context),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> list[DpdpConsentResponse]:
+    return await service.list_my_dpdp_consents(session, ctx)
+
+
+@router.post("/consents", response_model=DpdpConsentResponse, status_code=status.HTTP_201_CREATED)
+async def post_my_consent(
+    payload: DpdpConsentCreateRequest,
+    request: Request,
+    ctx: TenantContext = Depends(get_current_context),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> DpdpConsentResponse:
+    client_ip = request.client.host if request.client else None
+    return await service.record_my_dpdp_consent(
+        session, ctx, payload, ip_address=client_ip
+    )
 
 
 @router.get("/queries", response_model=list[HrQueryResponse])

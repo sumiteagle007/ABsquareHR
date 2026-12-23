@@ -18,6 +18,7 @@ from src.employees.models import Employee, EmployeeCompHistory, EmployeeSensitiv
 from src.exits.models import ExitRequest
 from src.exits.schemas import EssResignationCreateRequest, ExitCreateRequest, ExitResponse
 from src.identity.dependencies import (
+    actor_can_access_employee,
     build_employee_target_context,
     load_actor_grants,
     load_actor_reporting_sets,
@@ -259,29 +260,54 @@ async def create_exit_request(
     return _to_exit_response(ex, emp)
 
 
-async def compute_exit_fnf(
-    session: AsyncSession, ctx: TenantContext, exit_id: uuid.UUID
-) -> ExitResponse:
-    row = (
-        await session.execute(
-            select(ExitRequest, Employee)
-            .join(
-                Employee,
-                (Employee.id == ExitRequest.employee_id)
-                & (Employee.tenant_id == ExitRequest.tenant_id),
-            )
-            .where(
-                ExitRequest.tenant_id == ctx.tenant_id,
-                ExitRequest.id == exit_id,
-                ExitRequest.deleted_at.is_(None),
-            )
+async def load_exit_for_actor(
+    session: AsyncSession,
+    ctx: TenantContext,
+    exit_id: uuid.UUID,
+    *,
+    permission: str,
+    for_update: bool = False,
+) -> tuple[ExitRequest, Employee]:
+    """Load an exit and require the actor's permission on that employee."""
+    stmt = (
+        select(ExitRequest, Employee)
+        .join(
+            Employee,
+            (Employee.id == ExitRequest.employee_id)
+            & (Employee.tenant_id == ExitRequest.tenant_id),
         )
-    ).one_or_none()
+        .where(
+            ExitRequest.tenant_id == ctx.tenant_id,
+            ExitRequest.id == exit_id,
+            ExitRequest.deleted_at.is_(None),
+        )
+    )
+    if for_update:
+        stmt = stmt.with_for_update()
+    row = (await session.execute(stmt)).one_or_none()
     if row is None:
         raise NotFoundError("Exit request not found.")
     ex, emp = row
+    if not await actor_can_access_employee(session, ctx, emp, permission):
+        raise ForbiddenError(
+            "You do not have permission to act on this employee's exit.",
+            code="EXIT_SCOPE_FORBIDDEN",
+        )
+    return ex, emp
+
+
+async def compute_exit_fnf(
+    session: AsyncSession, ctx: TenantContext, exit_id: uuid.UUID
+) -> ExitResponse:
+    ex, emp = await load_exit_for_actor(
+        session, ctx, exit_id, permission="payroll.run.edit", for_update=True
+    )
     if ex.status == "completed":
         raise ConflictError("Exit F&F is already completed.", code="EXIT_COMPLETED")
+    if ex.status == "withdrawn":
+        raise ConflictError("Withdrawn exits cannot be settled.", code="EXIT_WITHDRAWN")
+    if ex.status not in {"initiated", "approved", "fnf_computed"}:
+        raise ConflictError("Exit is not ready for F&F computation.", code="EXIT_INVALID_STATE")
 
     lwd = ex.approved_lwd or ex.calculated_lwd
     cal_days = calendar.monthrange(lwd.year, lwd.month)[1]
@@ -441,24 +467,16 @@ async def complete_exit_and_revoke_access(
     auth_store: AuthVersionStore,
 ) -> ExitResponse:
     """Finalize separation, mark employee exited, and bump auth_version for <1s JWT revocation."""
-    row = (
-        await session.execute(
-            select(ExitRequest, Employee)
-            .join(
-                Employee,
-                (Employee.id == ExitRequest.employee_id)
-                & (Employee.tenant_id == ExitRequest.tenant_id),
-            )
-            .where(
-                ExitRequest.tenant_id == ctx.tenant_id,
-                ExitRequest.id == exit_id,
-                ExitRequest.deleted_at.is_(None),
-            )
+    ex, emp = await load_exit_for_actor(
+        session, ctx, exit_id, permission="exit.approve", for_update=True
+    )
+    if ex.status == "completed":
+        raise ConflictError("Exit is already completed.", code="EXIT_ALREADY_COMPLETED")
+    if ex.status != "fnf_computed":
+        raise ConflictError(
+            "Complete the exit only after full-and-final settlement is computed.",
+            code="EXIT_FNF_REQUIRED",
         )
-    ).one_or_none()
-    if row is None:
-        raise NotFoundError("Exit request not found.")
-    ex, emp = row
 
     now = datetime.now(UTC)
     emp.status = "exited"

@@ -33,14 +33,14 @@ from src.workflows.router import router as workflows_router
 
 def create_app() -> FastAPI:
     """Construct and configure the KaryaHR FastAPI modular monolith."""
-    is_prod = settings.app_env.strip().lower() in {"production", "prod"}
+    docs_enabled = settings.app_env.strip().lower() in {"development", "dev", "test", "local"}
     app = FastAPI(
         title=settings.app_name,
         version="0.1.0",
         description="Commercial Multi-Tenant SaaS HRMS for SMEs.",
-        docs_url=None if is_prod else "/docs",
-        redoc_url=None if is_prod else "/redoc",
-        openapi_url=None if is_prod else "/openapi.json",
+        docs_url="/docs" if docs_enabled else None,
+        redoc_url="/redoc" if docs_enabled else None,
+        openapi_url="/openapi.json" if docs_enabled else None,
     )
     app.openapi_version = "3.1.0"
 

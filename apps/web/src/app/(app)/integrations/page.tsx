@@ -239,7 +239,9 @@ export default function IntegrationsPage() {
 
   React.useEffect(() => {
     const eligible = (runsQ.data ?? []).filter(
-      (r) => !r.is_dry_run && (r.status === "approved_stage1" || r.status === "disbursed_finalized")
+      (r) =>
+        !r.is_dry_run &&
+        (r.status === "approved_pre_disbursement" || r.status === "disbursed_finalized")
     );
     if (!selectedRunId && eligible[0]) {
       setSelectedRunId(eligible[0].id);
@@ -738,7 +740,8 @@ export default function IntegrationsPage() {
                       .filter(
                         (r) =>
                           !r.is_dry_run &&
-                          (r.status === "approved_stage1" || r.status === "disbursed_finalized")
+                          (r.status === "approved_pre_disbursement" ||
+                            r.status === "disbursed_finalized")
                       )
                       .map((r) => (
                         <option key={r.id} value={r.id}>

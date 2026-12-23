@@ -46,6 +46,10 @@ class MfaSetupResponse(BaseModel):
     otpauth_uri: str
 
 
+class MfaSetupRequest(BaseModel):
+    current_code: str | None = Field(default=None, min_length=6, max_length=8)
+
+
 class MfaConfirmSetupRequest(BaseModel):
     code: str = Field(min_length=6, max_length=8)
 
