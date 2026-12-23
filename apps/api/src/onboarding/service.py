@@ -23,9 +23,14 @@ from src.core.security import encrypt_secret, hash_password
 from src.employees.models import Employee, EmployeeJobHistory, EmployeeSensitiveData
 from src.employees.service import _next_emp_code
 from src.employees.validation import extract_aadhaar_last4
-from src.identity.dependencies import load_actor_grants
+from src.identity.dependencies import (
+    actor_can_access_employee,
+    list_visible_employee_ids,
+    load_actor_grants,
+    load_actor_reporting_sets,
+)
 from src.identity.models import Identity, Role, TenantMembership, UserRoleAssignment
-from src.identity.rbac import DataScope
+from src.identity.rbac import DataScope, RoleGrantTuple
 from src.identity.service import write_audit_log
 from src.notifications.mailer import send_transactional_email
 from src.onboarding.models import (
@@ -517,26 +522,110 @@ async def convert_pre_joiner_to_employee(
 # ---------------------------------------------------------------------------
 # 2. Onboarding Tasks & Asset Register
 # ---------------------------------------------------------------------------
+def _has_non_self_permission(grants: list[RoleGrantTuple], permission: str) -> bool:
+    return any(
+        permission in grant.permissions and grant.data_scope != DataScope.SELF for grant in grants
+    )
+
+
+async def _load_onboarding_employee(
+    session: AsyncSession, ctx: TenantContext, employee_id: uuid.UUID
+) -> Employee:
+    employee = (
+        await session.execute(
+            select(Employee).where(
+                Employee.tenant_id == ctx.tenant_id,
+                Employee.id == employee_id,
+                Employee.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if employee is None:
+        raise NotFoundError("Employee not found.")
+    return employee
+
+
+async def _can_complete_onboarding_task(
+    session: AsyncSession,
+    ctx: TenantContext,
+    task: OnboardingTask,
+    employee: Employee,
+) -> bool:
+    if task.completed_at is not None:
+        return False
+    actor_emp_id, _direct_ids, _subtree_ids = await load_actor_reporting_sets(session, ctx)
+    is_self = actor_emp_id is not None and actor_emp_id == employee.id
+    grants = await load_actor_grants(session, ctx)
+    if task.category == "Employee":
+        if is_self:
+            return True
+        if not _has_non_self_permission(grants, "emp.edit"):
+            return False
+        return await actor_can_access_employee(session, ctx, employee, "emp.edit")
+
+    if is_self:
+        return False
+    visible_ids = await list_visible_employee_ids(session, ctx, "emp.view")
+    if employee.id not in visible_ids:
+        return False
+    is_reporting_manager = actor_emp_id is not None and employee.manager_id == actor_emp_id
+    if is_reporting_manager:
+        return True
+    if not _has_non_self_permission(grants, "emp.edit"):
+        return False
+    return await actor_can_access_employee(session, ctx, employee, "emp.edit")
+
+
+def _task_response(task: OnboardingTask, *, can_complete: bool) -> OnboardingTaskResponse:
+    return OnboardingTaskResponse(
+        id=task.id,
+        employee_id=task.employee_id,
+        title=task.title,
+        category=task.category,
+        due_date=task.due_date,
+        completed_at=task.completed_at,
+        can_complete=can_complete,
+    )
+
+
 async def list_onboarding_tasks(
     session: AsyncSession, ctx: TenantContext, employee_id: uuid.UUID | None = None
 ) -> list[OnboardingTaskResponse]:
+    visible_ids = await list_visible_employee_ids(session, ctx, "emp.view")
+    if employee_id is not None and employee_id not in visible_ids:
+        raise ForbiddenError("You cannot view onboarding tasks for this employee.")
+    if not visible_ids:
+        return []
+
     stmt = select(OnboardingTask).where(
-        OnboardingTask.tenant_id == ctx.tenant_id, OnboardingTask.deleted_at.is_(None)
+        OnboardingTask.tenant_id == ctx.tenant_id,
+        OnboardingTask.deleted_at.is_(None),
+        OnboardingTask.employee_id.in_(visible_ids),
     )
     if employee_id:
         stmt = stmt.where(OnboardingTask.employee_id == employee_id)
     rows = (await session.execute(stmt.order_by(OnboardingTask.due_date.asc()))).scalars().all()
-    return [
-        OnboardingTaskResponse(
-            id=t.id,
-            employee_id=t.employee_id,
-            title=t.title,
-            category=t.category,
-            due_date=t.due_date,
-            completed_at=t.completed_at,
-        )
-        for t in rows
-    ]
+    if not rows:
+        return []
+    employees = {
+        emp.id: emp
+        for emp in (
+            await session.execute(
+                select(Employee).where(
+                    Employee.tenant_id == ctx.tenant_id,
+                    Employee.id.in_({task.employee_id for task in rows}),
+                )
+            )
+        ).scalars().all()
+    }
+    responses: list[OnboardingTaskResponse] = []
+    for task in rows:
+        employee = employees.get(task.employee_id)
+        can_complete = False
+        if employee is not None:
+            can_complete = await _can_complete_onboarding_task(session, ctx, task, employee)
+        responses.append(_task_response(task, can_complete=can_complete))
+    return responses
 
 
 async def complete_onboarding_task(
@@ -553,20 +642,21 @@ async def complete_onboarding_task(
     ).scalar_one_or_none()
     if task is None:
         raise NotFoundError("Onboarding task not found.")
+    employee = await _load_onboarding_employee(session, ctx, task.employee_id)
+    if task.completed_at is not None:
+        return _task_response(task, can_complete=False)
+    if not await _can_complete_onboarding_task(session, ctx, task, employee):
+        raise ForbiddenError("You cannot complete this onboarding task.")
     task.completed_at = datetime.now(UTC)
     task.updated_by = ctx.identity_id
     await session.flush()
-    return OnboardingTaskResponse(
-        id=task.id,
-        employee_id=task.employee_id,
-        title=task.title,
-        category=task.category,
-        due_date=task.due_date,
-        completed_at=task.completed_at,
-    )
+    return _task_response(task, can_complete=False)
 
 
 async def list_assets(session: AsyncSession, ctx: TenantContext) -> list[AssetResponse]:
+    visible_ids = await list_visible_employee_ids(session, ctx, "emp.view")
+    if not visible_ids:
+        return []
     rows = (
         await session.execute(
             select(EmployeeAsset, Employee)
@@ -575,7 +665,11 @@ async def list_assets(session: AsyncSession, ctx: TenantContext) -> list[AssetRe
                 (Employee.id == EmployeeAsset.employee_id)
                 & (Employee.tenant_id == EmployeeAsset.tenant_id),
             )
-            .where(EmployeeAsset.tenant_id == ctx.tenant_id, EmployeeAsset.deleted_at.is_(None))
+            .where(
+                EmployeeAsset.tenant_id == ctx.tenant_id,
+                EmployeeAsset.deleted_at.is_(None),
+                EmployeeAsset.employee_id.in_(visible_ids),
+            )
             .order_by(EmployeeAsset.issued_date.desc())
         )
     ).all()
@@ -608,6 +702,11 @@ async def issue_asset(
     ).scalar_one_or_none()
     if emp is None:
         raise NotFoundError("Employee not found.")
+    grants = await load_actor_grants(session, ctx)
+    if not _has_non_self_permission(grants, "emp.edit"):
+        raise ForbiddenError("You cannot issue assets for this employee.")
+    if not await actor_can_access_employee(session, ctx, emp, "emp.edit"):
+        raise ForbiddenError("You cannot issue assets for this employee.")
     asset = EmployeeAsset(
         tenant_id=ctx.tenant_id,
         employee_id=emp.id,
@@ -654,6 +753,11 @@ async def return_asset(
     if row is None:
         raise NotFoundError("Asset record not found.")
     asset, emp = row
+    grants = await load_actor_grants(session, ctx)
+    if not _has_non_self_permission(grants, "emp.edit"):
+        raise ForbiddenError("You cannot return this asset.")
+    if not await actor_can_access_employee(session, ctx, emp, "emp.edit"):
+        raise ForbiddenError("You cannot return this asset.")
     asset.returned_date = payload.returned_date
     asset.return_condition = payload.return_condition
     asset.status = "returned" if payload.return_condition == "good" else payload.return_condition

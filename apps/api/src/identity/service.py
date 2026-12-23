@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import html
+import logging
 import secrets
 import uuid
 from datetime import UTC, datetime
@@ -36,8 +39,11 @@ from src.identity.schemas import (
     SetupChecklistItem,
     WorkspaceSummary,
 )
+from src.notifications.mailer import send_transactional_email
 from src.notifications.models import Notification
 from src.platform.models import Tenant
+
+logger = logging.getLogger(__name__)
 
 AUTH_MAX_FAILED_ATTEMPTS = 5
 AUTH_LOCKOUT_WINDOW_SECONDS = 300
@@ -312,7 +318,7 @@ async def request_password_reset(
     )
 
     generic_msg = (
-        "If an active account exists for this email, password reset instructions have been dispatched."
+        "If an active account exists for this email, a password reset code has been sent to that address."
     )
     identity = (
         await session.execute(
@@ -323,44 +329,69 @@ async def request_password_reset(
         )
     ).scalar_one_or_none()
 
-    debug_token: str | None = None
     if identity is not None and identity.status == "active" and not identity.is_platform_admin:
         raw_token = secrets.token_urlsafe(24)
         token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
         await auth_store.store_password_reset_hash(normalized, token_hash, ttl_seconds=900)
-        if settings.app_env.lower() not in {"production", "prod"}:
-            debug_token = raw_token
-
-        workspaces = await _load_workspaces_for_identity(session, identity.id)
-        for ws in workspaces:
-            await activate_tenant_rls(session, tenant_id=ws.tenant_id)
-            session.add(
-                Notification(
-                    tenant_id=ws.tenant_id,
-                    recipient_membership_id=ws.membership_id,
-                    channel="in_app",
-                    event_type="auth.password_reset_requested",
-                    title="Password Reset Requested",
-                    body="A password reset code was requested for your KaryaHR account.",
-                    payload_jsonb={"ip_address": client_ip},
+        delivered = await _deliver_password_reset_email(to_email=identity.email, reset_code=raw_token)
+        if not delivered:
+            await auth_store.clear_password_reset_hash(normalized)
+            logger.warning("Password reset email delivery failed")
+        else:
+            workspaces = await _load_workspaces_for_identity(session, identity.id)
+            for ws in workspaces:
+                await activate_tenant_rls(session, tenant_id=ws.tenant_id)
+                session.add(
+                    Notification(
+                        tenant_id=ws.tenant_id,
+                        recipient_membership_id=ws.membership_id,
+                        channel="in_app",
+                        event_type="auth.password_reset_requested",
+                        title="Password Reset Requested",
+                        body="A password reset code was requested for your KaryaHR account.",
+                        payload_jsonb={"ip_address": client_ip},
+                    )
                 )
-            )
-            await write_audit_log(
-                session=session,
-                tenant_id=ws.tenant_id,
-                actor_identity_id=identity.id,
-                action="auth.password_reset_requested",
-                entity_type="identity",
-                entity_id=identity.id,
-                ip_address=client_ip,
-            )
+                await write_audit_log(
+                    session=session,
+                    tenant_id=ws.tenant_id,
+                    actor_identity_id=identity.id,
+                    action="auth.password_reset_requested",
+                    entity_type="identity",
+                    entity_id=identity.id,
+                    ip_address=client_ip,
+                )
 
     return ForgotPasswordResponse(
         status="reset_dispatched",
         message=generic_msg,
         expires_in_seconds=900,
-        debug_reset_token=debug_token,
+        debug_reset_token=None,
     )
+
+
+async def _deliver_password_reset_email(*, to_email: str, reset_code: str) -> bool:
+    """Send the reset code out of band. The raw code is never returned by the API."""
+    safe_code = html.escape(reset_code)
+    subject = "Your KaryaHR password reset code"
+    text_body = (
+        "A password reset was requested for your KaryaHR account.\n\n"
+        f"Reset code: {reset_code}\n\n"
+        "This code expires in 15 minutes. If you did not request a reset, you can ignore this email.\n"
+    )
+    html_body = (
+        "<p>A password reset was requested for your KaryaHR account.</p>"
+        f"<p>Reset code: <strong>{safe_code}</strong></p>"
+        "<p>This code expires in 15 minutes. If you did not request a reset, you can ignore this email.</p>"
+    )
+    result = await asyncio.to_thread(
+        send_transactional_email,
+        to_email=to_email,
+        subject=subject,
+        text_body=text_body,
+        html_body=html_body,
+    )
+    return result.status in {"sent", "logged"}
 
 
 async def reset_password_with_token(

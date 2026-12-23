@@ -164,15 +164,12 @@ export default function LoginPage() {
       const res = await apiFetch<{
         status: string;
         message: string;
-        debug_reset_token?: string | null;
       }>("/auth/forgot-password", {
         method: "POST",
         body: JSON.stringify({ email: resetEmail.trim() }),
       });
       setResetNotice(res.message);
-      if (res.debug_reset_token) {
-        setResetCode(res.debug_reset_token);
-      }
+      setResetCode("");
       setStep("reset_password");
     } catch (err) {
       setServerError(err instanceof ApiError ? err.message : "Unable to request password reset.");
@@ -338,7 +335,7 @@ export default function LoginPage() {
             <form onSubmit={onRequestPasswordReset} className="space-y-4">
               <h2 className="text-[16px] font-semibold">Reset your password</h2>
               <p className="text-[13px] text-[var(--karya-text-secondary)]">
-                Enter your work email address to receive a 15-minute password reset token.
+                Enter your work email address to receive a 15-minute password reset code.
               </p>
               <Input
                 label="Work Email"
@@ -375,7 +372,7 @@ export default function LoginPage() {
                 </p>
               )}
               <Input
-                label="Reset Token"
+                label="Reset Code"
                 required
                 placeholder="Paste reset code"
                 value={resetCode}

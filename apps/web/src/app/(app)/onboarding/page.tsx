@@ -41,6 +41,7 @@ interface OnboardingTaskRow {
   category: string;
   due_date: string | null;
   completed_at: string | null;
+  can_complete: boolean;
 }
 
 interface AssetRow {
@@ -96,7 +97,7 @@ export default function OnboardingPage() {
   const { pushToast } = useToast();
 
   const canManagePreJoiners = Boolean(me?.permissions.includes("emp.create"));
-  const canManageAssets = Boolean(me?.permissions.includes("emp.edit"));
+  const canManageAssets = Boolean(me?.permissions.includes("emp.create"));
   const canViewDisciplinary = Boolean(
     me?.role_codes.some((r) => r === "company_owner" || r === "hr_head")
   );
@@ -425,7 +426,7 @@ export default function OnboardingPage() {
                   </div>
                   {t.completed_at ? (
                     <StatusBadge tone="success">Completed</StatusBadge>
-                  ) : (
+                  ) : t.can_complete ? (
                     <Button
                       size="sm"
                       variant="outline"
@@ -434,6 +435,8 @@ export default function OnboardingPage() {
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       <span>Complete</span>
                     </Button>
+                  ) : (
+                    <StatusBadge tone="warning">Pending</StatusBadge>
                   )}
                 </div>
               ))

@@ -6,8 +6,11 @@ They skip when the API health endpoint is unavailable.
 
 from __future__ import annotations
 
+import json
 import os
+import re
 from datetime import date, timedelta
+from pathlib import Path
 
 import httpx
 import pytest
@@ -277,6 +280,21 @@ def test_employee_cannot_reply_to_another_employees_hr_query(client: httpx.Clien
     assert own_reply.status_code == 200, own_reply.text
 
 
+def _latest_reset_code(email: str) -> str:
+    outbox = Path(os.environ.get("MAIL_OUTBOX_PATH", "/tmp/karyahr-mail-outbox.jsonl"))
+    assert outbox.exists(), f"Password reset outbox is missing: {outbox}"
+    code: str | None = None
+    for line in outbox.read_text(encoding="utf-8").splitlines():
+        record = json.loads(line)
+        if record.get("to") != email or record.get("subject") != "Your KaryaHR password reset code":
+            continue
+        match = re.search(r"Reset code: (\S+)", str(record.get("text_body") or ""))
+        if match:
+            code = match.group(1)
+    assert code, "Password reset email did not contain a reset code"
+    return code
+
+
 def test_refresh_cookie_dies_after_password_reset(client: httpx.Client) -> None:
     login = client.post(
         "/api/v1/auth/login",
@@ -289,9 +307,8 @@ def test_refresh_cookie_dies_after_password_reset(client: httpx.Client) -> None:
 
     forgot = client.post("/api/v1/auth/forgot-password", json={"email": EMPLOYEE_EMAIL})
     assert forgot.status_code == 200, forgot.text
-    debug_token = forgot.json().get("debug_reset_token")
-    if not debug_token:
-        pytest.skip("Password reset debug token is unavailable outside development")
+    assert forgot.json().get("debug_reset_token") is None
+    debug_token = _latest_reset_code(EMPLOYEE_EMAIL)
 
     new_password = "KaryaReset#2026Tmp"
     reset = client.post(
@@ -312,8 +329,9 @@ def test_refresh_cookie_dies_after_password_reset(client: httpx.Client) -> None:
             f"auth_rl:forgot_pw:127.0.0.1:{EMPLOYEE_EMAIL}"
         )
         restore_forgot = client.post("/api/v1/auth/forgot-password", json={"email": EMPLOYEE_EMAIL})
-        restore_token = restore_forgot.json().get("debug_reset_token")
-        assert restore_token, restore_forgot.text
+        assert restore_forgot.status_code == 200, restore_forgot.text
+        assert restore_forgot.json().get("debug_reset_token") is None
+        restore_token = _latest_reset_code(EMPLOYEE_EMAIL)
         restored = client.post(
             "/api/v1/auth/reset-password",
             json={

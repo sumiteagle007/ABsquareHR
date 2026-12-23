@@ -68,6 +68,7 @@ class OnboardingTaskResponse(BaseModel):
     category: str
     due_date: date | None
     completed_at: datetime | None
+    can_complete: bool = False
 
 
 class AssetCreateRequest(BaseModel):

@@ -75,6 +75,8 @@ jobs:
       JWT_SECRET_KEY: ci-staging-random-64-byte-jwt-signing-secret-key-for-e2e-2026
       ENVELOPE_ENCRYPTION_KEY: ci-staging-random-32-byte-envelope-encryption-key-for-e2e-26
       UAT_DEMO_CREDENTIAL: KaryaCI@2026
+      EMAIL_TRANSPORT: log
+      MAIL_OUTBOX_PATH: /tmp/karyahr-mail-outbox.jsonl
     defaults:
       run:
         working-directory: apps/api
@@ -137,7 +139,7 @@ jobs:
             fi
             sleep 1
           done
-          uv run pytest -v tests/test_p0_authz_and_session.py
+          uv run pytest -v tests/test_p0_authz_and_session.py tests/test_onboarding_task_scope.py
 
   frontend-web:
     name: Frontend (TypeScript Strict Check, ESLint & Next.js Standalone Build)
