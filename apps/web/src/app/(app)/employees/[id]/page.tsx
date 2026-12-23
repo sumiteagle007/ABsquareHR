@@ -372,7 +372,7 @@ export default function Employee360Page() {
       <Drawer
         open={accessDrawer}
         onClose={() => setAccessDrawer(false)}
-        title="Manage Workspace Login & RBAC Role"
+        title="Manage Login & Roles"
       >
         <form
           onSubmit={(e) => {
@@ -402,7 +402,7 @@ export default function Employee360Page() {
               onChange={(e) => setSelectedRole(e.target.value)}
               className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
             >
-              <option value="employee">Employee (Self-Service)</option>
+              <option value="employee">Employee (ESS)</option>
               <option value="team_leader">Team Leader (Direct Reports)</option>
               <option value="reporting_manager">Reporting Manager (Subtree)</option>
               <option value="dept_head">Department Head</option>

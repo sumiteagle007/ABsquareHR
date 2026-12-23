@@ -6,7 +6,7 @@ const pillars = [
   {
     icon: Users,
     title: "People operations in one workspace",
-    body: "Employee records, attendance, leave, ESS, and approvals stay connected to the same organisation structure.",
+    body: "Employee records, attendance, leave, ESS, and approvals stay connected to the same organization structure.",
   },
   {
     icon: Building2,

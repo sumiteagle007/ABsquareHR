@@ -212,18 +212,18 @@ export default function DashboardPage() {
     icon: React.ComponentType<{ className?: string }>;
     show: boolean;
   }> = [
-    { label: "Mark Attendance", href: "/attendance", icon: Clock, show: permSet.has("attendance.view") },
+    { label: "Attendance", href: "/attendance", icon: Clock, show: permSet.has("attendance.view") },
     { label: "Apply Leave", href: "/leave", icon: CalendarDays, show: permSet.has("leave.view") },
     { label: "Task Inbox", href: "/inbox", icon: Inbox, show: canViewInbox },
-    { label: "Employee Directory", href: "/employees", icon: Users, show: canViewDirectory },
+    { label: "Employees", href: "/employees", icon: Users, show: canViewDirectory },
     {
-      label: permSet.has("payroll.run.view") ? "Payroll Console" : "My Payslips & Tax",
+      label: permSet.has("payroll.run.view") ? "Payroll" : "My Payslips & Tax",
       href: "/payroll",
       icon: IndianRupee,
       show: permSet.has("payroll.run.view") || permSet.has("payroll.payslip.self"),
     },
     {
-      label: "Recruitment ATS",
+      label: "Recruitment & ATS",
       href: "/recruitment",
       icon: Briefcase,
       show: permSet.has("recruitment.view"),
@@ -234,7 +234,7 @@ export default function DashboardPage() {
       icon: Sparkles,
       show: permSet.has("ai.copilot.use"),
     },
-    { label: "Policies & ESS", href: "/ess", icon: BookOpen, show: true },
+    { label: "ESS & Policies", href: "/ess", icon: BookOpen, show: true },
   ].filter((a) => a.show);
 
   return (
@@ -304,14 +304,14 @@ export default function DashboardPage() {
               className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4 transition-colors hover:border-[var(--karya-brand)]"
             >
               <div className="flex items-center justify-between text-[12px] font-medium text-[var(--karya-text-secondary)]">
-                <span>Active Workforce</span>
+                <span>Employees</span>
                 <Users className="h-4 w-4 text-[var(--karya-brand)]" aria-hidden="true" />
               </div>
               <p className="mt-2 tabular-nums text-[22px] font-semibold">
                 {empSummaryQ.data?.total ?? "—"}
               </p>
               <p className="mt-0.5 text-[12px] text-[var(--karya-text-muted)]">
-                Open Employee 360 directory →
+                Open Employees →
               </p>
             </Link>
           ) : (
@@ -320,7 +320,7 @@ export default function DashboardPage() {
               className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4 transition-colors hover:border-[var(--karya-brand)]"
             >
               <div className="flex items-center justify-between text-[12px] font-medium text-[var(--karya-text-secondary)]">
-                <span>Payslips &amp; Tax Regime</span>
+                <span>My Payslips &amp; Tax</span>
                 <IndianRupee className="h-4 w-4 text-[var(--karya-brand)]" aria-hidden="true" />
               </div>
               <p className="mt-2 text-[22px] font-semibold">FY 2026-27</p>
@@ -341,7 +341,7 @@ export default function DashboardPage() {
               </div>
               <p className="mt-2 tabular-nums text-[22px] font-semibold">{pendingInboxCount}</p>
               <p className="mt-0.5 text-[12px] text-[var(--karya-text-muted)]">
-                Open Unified Approvals Inbox →
+                Open Task Inbox →
               </p>
             </Link>
           ) : (
@@ -350,10 +350,10 @@ export default function DashboardPage() {
               className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4 transition-colors hover:border-[var(--karya-brand)]"
             >
               <div className="flex items-center justify-between text-[12px] font-medium text-[var(--karya-text-secondary)]">
-                <span>Policies &amp; Helpdesk</span>
+                <span>ESS &amp; Policies</span>
                 <BookOpen className="h-4 w-4 text-[var(--karya-brand)]" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-[22px] font-semibold">Self-Service</p>
+              <p className="mt-2 text-[22px] font-semibold">ESS</p>
               <p className="mt-0.5 text-[12px] text-[var(--karya-text-muted)]">
                 SOPs, profile changes &amp; HR queries →
               </p>

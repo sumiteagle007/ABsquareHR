@@ -586,7 +586,7 @@ export default function OrganizationPage() {
           className="space-y-4"
         >
           <p className="text-[13px] text-[var(--karya-text-secondary)]">
-            Save the office coordinates and punch radius. Employees can clock in and clock out only
+            Save the office coordinates and punch radius. Employees can punch in and punch out only
             within this distance, unless the punch is marked work from home.
           </p>
           <BranchLocationFields

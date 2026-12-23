@@ -133,7 +133,9 @@ export default function InboxPage() {
                 ? "Leave Approval"
                 : entityFilter === "attendance_regularization"
                   ? "Regularization Approval"
-                  : "Unified Task Inbox"}
+                  : entityFilter === "od_request"
+                    ? "OD Days Approval"
+                    : "Task Inbox"}
             </h1>
             <p className="text-[14px] text-[var(--karya-text-secondary)]">
               {entityFilter

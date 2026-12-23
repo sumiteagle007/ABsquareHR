@@ -204,7 +204,7 @@ export default function SettingsBuildersPage() {
               : []),
             ...(canViewRoles ? [{ id: "roles", label: "Roles & Permissions" }] : []),
             ...(canOpenSettings ? [{ id: "fields", label: "Custom Fields" }] : []),
-            ...(isCompanyOwner ? [{ id: "portability", label: "Tenant Data Takeout" }] : []),
+            ...(isCompanyOwner ? [{ id: "portability", label: "Workspace Data Takeout" }] : []),
           ]}
         />
 
@@ -374,7 +374,7 @@ export default function SettingsBuildersPage() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-[16px] font-semibold">
-                  1-Click Tenant Data Takeout ZIP (DPDP &amp; SaaS Portability)
+                  1-Click Workspace Data Takeout ZIP (DPDP &amp; SaaS Portability)
                 </h2>
                 <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">
                   Exports your entire workspace (Org Structure, Employees with masked Aadhaar,
