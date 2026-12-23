@@ -10,6 +10,7 @@ import secrets
 import uuid
 from datetime import UTC, datetime
 
+from cryptography.fernet import InvalidToken
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -47,6 +48,7 @@ logger = logging.getLogger(__name__)
 
 AUTH_MAX_FAILED_ATTEMPTS = 5
 AUTH_LOCKOUT_WINDOW_SECONDS = 300
+MFA_PENDING_TTL_SECONDS = 600
 
 
 async def _load_workspaces_for_identity(
@@ -211,6 +213,8 @@ async def login_with_password(
             auth_store, identity_id=identity.id, tenant_id=selected.tenant_id
         )
         if not identity.mfa_enabled or not identity.mfa_secret_enc:
+            # A new password sign-in restarts enrollment so a leftover setup cannot lock the account.
+            await auth_store.clear_mfa_pending_secret(identity.id)
             return (
                 AuthTokenResponse(
                     status="mfa_enrollment_required",
@@ -313,6 +317,13 @@ async def assert_current_mfa_challenge(
     return identity_id
 
 
+def _decrypt_pending_mfa_secret(pending: str) -> str | None:
+    try:
+        return decrypt_secret(pending)
+    except InvalidToken:
+        return None
+
+
 async def setup_mfa_for_identity(
     session: AsyncSession,
     identity_id: uuid.UUID,
@@ -331,13 +342,20 @@ async def setup_mfa_for_identity(
             )
         if not verify_totp(decrypt_secret(identity.mfa_secret_enc), current_code):
             raise UnauthorizedError("Invalid verification code.", code="INVALID_MFA_CODE")
-    elif await auth_store.get_mfa_pending_secret(identity_id):
-        raise UnauthorizedError(
-            "MFA enrollment is already in progress. Sign in again to restart it.",
-            code="MFA_ENROLLMENT_RESTART_REQUIRED",
-        )
+    else:
+        pending = await auth_store.get_mfa_pending_secret(identity_id)
+        if pending:
+            secret = _decrypt_pending_mfa_secret(pending)
+            if secret is not None:
+                # Same challenge can resume an unfinished setup instead of locking the account.
+                await auth_store.store_mfa_pending_secret(
+                    identity_id, pending, ttl_seconds=MFA_PENDING_TTL_SECONDS
+                )
+                return MfaSetupResponse(secret=secret, otpauth_uri=get_totp_uri(secret, identity.email))
     secret = generate_mfa_secret()
-    await auth_store.store_mfa_pending_secret(identity_id, encrypt_secret(secret), ttl_seconds=600)
+    await auth_store.store_mfa_pending_secret(
+        identity_id, encrypt_secret(secret), ttl_seconds=MFA_PENDING_TTL_SECONDS
+    )
     return MfaSetupResponse(secret=secret, otpauth_uri=get_totp_uri(secret, identity.email))
 
 
@@ -539,6 +557,8 @@ async def switch_tenant_workspace(
         raise ForbiddenError("You do not have access to the selected workspace.")
 
     if identity.mfa_enabled or selected.requires_mfa:
+        if not identity.mfa_enabled or not identity.mfa_secret_enc:
+            await auth_store.clear_mfa_pending_secret(identity.id)
         challenge = await _issue_bound_mfa_challenge(
             auth_store, identity_id=identity.id, tenant_id=selected.tenant_id
         )
