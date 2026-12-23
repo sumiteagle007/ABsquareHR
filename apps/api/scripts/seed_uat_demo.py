@@ -38,6 +38,7 @@ from src.identity.models import Identity, Role, TenantMembership, UserRoleAssign
 from src.identity.rbac import DEFAULT_ROLE_TEMPLATES, DataScope
 from src.leave.models import LeaveBalance, LeaveLedger, LeaveType
 from src.org.models import Branch, Department, Designation, EmployeeIdSeries, LegalEntity, PayGroup
+from src.payroll.formula import DEFAULT_INDIA_SALARY_COMPONENTS
 from src.payroll.models import SalaryStructure
 from src.platform.models import Subscription, SubscriptionPlan, Tenant
 
@@ -283,16 +284,7 @@ async def seed_uat_workspace() -> None:
             legal_entity_id=entity.id,
             name="Standard India Salaried CTC",
             description="50% Basic, 20% HRA, 30% Special Allowance",
-            components_formula_jsonb=[
-                {"code": "BASIC", "name": "Basic Salary", "category": "earning", "formula": "GROSS * 0.50"},
-                {"code": "HRA", "name": "House Rent Allowance", "category": "earning", "formula": "BASIC * 0.40"},
-                {
-                    "code": "SPECIAL_ALLOWANCE",
-                    "name": "Special Allowance",
-                    "category": "earning",
-                    "formula": "GROSS - BASIC - HRA",
-                },
-            ],
+            components_formula_jsonb=list(DEFAULT_INDIA_SALARY_COMPONENTS),
             is_active=True,
         )
         session.add(structure)

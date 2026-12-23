@@ -80,6 +80,8 @@ def test_formula_ast_parser_security_cycle_detection_and_bug011_rounding() -> No
     assert exc_cycle.value.code == "CIRCULAR_FORMULA_DEPENDENCY"
 
     # BUG-011: Per-component ROUND_HALF_UP to 0.01 BEFORE summing Gross Pay on non-terminating LOP fraction
+    assert all("MONTHLY_GROSS" in str(item["formula"]) or "BASIC" in str(item["formula"]) for item in DEFAULT_INDIA_SALARY_COMPONENTS)
+    assert all("GROSS" not in str(item["formula"]).replace("MONTHLY_GROSS", "") for item in DEFAULT_INDIA_SALARY_COMPONENTS)
     specs = parse_component_specs(list(DEFAULT_INDIA_SALARY_COMPONENTS))
     evaluated = evaluate_salary_structure(
         specs,
