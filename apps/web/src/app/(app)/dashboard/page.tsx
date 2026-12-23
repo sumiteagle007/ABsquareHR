@@ -396,7 +396,7 @@ export default function DashboardPage() {
             <div className="mt-3 divide-y divide-[var(--karya-border-default)]">
               {(announcementsQ.data ?? []).length === 0 ? (
                 <p className="py-6 text-center text-[13px] text-[var(--karya-text-muted)]">
-                  No active company announcements yet.
+                  NA
                 </p>
               ) : (
                 (announcementsQ.data ?? []).slice(0, 3).map((a) => (

@@ -40,7 +40,7 @@ jobs:
         run: uv run pytest -v
 
   postgres-rls-integration:
-    name: PostgreSQL 16 FORCE RLS, 89-Table Zero-Drift & E2E Smoke
+    name: PostgreSQL 16 FORCE RLS, 90-Table Zero-Drift & E2E Smoke
     runs-on: ubuntu-latest
     services:
       postgres:

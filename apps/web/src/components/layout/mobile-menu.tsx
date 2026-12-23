@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  Briefcase,
   CalendarCheck,
   CalendarDays,
   CheckCircle2,
@@ -65,6 +66,13 @@ export function MobileMenu({
   const links: MenuLink[] = [
     { href: "/dashboard", label: "Home", icon: Home, show: true },
     { href: "/leave", label: "Leave", icon: CalendarDays, show: permSet.has("leave.view") },
+    { href: "/od", label: "OD", icon: Briefcase, show: permSet.has("attendance.view") },
+    {
+      href: "/od?view=history",
+      label: "OD Log History",
+      icon: History,
+      show: permSet.has("attendance.view"),
+    },
     {
       href: "/attendance?regularize=1",
       label: "Regularization",
@@ -74,6 +82,12 @@ export function MobileMenu({
     {
       href: "/inbox?type=attendance_regularization",
       label: "Regularization Approval",
+      icon: CheckCircle2,
+      show: permSet.has("attendance.approve"),
+    },
+    {
+      href: "/inbox?type=od_request",
+      label: "OD Days Approval",
       icon: CheckCircle2,
       show: permSet.has("attendance.approve"),
     },

@@ -108,6 +108,14 @@ export const NAV_ITEMS: NavItem[] = [
     availableInSprint1: true,
   },
   {
+    id: "od",
+    label: "OD",
+    href: "/od",
+    icon: Briefcase,
+    requiredPermissions: ["attendance.view"],
+    availableInSprint1: true,
+  },
+  {
     id: "holidays",
     label: "Holiday List",
     href: "/holidays",

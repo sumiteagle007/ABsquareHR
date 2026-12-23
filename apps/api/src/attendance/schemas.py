@@ -159,6 +159,23 @@ class RegularizationCreateRequest(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
 
 
+class OnDutyCreateRequest(BaseModel):
+    work_date: date
+    start_at: datetime
+    end_at: datetime
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class OnDutyResponse(BaseModel):
+    id: uuid.UUID
+    employee_id: uuid.UUID
+    work_date: date
+    start_at: datetime
+    end_at: datetime
+    approval_status: str
+    reason: str
+
+
 class RegularizationResponse(BaseModel):
     id: uuid.UUID
     employee_id: uuid.UUID

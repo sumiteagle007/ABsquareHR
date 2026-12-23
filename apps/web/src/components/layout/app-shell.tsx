@@ -6,10 +6,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
-  CalendarDays,
+  Briefcase,
   Clock,
   Home,
-  Inbox,
   LogOut,
   Menu,
   Moon,
@@ -115,14 +114,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }> = [
       { href: "/dashboard", label: "Home", icon: Home },
       { href: "/ess", label: "Profile", icon: UserRound },
+      { href: "/od", label: "OD", icon: Briefcase, requiredPermissions: ["attendance.view"] },
       { href: "/attendance", label: "Att Log", icon: Clock, requiredPermissions: ["attendance.view"] },
-      { href: "/leave", label: "Leave", icon: CalendarDays, requiredPermissions: ["leave.view"] },
-      {
-        href: "/inbox",
-        label: "Approvals",
-        icon: Inbox,
-        requiredPermissions: ["leave.approve", "attendance.approve"],
-      },
     ];
     return allTabs.filter(
       (t) => !t.requiredPermissions || t.requiredPermissions.some((p) => permSet.has(p))

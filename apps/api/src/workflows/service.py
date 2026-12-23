@@ -79,6 +79,7 @@ async def _find_hr_fallback(session: AsyncSession, tenant_id: uuid.UUID) -> uuid
 _ENTITY_TO_WORKFLOW_MODULE: dict[str, str] = {
     "leave_request": "leave",
     "attendance_regularization": "attendance",
+    "od_request": "attendance",
     "expense_claim": "expense",
     "exit_request": "exit",
     "job_requisition": "recruitment",
@@ -350,6 +351,15 @@ async def act_on_approval_instance(
                 reg_id=inst.entity_id,
                 approved=(inst.status == "approved"),
             )
+        elif inst.entity_type == "od_request":
+            from src.attendance.service import finalize_od_decision
+
+            await finalize_od_decision(
+                session=session,
+                ctx=ctx,
+                od_id=inst.entity_id,
+                approved=(inst.status == "approved"),
+            )
         elif inst.entity_type == "job_requisition":
             from src.recruitment.service import finalize_requisition_decision
 
@@ -453,7 +463,7 @@ async def list_unified_inbox(session: AsyncSession, ctx: TenantContext) -> TaskI
                 category="approval",
                 entity_type=inst.entity_type,
                 entity_id=inst.entity_id,
-                title=inst.entity_type.replace("_", " ").title(),
+                title="OD Request" if inst.entity_type == "od_request" else inst.entity_type.replace("_", " ").title(),
                 subtitle=f"Step {inst.current_step} • Workflow v{inst.workflow_version}",
                 priority=priority,
                 due_at=inst.sla_due_at,

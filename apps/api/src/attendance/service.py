@@ -25,6 +25,7 @@ from src.attendance.models import (
     AttendanceRegularization,
     BiometricApiKey,
     HolidayCalendar,
+    OnDutyRequest,
     Shift,
 )
 from src.attendance.schemas import (
@@ -37,6 +38,8 @@ from src.attendance.schemas import (
     DailyAttendanceItem,
     HolidayCreateRequest,
     HolidayResponse,
+    OnDutyCreateRequest,
+    OnDutyResponse,
     PunchRequest,
     PunchResponse,
     RegularizationCreateRequest,
@@ -48,7 +51,7 @@ from src.attendance.schemas import (
     TodayAttendanceResponse,
 )
 from src.core.database import TenantContext
-from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from src.employees.models import Employee
 from src.identity.dependencies import list_visible_employee_ids, load_actor_grants
 from src.identity.service import write_audit_log
@@ -1217,4 +1220,161 @@ async def lock_attendance_cutoff(
         locked_records=len(rows),
         start_date=payload.start_date,
         end_date=payload.end_date,
+    )
+
+
+def _od_response(row: OnDutyRequest) -> OnDutyResponse:
+    return OnDutyResponse(
+        id=row.id,
+        employee_id=row.employee_id,
+        work_date=row.work_date,
+        start_at=row.start_at,
+        end_at=row.end_at,
+        approval_status=row.approval_status,
+        reason=row.reason,
+    )
+
+
+async def list_od_requests(session: AsyncSession, ctx: TenantContext) -> list[OnDutyResponse]:
+    emp = await _get_actor_employee(session, ctx)
+    rows = (
+        await session.execute(
+            select(OnDutyRequest)
+            .where(
+                OnDutyRequest.tenant_id == ctx.tenant_id,
+                OnDutyRequest.employee_id == emp.id,
+                OnDutyRequest.deleted_at.is_(None),
+            )
+            .order_by(OnDutyRequest.work_date.desc(), OnDutyRequest.created_at.desc())
+        )
+    ).scalars().all()
+    return [_od_response(row) for row in rows]
+
+
+async def submit_od_request(
+    *,
+    session: AsyncSession,
+    ctx: TenantContext,
+    payload: OnDutyCreateRequest,
+) -> OnDutyResponse:
+    if payload.end_at <= payload.start_at:
+        raise ValidationError("OD end time must be after the start time.", code="OD_TIME_RANGE")
+    if payload.start_at.tzinfo is None or payload.end_at.tzinfo is None:
+        raise ValidationError("OD times must include a timezone.", code="OD_TIMEZONE_REQUIRED")
+
+    emp = await _get_actor_employee(session, ctx)
+    daily = (
+        await session.execute(
+            select(AttendanceDaily).where(
+                AttendanceDaily.tenant_id == ctx.tenant_id,
+                AttendanceDaily.employee_id == emp.id,
+                AttendanceDaily.work_date == payload.work_date,
+            )
+        )
+    ).scalar_one_or_none()
+    if daily is not None and daily.is_locked:
+        raise ConflictError(
+            "Attendance for this date is locked for payroll. Process via LOP reversal next cycle.",
+            code="ATTENDANCE_LOCKED",
+        )
+
+    existing = (
+        await session.execute(
+            select(OnDutyRequest.id).where(
+                OnDutyRequest.tenant_id == ctx.tenant_id,
+                OnDutyRequest.employee_id == emp.id,
+                OnDutyRequest.work_date == payload.work_date,
+                OnDutyRequest.approval_status == "pending",
+                OnDutyRequest.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        raise ConflictError("An OD request for this date is already waiting for approval.", code="OD_PENDING")
+
+    row = OnDutyRequest(
+        tenant_id=ctx.tenant_id,
+        employee_id=emp.id,
+        work_date=payload.work_date,
+        start_at=payload.start_at,
+        end_at=payload.end_at,
+        reason=payload.reason.strip(),
+        approval_status="pending",
+        created_by=ctx.identity_id,
+        updated_by=ctx.identity_id,
+    )
+    session.add(row)
+    await session.flush()
+
+    mgr_mid: uuid.UUID | None = None
+    if emp.manager_id is not None:
+        mgr_mid = (
+            await session.execute(
+                select(Employee.membership_id).where(
+                    Employee.id == emp.manager_id, Employee.tenant_id == ctx.tenant_id
+                )
+            )
+        ).scalar_one_or_none()
+
+    await start_approval_instance(
+        session=session,
+        tenant_id=ctx.tenant_id,
+        entity_type="od_request",
+        entity_id=row.id,
+        requester_membership_id=ctx.membership_id,
+        candidate_approvers=[mgr_mid],
+    )
+    return _od_response(row)
+
+
+async def finalize_od_decision(
+    *,
+    session: AsyncSession,
+    ctx: TenantContext,
+    od_id: uuid.UUID,
+    approved: bool,
+) -> None:
+    row = (
+        await session.execute(
+            select(OnDutyRequest).where(
+                OnDutyRequest.id == od_id,
+                OnDutyRequest.tenant_id == ctx.tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        return
+
+    row.approval_status = "approved" if approved else "rejected"
+    row.updated_by = ctx.identity_id
+    if not approved:
+        return
+
+    emp = (
+        await session.execute(
+            select(Employee).where(Employee.id == row.employee_id, Employee.tenant_id == ctx.tenant_id)
+        )
+    ).scalar_one()
+    branch = (
+        await session.execute(select(Branch).where(Branch.id == emp.branch_id, Branch.tenant_id == ctx.tenant_id))
+    ).scalar_one()
+
+    for punch_type, punch_time in (("in", row.start_at), ("out", row.end_at)):
+        session.add(
+            AttendancePunch(
+                tenant_id=ctx.tenant_id,
+                employee_id=emp.id,
+                punch_time_utc=punch_time,
+                punch_type=punch_type,
+                source="od",
+                verification_status="verified",
+            )
+        )
+    await session.flush()
+    await _recompute_daily_for_date(
+        session=session,
+        tenant_id=ctx.tenant_id,
+        employee=emp,
+        branch=branch,
+        work_date=row.work_date,
     )

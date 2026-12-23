@@ -55,7 +55,7 @@ export default function InboxPage() {
 
   React.useEffect(() => {
     const type = new URLSearchParams(window.location.search).get("type");
-    if (type === "leave_request" || type === "attendance_regularization") {
+    if (type === "leave_request" || type === "attendance_regularization" || type === "od_request") {
       setEntityFilter(type);
       setTab("approvals");
     }

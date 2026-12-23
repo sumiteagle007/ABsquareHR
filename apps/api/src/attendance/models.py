@@ -239,3 +239,27 @@ class AttendanceRegularization(TenantScopedMixin, Base):
     approval_status: Mapped[str] = mapped_column(
         String(32), nullable=False, default="pending", server_default=text("'pending'")
     )
+
+
+class OnDutyRequest(TenantScopedMixin, Base):
+    """Official on-duty request for a day worked away from the usual punch location."""
+
+    __tablename__ = "od_requests"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "employee_id"], ["employees.tenant_id", "employees.id"], name="fk_od_req_emp"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid7)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False
+    )
+    employee_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    work_date: Mapped[date] = mapped_column(Date, nullable=False)
+    start_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    end_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    approval_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="pending", server_default=text("'pending'")
+    )

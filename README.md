@@ -34,7 +34,7 @@ KaryaHR is an enterprise-grade, multi-tenant Human Resource Management System (H
 
 ```text
 ├── apps/
-│   ├── api/                 # FastAPI modular monolith, 12 Alembic migrations (89 tables), pytest suite
+│   ├── api/                 # FastAPI modular monolith, 15 Alembic migrations (90 tables), pytest suite
 │   └── web/                 # Next.js 15 multi-role SaaS frontend & AI Co-Pilot drawer
 ├── docs/                    # Complete Product Blueprint, PRD, RBAC Matrix, ERD & Architecture ADRs
 ├── infra/

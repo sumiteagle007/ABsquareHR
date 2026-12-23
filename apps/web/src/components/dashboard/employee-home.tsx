@@ -4,6 +4,9 @@ import * as React from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowDown,
+  ArrowUp,
+  Briefcase,
   CalendarDays,
   CheckCircle2,
   ClipboardList,
@@ -71,11 +74,10 @@ function formatPunchTime(value: string | null): string {
 }
 
 function formatDay(value: string): string {
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    timeZone: "Asia/Kolkata",
-  }).format(new Date(`${value}T00:00:00+05:30`));
+  const date = new Date(`${value}T00:00:00+05:30`);
+  const day = new Intl.DateTimeFormat("en-GB", { day: "2-digit", timeZone: "Asia/Kolkata" }).format(date);
+  const month = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "Asia/Kolkata" }).format(date);
+  return `${day}-${month}`;
 }
 
 export function EmployeeHome() {
@@ -83,6 +85,7 @@ export function EmployeeHome() {
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
   const scrollerRef = React.useRef<HTMLDivElement>(null);
+  const settleTimer = React.useRef<number | null>(null);
   const [activeGroup, setActiveGroup] = React.useState(0);
 
   const permSet = React.useMemo(() => new Set(me?.permissions ?? []), [me]);
@@ -162,12 +165,30 @@ export function EmployeeHome() {
       ],
     });
   }
+  if (permSet.has("attendance.view")) {
+    groups.push({
+      id: "od",
+      title: "OD",
+      icon: Briefcase,
+      links: [
+        { href: "/od", label: "OD", icon: Briefcase, tone: "bg-orange-50 text-orange-700" },
+        { href: "/od?view=history", label: "OD Log History", icon: History, tone: "bg-sky-50 text-sky-700" },
+      ],
+    });
+  }
+  if (permSet.has("attendance.create")) {
+    groups.push({
+      id: "regularization",
+      title: "Regularization",
+      icon: UserRound,
+      links: [{ href: "/attendance?regularize=1", label: "Regularization", icon: Clock, tone: "bg-amber-50 text-amber-700" }],
+    });
+  }
   groups.push({
     id: "employee",
     title: "Employee",
     icon: UserRound,
     links: [
-      { href: "/attendance?regularize=1", label: "Regularization", icon: Clock, tone: "bg-amber-50 text-amber-700" },
       { href: "/holidays", label: "Holiday List", icon: Palmtree, tone: "bg-teal-50 text-teal-700" },
       { href: "/ess", label: "Profile", icon: UserRound, tone: "bg-indigo-50 text-indigo-700" },
     ],
@@ -180,6 +201,12 @@ export function EmployeeHome() {
         label: regularizationPending > 0 ? `Regularization (${regularizationPending})` : "Regularization Approval",
         icon: CheckCircle2,
         tone: "bg-emerald-50 text-emerald-700",
+      });
+      links.push({
+        href: "/inbox?type=od_request",
+        label: "OD Days Approval",
+        icon: Briefcase,
+        tone: "bg-sky-50 text-sky-700",
       });
     }
     if (canApproveLeave) {
@@ -197,13 +224,54 @@ export function EmployeeHome() {
       links,
     });
   }
+  if (permSet.has("attendance.view")) {
+    groups.push({
+      id: "attendance",
+      title: "Attendance",
+      icon: CalendarDays,
+      links: [
+        { href: "/attendance", label: "Attendance Summary", icon: ClipboardList, tone: "bg-violet-50 text-violet-700" },
+        { href: "/attendance?view=history", label: "Attendance History", icon: History, tone: "bg-amber-50 text-amber-700" },
+      ],
+    });
+  }
+
+  const loopSlides = groups.length > 1 ? [groups[groups.length - 1], ...groups, groups[0]] : groups;
+
+  const slideStep = (node: HTMLDivElement): number => {
+    const slide = node.firstElementChild as HTMLElement | null;
+    return slide ? slide.offsetWidth + 12 : node.clientWidth;
+  };
+
+  const settleCarousel = () => {
+    const node = scrollerRef.current;
+    if (!node || groups.length < 2) return;
+    const step = slideStep(node);
+    const index = Math.round(node.scrollLeft / Math.max(step, 1));
+    if (index <= 0) {
+      node.scrollTo({ left: step * groups.length, behavior: "auto" });
+      setActiveGroup(groups.length - 1);
+      return;
+    }
+    if (index >= groups.length + 1) {
+      node.scrollTo({ left: step, behavior: "auto" });
+      setActiveGroup(0);
+      return;
+    }
+    setActiveGroup(index - 1);
+  };
 
   const onScroll = () => {
-    const node = scrollerRef.current;
-    if (!node) return;
-    const index = Math.round(node.scrollLeft / Math.max(node.clientWidth * 0.86, 1));
-    setActiveGroup(Math.min(Math.max(index, 0), groups.length - 1));
+    if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
+    settleTimer.current = window.setTimeout(settleCarousel, 80);
   };
+
+  React.useEffect(() => {
+    const node = scrollerRef.current;
+    if (!node || groups.length < 2) return;
+    node.scrollTo({ left: slideStep(node), behavior: "auto" });
+    setActiveGroup(0);
+  }, [groups.length]);
 
   const hour = Number(
     new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(new Date())
@@ -242,12 +310,14 @@ export function EmployeeHome() {
             <h2 className="text-[15px] font-semibold text-[var(--karya-brand)]">Today&apos;s Attendance</h2>
             <div className="mt-3 flex items-center gap-3">
               <div className="min-w-0 flex-1 space-y-2 text-[14px]">
-                <p>
+                <p className="flex items-center gap-1.5">
+                  <ArrowDown className="h-3.5 w-3.5 text-[var(--karya-success-fg)]" aria-hidden="true" />
                   <span className="text-[var(--karya-success-fg)]">Punch In</span>
                   <span className="text-[var(--karya-text-secondary)]"> : </span>
                   <span className="font-semibold tabular-nums">{formatPunchTime(today?.first_in_utc ?? null)}</span>
                 </p>
-                <p>
+                <p className="flex items-center gap-1.5">
+                  <ArrowUp className="h-3.5 w-3.5 text-[var(--karya-warning-fg)]" aria-hidden="true" />
                   <span className="text-[var(--karya-warning-fg)]">Punch Out</span>
                   <span className="text-[var(--karya-text-secondary)]"> : </span>
                   <span className="font-semibold tabular-nums">
@@ -284,11 +354,11 @@ export function EmployeeHome() {
           onScroll={onScroll}
           className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {groups.map((group) => {
+          {loopSlides.map((group, slideIndex) => {
             const GroupIcon = group.icon;
             return (
               <article
-                key={group.id}
+                key={`${group.id}-${slideIndex}`}
                 className="w-[86%] shrink-0 snap-start rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4 sm:w-[320px]"
               >
                 <div className="flex items-center gap-2 border-b border-[var(--karya-border-default)] pb-3">
@@ -317,11 +387,21 @@ export function EmployeeHome() {
           })}
         </div>
         {groups.length > 1 && (
-          <div className="mt-1 flex justify-center gap-1.5" aria-hidden="true">
+          <div className="mt-1 flex justify-center gap-1.5">
             {groups.map((group, index) => (
-              <span
+              <button
                 key={group.id}
+                type="button"
+                aria-label={`Show ${group.title}`}
+                aria-current={index === activeGroup ? "true" : undefined}
                 className={`h-1.5 rounded-full ${index === activeGroup ? "w-4 bg-[var(--karya-brand)]" : "w-1.5 bg-[var(--karya-border-strong)]"}`}
+                onClick={() => {
+                  const node = scrollerRef.current;
+                  if (!node) return;
+                  const step = slideStep(node);
+                  node.scrollTo({ left: step * (groups.length > 1 ? index + 1 : index), behavior: "smooth" });
+                  setActiveGroup(index);
+                }}
               />
             ))}
           </div>

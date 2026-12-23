@@ -19,6 +19,8 @@ from src.attendance.schemas import (
     DailyAttendanceItem,
     HolidayCreateRequest,
     HolidayResponse,
+    OnDutyCreateRequest,
+    OnDutyResponse,
     PunchRequest,
     PunchResponse,
     RegularizationCreateRequest,
@@ -39,11 +41,13 @@ from src.attendance.service import (
     ingest_biometric_push,
     list_daily_attendance,
     list_holidays,
+    list_od_requests,
     list_policies,
     list_shifts,
     list_team_attendance_members,
     lock_attendance_cutoff,
     record_punch,
+    submit_od_request,
     submit_regularization,
 )
 from src.core.database import TenantContext, activate_tenant_rls, get_platform_db
@@ -198,6 +202,23 @@ async def export_daily(
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.get("/od", response_model=list[OnDutyResponse])
+async def get_od_requests(
+    ctx: TenantContext = Depends(require_permission("attendance.view")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> list[OnDutyResponse]:
+    return await list_od_requests(session, ctx)
+
+
+@router.post("/od", response_model=OnDutyResponse, status_code=201)
+async def post_od_request(
+    payload: OnDutyCreateRequest,
+    ctx: TenantContext = Depends(require_permission("attendance.create")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> OnDutyResponse:
+    return await submit_od_request(session=session, ctx=ctx, payload=payload)
 
 
 @router.post("/regularizations", response_model=RegularizationResponse, status_code=201)
