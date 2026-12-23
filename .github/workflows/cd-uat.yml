@@ -168,8 +168,12 @@ jobs:
             exit 1
           fi
           curl -fsS "${BASE_URL}/login" | grep -q 'Sign in to KaryaHR'
-          PATHS_COUNT=$(curl -fsS "${BASE_URL}/openapi.json" | jq '.paths | length')
-          echo "Verified live HTTPS OpenAPI 3.1 paths on ${BASE_URL}: $PATHS_COUNT"
+          OPENAPI_CODE=$(curl -sS -o /tmp/uat-openapi.json -w '%{http_code}' "${BASE_URL}/openapi.json")
+          if [ "$OPENAPI_CODE" != "404" ]; then
+            echo "Expected /openapi.json to be disabled on UAT staging, got HTTP ${OPENAPI_CODE}."
+            exit 1
+          fi
+          echo "Verified live HTTPS UAT keeps OpenAPI disabled outside development."
 
           {
             echo "## KaryaHR AWS Mumbai (\`ap-south-1\`) HTTPS UAT Deployment Succeeded"
@@ -179,6 +183,6 @@ jobs:
             echo "| **Instance ID** | \`${{ steps.discover.outputs.instance_id }}\` (\`${PUBLIC_IP}\`) |"
             echo "| **Deployed Commit** | \`${TARGET_SHA}\` |"
             echo "| **Web Login UI (TLS 1.3)** | ${BASE_URL}/login |"
-            echo "| **Swagger OpenAPI Docs** | ${BASE_URL}/docs (\`${PATHS_COUNT}\` paths) |"
+            echo "| **OpenAPI Docs** | Disabled on staging (\`/openapi.json\` returns 404) |"
             echo "| **Health Check** | ${BASE_URL}/health (\`200 OK\`) |"
           } >> "$GITHUB_STEP_SUMMARY"
