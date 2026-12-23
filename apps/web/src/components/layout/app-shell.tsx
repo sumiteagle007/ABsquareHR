@@ -26,7 +26,6 @@ import { MobileMenu } from "@/components/layout/mobile-menu";
 import { KaryaLogo } from "@/components/brand/logo";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { CopilotDrawer } from "@/components/layout/copilot-drawer";
-import { Button } from "@/components/ui/button";
 
 interface NotificationFeed {
   items: Array<{
@@ -136,7 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Sidebar me={me} collapsed={collapsed} onToggleCollapse={() => setCollapsed((c) => !c)} />
 
       <div className="flex min-w-0 flex-1 flex-col pb-16 md:pb-0">
-        <header className="sticky top-0 z-30 flex h-14 min-w-0 items-center justify-between gap-2 border-b border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 md:gap-3 md:px-6">
+        <header className="sticky top-0 z-30 flex h-14 min-w-0 items-center gap-2 border-b border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 md:gap-3 md:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-3">
             <button
               type="button"
@@ -158,13 +157,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="hidden h-9 w-80 items-center justify-between rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-canvas)] px-3 text-[13px] text-[var(--karya-text-muted)] hover:border-[var(--karya-border-strong)] sm:flex"
+            aria-label="Search employees, policies, reports"
+            className="hidden h-9 min-w-[11rem] w-[min(100%,23rem)] max-w-[23rem] shrink items-center gap-2 overflow-hidden rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-canvas)] px-3 text-left text-[13px] leading-none text-[var(--karya-text-muted)] hover:border-[var(--karya-border-strong)] sm:flex"
           >
-            <span className="flex items-center gap-2">
-              <Search className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Search employees, policies, reports...</span>
+            <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate whitespace-nowrap">
+              Search employees, policies, reports...
             </span>
-            <kbd className="rounded border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-1.5 py-0.5 font-mono text-[11px]">
+            <kbd className="hidden shrink-0 whitespace-nowrap rounded border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-1.5 py-0.5 font-mono text-[11px] leading-none lg:inline">
               Ctrl K
             </kbd>
           </button>
@@ -193,7 +193,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="hidden h-9 items-center gap-1.5 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-subtle)] px-2.5 text-[12.5px] font-medium text-[var(--karya-brand)] hover:border-[var(--karya-brand)] sm:flex"
               >
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden lg:inline">AI Co-Pilot</span>
+                <span className="hidden xl:inline">AI Co-Pilot</span>
               </button>
             )}
 
@@ -257,8 +257,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
 
             {me && (
-              <div className="hidden items-center gap-2 sm:flex">
-                <span className="text-[13px] font-medium text-[var(--karya-text-primary)]">
+              <div className="hidden items-center gap-2 xl:flex">
+                <span className="max-w-[10rem] truncate text-[13px] font-medium text-[var(--karya-text-primary)]">
                   {me.full_name}
                 </span>
                 {me.mfa_enabled && (
@@ -272,10 +272,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             )}
 
-            <Button variant="ghost" size="sm" onClick={() => void logout()} aria-label="Sign out">
+            <button
+              type="button"
+              onClick={() => void logout()}
+              aria-label="Sign out"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--karya-radius-sm)] px-2 text-[13px] font-medium text-[var(--karya-text-secondary)] hover:bg-[var(--karya-bg-subtle)] hover:text-[var(--karya-text-primary)]"
+            >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Sign out</span>
-            </Button>
+            </button>
           </div>
         </header>
 
