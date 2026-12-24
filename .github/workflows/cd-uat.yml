@@ -51,7 +51,9 @@ jobs:
           cd /opt/absquarehr
           PREV=\$(git -c safe.directory=/opt/absquarehr rev-parse HEAD)
           cp infra/docker/init-db.sql /tmp/absquarehr-init-db.sql.keep
+          git -c safe.directory=/opt/absquarehr remote set-branches origin "*"
           git -c safe.directory=/opt/absquarehr fetch origin
+          git -c safe.directory=/opt/absquarehr fetch origin ${TARGET_SHA}
           git -c safe.directory=/opt/absquarehr checkout -f --detach ${TARGET_SHA}
           cp /tmp/absquarehr-init-db.sql.keep infra/docker/init-db.sql
           docker compose -f docker-compose.uat.yml --env-file .env up -d --build

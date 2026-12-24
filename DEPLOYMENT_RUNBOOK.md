@@ -40,6 +40,6 @@ Google MX records were left unchanged. The sender is `rcm.inquiry@joinabsquare.c
 
 ## GitHub Actions
 
-CI runs on the ABsquareHR repository. After CI succeeds on `main` or `cursor/absquarehr-rebrand-3f8c`, the UAT deploy workflow updates only `absquarehr-uat-server` through `absquarehr-github-actions-role`. GitHub starts that automatic deploy after the workflow file is on `main`. A manual `workflow_dispatch` remains available.
+CI runs on the ABsquareHR repository. After CI succeeds on `main` or `cursor/absquarehr-rebrand-3f8c`, the UAT deploy workflow updates only `absquarehr-uat-server` through `absquarehr-github-actions-role`. The host clone originally tracked only `cursor/absquarehr-rebrand-3f8c`, so the deploy fetches every branch and then the target commit before checking it out. GitHub starts that automatic deploy after the workflow file is on `main`. A manual `workflow_dispatch` remains available.
 
 `absquarehr-github-actions-role` trusts GitHub OIDC subjects for this repository in both forms: `repo:sumiteagle007/ABsquareHR:*` and `repo:sumiteagle007@371767532/ABsquareHR@1510024454:*`. The second form is the subject GitHub sends for this repository.
