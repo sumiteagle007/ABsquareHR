@@ -7,7 +7,7 @@ ABsquareHR is a separate application from KaryaHR. It may use the same AWS accou
 - KaryaHR UAT host `karyahr-uat-server`
 - KaryaHR databases, buckets, IAM roles, and GitHub OIDC trust
 - `www.joinabsquare.com` and `docs.joinabsquare.com`
-- Squarespace DNS, until the record owner adds the records below
+- Squarespace DNS, except the `hrms` record already added for this host
 
 ## Current public DNS
 
@@ -18,13 +18,13 @@ Queried through Google Public DNS on 24 Dec 2026:
 | `joinabsquare.com` NS | `nsc1`–`nsc4.squarespacedns.com` |
 | `www.joinabsquare.com` | CloudFront `dde1dgfvqhinn.cloudfront.net` |
 | `docs.joinabsquare.com` | CloudFront `dt3febimkgh06.cloudfront.net` |
-| `hrms.joinabsquare.com` | No A, AAAA, or CNAME record |
+| `hrms.joinabsquare.com` | A `3.7.43.67` |
 | MX | Google Workspace |
 | SPF | `v=spf1 include:secureserver.net include:_spf.google.com -all` |
 | DMARC | `v=DMARC1; p=none` |
 | CAA | No CAA record published |
 
-`hrms.joinabsquare.com` is not currently served by the KaryaHR AWS account. That account has no Route 53 zone.
+`hrms.joinabsquare.com` is served by the isolated ABsquareHR host. The KaryaHR AWS account has no Route 53 zone. A leftover record for `hrms.joinabsquare.com.joinabsquare.com` can be deleted in Squarespace. It is not used by the site.
 
 ## ABsquareHR host
 
@@ -35,12 +35,12 @@ Created on 24 Dec 2026, separate from `karyahr-uat-server`:
 | Name | `absquarehr-uat-server` |
 | Region | `ap-south-1` |
 | Elastic IP | `3.7.43.67` |
-| Current URL | `http://3.7.43.67` |
-| Health | `http://3.7.43.67/health` |
+| Public URL | `https://hrms.joinabsquare.com` |
+| Health | `https://hrms.joinabsquare.com/health` |
 
-The stack is running over HTTP on that address. HTTPS waits until the Squarespace `hrms` record points at `3.7.43.67`. After that record resolves, set `UAT_SITE_ADDRESS=hrms.joinabsquare.com` and `COOKIE_SECURE=true`, then restart the stack.
+Public DNS for `hrms.joinabsquare.com` points at `3.7.43.67`. Caddy issued a Let's Encrypt certificate for that name. HTTP redirects to HTTPS. `COOKIE_SECURE` is true.
 
-## Records to add
+## DNS records
 
 | Type | Name | Value | Purpose |
 |---|---|---|---|
