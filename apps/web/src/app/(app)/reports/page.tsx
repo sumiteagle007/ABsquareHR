@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Download, FileBarChart2, History } from "lucide-react";
+import { DownloadSimple, ChartBar, ClockCounterClockwise } from "@phosphor-icons/react";
 import { apiFetch } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { formatLabel } from "@/lib/format-label";
+import { useUrlTab } from "@/lib/url-state";
 import { PageHeader } from "@/components/ui/page-header";
 
 interface ReportCatalogItem {
@@ -49,7 +50,7 @@ export default function ReportsPage() {
   const canExport = Boolean(me?.permissions.includes("reports.export"));
   const canViewAudit = Boolean(me?.permissions.includes("audit.view"));
 
-  const [tab, setTab] = React.useState("library");
+  const [tab, setTab] = useUrlTab("library");
   const [selectedCode, setSelectedCode] = React.useState("");
   const [dateFrom, setDateFrom] = React.useState("");
   const [dateTo, setDateTo] = React.useState("");
@@ -137,7 +138,7 @@ export default function ReportsPage() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2 font-medium text-[14px]">
-                      <FileBarChart2 className="h-4 w-4 text-[var(--absquare-brand)]" />
+                      <ChartBar size={16} className="text-[var(--absquare-brand)]" />
                       <span>{rep.name}</span>
                     </span>
                     <StatusBadge tone="neutral">{formatLabel(rep.category)}</StatusBadge>
@@ -170,7 +171,7 @@ export default function ReportsPage() {
                       className="h-10"
                       onClick={() => void handleExportCsv()}
                     >
-                      <Download className="h-4 w-4" />
+                      <DownloadSimple size={16} />
                       <span>Export CSV</span>
                     </Button>
                   )}
@@ -229,7 +230,7 @@ export default function ReportsPage() {
               (activityQ.data ?? []).map((ev) => (
                 <div key={ev.id} className="flex items-center justify-between px-4 py-3 text-[13px]">
                   <div className="flex items-center gap-2.5">
-                    <History className="h-4 w-4 text-[var(--absquare-text-muted)]" />
+                    <ClockCounterClockwise size={16} className="text-[var(--absquare-text-muted)]" />
                     <div>
                       <span className="font-mono text-[12px] font-medium">{ev.action}</span>
                       <span className="ml-2 text-[12px] text-[var(--absquare-text-secondary)]">

@@ -12,7 +12,14 @@ import {
   useTable,
   type RowData,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, Columns3, Search } from "lucide-react";
+import { parseAsString, useQueryState } from "nuqs";
+import {
+  ArrowDown,
+  ArrowUp,
+  Columns,
+  DownloadSimple,
+  MagnifyingGlass,
+} from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -48,6 +55,11 @@ function rowSearchText<T>(col: DataColumn<T>, row: T): string {
   }
 }
 
+function csvEscape(value: string): string {
+  if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
+  return value;
+}
+
 export function DataTable<T>({
   columns,
   rows,
@@ -62,6 +74,10 @@ export function DataTable<T>({
   total,
   onPageChange,
   searchPlaceholder = "Search records",
+  urlKey,
+  exportName,
+  hideSearch = false,
+  filtered = false,
 }: {
   columns: DataColumn<T>[];
   rows: T[];
@@ -76,10 +92,19 @@ export function DataTable<T>({
   total?: number;
   onPageChange?: (nextPage: number) => void;
   searchPlaceholder?: string;
+  urlKey?: string;
+  exportName?: string;
+  hideSearch?: boolean;
+  filtered?: boolean;
 }) {
   const [hiddenCols, setHiddenCols] = React.useState<Record<string, boolean>>({});
   const [colMenuOpen, setColMenuOpen] = React.useState(false);
-  const [query, setQuery] = React.useState("");
+  const [localQuery, setLocalQuery] = React.useState("");
+  const [urlQuery, setUrlQuery] = useQueryState(urlKey ?? "__table_q", parseAsString);
+  const query = urlKey ? (urlQuery ?? "") : localQuery;
+  const setQuery = urlKey
+    ? (value: string) => setUrlQuery(value || null)
+    : setLocalQuery;
   const [density, setDensity] = React.useState<"comfortable" | "compact">("comfortable");
   const [widths, setWidths] = React.useState<Record<string, number>>({});
 
@@ -141,25 +166,49 @@ export function DataTable<T>({
     window.addEventListener("mouseup", onUp);
   };
 
-  const totalCount = total ?? rows.length;
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const downloadCsv = () => {
+    const header = visibleColumns.map((col) => csvEscape(col.header)).join(",");
+    const lines = modelRows.map((row) =>
+      visibleColumns
+        .map((col) => csvEscape(rowSearchText(col, row.original as T)))
+        .join(",")
+    );
+    const blob = new Blob([[header, ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${exportName ?? "records"}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const totalCount = query ? modelRows.length : (total ?? rows.length);
+  const totalPages = Math.max(1, Math.ceil((total ?? rows.length) / pageSize));
   const cellPad = density === "compact" ? "px-3 py-1.5" : "px-4 py-2.5";
+  const isFiltered = Boolean(query) || filtered;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] shadow-xs">
-      <div className="flex flex-col gap-2 border-b border-[var(--absquare-border-default)] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-        <label className="relative min-w-0 flex-1">
-          <span className="sr-only">{searchPlaceholder}</span>
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--absquare-text-muted)]" />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={searchPlaceholder}
-            className="h-9 w-full rounded-lg border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-canvas)] pl-8 pr-3 text-[13px] sm:max-w-xs"
-          />
-        </label>
+    <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-xs">
+      <div className="flex flex-col gap-2 border-b border-[var(--border-subtle)] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+        {hideSearch ? (
+          <div className="min-w-0 flex-1" />
+        ) : (
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">{searchPlaceholder}</span>
+            <MagnifyingGlass
+              size={14}
+              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+            />
+            <input
+              value={query}
+              onChange={(event) => void setQuery(event.target.value)}
+              placeholder={searchPlaceholder}
+              className="h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-canvas)] pl-8 pr-3 text-[13px] sm:max-w-xs"
+            />
+          </label>
+        )}
         <div className="flex items-center justify-between gap-2 sm:justify-end">
-          <span className="tabular-nums text-[12px] text-[var(--absquare-text-secondary)]">
+          <span className="tabular-nums text-[12px] text-[var(--text-secondary)]">
             {totalCount} record{totalCount === 1 ? "" : "s"}
           </span>
           <Button
@@ -169,6 +218,10 @@ export function DataTable<T>({
           >
             {density === "compact" ? "Comfortable" : "Compact"}
           </Button>
+          <Button variant="ghost" size="sm" onClick={downloadCsv}>
+            <DownloadSimple size={14} aria-hidden="true" />
+            <span>CSV</span>
+          </Button>
           <div className="relative">
             <Button
               variant="ghost"
@@ -176,15 +229,15 @@ export function DataTable<T>({
               onClick={() => setColMenuOpen((value) => !value)}
               aria-expanded={colMenuOpen}
             >
-              <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
+              <Columns size={14} aria-hidden="true" />
               <span>Columns</span>
             </Button>
             {colMenuOpen && (
-              <div className="absolute right-0 z-20 mt-1 w-48 rounded-lg border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-2 shadow-md">
+              <div className="absolute right-0 z-20 mt-1 w-48 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2 shadow-md">
                 {columns.map((col) => (
                   <label
                     key={col.key}
-                    className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-[13px] hover:bg-[var(--absquare-bg-subtle)]"
+                    className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-[13px] hover:bg-[var(--surface-recessed)]"
                   >
                     <input
                       type="checkbox"
@@ -209,14 +262,23 @@ export function DataTable<T>({
           <Skeleton className="h-9 w-full" />
         </div>
       ) : modelRows.length === 0 ? (
-        <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} className="rounded-none border-0" />
+        <EmptyState
+          title={isFiltered ? "No matching records" : emptyTitle}
+          description={
+            isFiltered
+              ? "Try a different search or filter."
+              : emptyDescription
+          }
+          action={isFiltered ? undefined : emptyAction}
+          className="rounded-none border-0"
+        />
       ) : (
         <>
-          <div className="hidden overflow-x-auto md:block">
+          <div className="hidden max-h-[70vh] overflow-auto md:block">
             <table className="w-full border-collapse text-left text-[13px]">
-              <thead className="sticky top-0 bg-[var(--absquare-bg-subtle)] text-[11px] font-semibold uppercase tracking-wider text-[var(--absquare-text-secondary)]">
+              <thead className="sticky top-0 z-10 bg-[var(--surface-recessed)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 {table.getHeaderGroups().map((group) => (
-                  <tr key={group.id} className="border-b border-[var(--absquare-border-default)]">
+                  <tr key={group.id} className="border-b border-[var(--border-subtle)]">
                     {group.headers.map((header) => {
                       const col = columns.find((item) => item.key === header.column.id);
                       if (!col || hiddenCols[col.key]) return null;
@@ -232,13 +294,13 @@ export function DataTable<T>({
                             <button
                               type="button"
                               onClick={header.column.getToggleSortingHandler()}
-                              className="inline-flex items-center gap-1 hover:text-[var(--absquare-text-primary)]"
+                              className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]"
                             >
                               <span>{col.header}</span>
                               {sorted === "asc" ? (
-                                <ArrowUp className="h-3 w-3" />
+                                <ArrowUp size={12} />
                               ) : sorted === "desc" ? (
-                                <ArrowDown className="h-3 w-3" />
+                                <ArrowDown size={12} />
                               ) : null}
                             </button>
                           ) : (
@@ -248,7 +310,7 @@ export function DataTable<T>({
                             role="separator"
                             aria-orientation="vertical"
                             onMouseDown={(event) => startResize(col.key, event.clientX, width ?? 150)}
-                            className="absolute bottom-1 right-0 top-1 w-1.5 cursor-col-resize hover:bg-[var(--absquare-border-strong)]"
+                            className="absolute bottom-1 right-0 top-1 w-1.5 cursor-col-resize hover:bg-[var(--border-strong)]"
                           />
                         </th>
                       );
@@ -256,13 +318,13 @@ export function DataTable<T>({
                   </tr>
                 ))}
               </thead>
-              <tbody className="divide-y divide-[var(--absquare-border-default)]">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {modelRows.map((row) => (
                   <tr
                     key={row.id}
                     onClick={onRowClick ? () => onRowClick(row.original as T) : undefined}
                     className={cn(
-                      "transition-colors hover:bg-[var(--absquare-bg-subtle)]",
+                      "transition-colors hover:bg-[var(--surface-recessed)]",
                       onRowClick && "cursor-pointer"
                     )}
                   >
@@ -273,7 +335,7 @@ export function DataTable<T>({
                           key={cell.id}
                           className={cn(
                             cellPad,
-                            "text-[var(--absquare-text-primary)]",
+                            "text-[var(--text-primary)]",
                             col?.align === "right" && "tabular-nums text-right"
                           )}
                         >
@@ -287,7 +349,7 @@ export function DataTable<T>({
             </table>
           </div>
 
-          <ul className="divide-y divide-[var(--absquare-border-default)] md:hidden">
+          <ul className="divide-y divide-[var(--border-subtle)] md:hidden">
             {modelRows.map((row) => (
               <li key={row.id}>
                 <div
@@ -307,7 +369,7 @@ export function DataTable<T>({
                   className="flex min-h-[44px] w-full flex-col gap-2 px-4 py-3 text-left"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 text-[14px] font-medium text-[var(--absquare-text-primary)]">
+                    <div className="min-w-0 text-[14px] font-medium text-[var(--text-primary)]">
                       {titleColumn?.render(row.original as T)}
                     </div>
                     {statusColumn && <div className="shrink-0">{statusColumn.render(row.original as T)}</div>}
@@ -315,8 +377,8 @@ export function DataTable<T>({
                   <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
                     {detailColumns.slice(0, 3).map((col) => (
                       <div key={col.key} className="min-w-0">
-                        <dt className="text-[11px] text-[var(--absquare-text-muted)]">{col.header}</dt>
-                        <dd className="truncate text-[13px] text-[var(--absquare-text-secondary)]">
+                        <dt className="text-[11px] text-[var(--text-muted)]">{col.header}</dt>
+                        <dd className="truncate text-[13px] text-[var(--text-secondary)]">
                           {col.render(row.original as T)}
                         </dd>
                       </div>
@@ -330,7 +392,7 @@ export function DataTable<T>({
       )}
 
       {onPageChange && totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-[var(--absquare-border-default)] px-4 py-2.5 text-[12px] text-[var(--absquare-text-secondary)]">
+        <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-4 py-2.5 text-[12px] text-[var(--text-secondary)]">
           <span className="tabular-nums">
             Page {page} of {totalPages}
           </span>

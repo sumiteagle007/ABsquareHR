@@ -61,6 +61,11 @@ const LABELS: Record<string, string> = {
   dry_run: "Dry Run",
   disbursed: "Disbursed",
   review: "Review",
+  paid: "Paid",
+  completed: "Completed",
+  ready: "Ready",
+  wfh: "Work From Home",
+  regularization: "Regularization",
 };
 
 const SUCCESS = new Set([

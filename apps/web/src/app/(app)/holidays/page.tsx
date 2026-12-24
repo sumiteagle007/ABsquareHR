@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, FileSpreadsheet, Plus } from "lucide-react";
+import { DownloadSimple, FileXls, Plus } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
@@ -216,12 +216,12 @@ export default function HolidaysPage() {
               <>
                 <Button type="button" variant="outline" onClick={() => setAddOpen(true)}>
                   <span className="inline-flex items-center gap-2">
-                    <Plus className="h-4 w-4" /> Add holiday
+                    <Plus size={16} /> Add holiday
                   </span>
                 </Button>
                 <Button type="button" onClick={() => setImportOpen(true)}>
                   <span className="inline-flex items-center gap-2">
-                    <FileSpreadsheet className="h-4 w-4" /> Upload list
+                    <FileXls size={16} /> Upload list
                   </span>
                 </Button>
               </>
@@ -367,12 +367,12 @@ export default function HolidaysPage() {
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" onClick={() => void downloadTemplate("xlsx")}>
               <span className="inline-flex items-center gap-2">
-                <Download className="h-4 w-4" /> Excel template
+                <DownloadSimple size={16} /> Excel template
               </span>
             </Button>
             <Button type="button" variant="outline" onClick={() => void downloadTemplate("csv")}>
               <span className="inline-flex items-center gap-2">
-                <Download className="h-4 w-4" /> CSV template
+                <DownloadSimple size={16} /> CSV template
               </span>
             </Button>
           </div>

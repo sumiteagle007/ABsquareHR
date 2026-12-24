@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { formatLabel } from "@/lib/format-label";
+import { useUrlTab } from "@/lib/url-state";
 import { PageHeader } from "@/components/ui/page-header";
 
 interface AssignedSow {
@@ -121,7 +122,7 @@ export default function ProductionPage() {
   const { pushToast } = useToast();
   const canApprove = Boolean(me?.permissions.includes("production.approve"));
   const canCatalog = Boolean(me?.permissions.includes("production.catalog"));
-  const [tab, setTab] = React.useState("sheet");
+  const [tab, setTab] = useUrlTab("sheet");
 
   const sheetQ = useQuery({
     queryKey: ["production", "today", me?.tenant_id],
@@ -422,7 +423,7 @@ export default function ProductionPage() {
                   ])
                 }
               >
-                <Plus className="h-4 w-4" aria-hidden="true" />
+                <Plus size={16} aria-hidden="true" />
                 Add aux row
               </Button>
               <ul className="text-[13px]">

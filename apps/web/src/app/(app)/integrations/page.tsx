@@ -2,20 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Copy,
-  FileDown,
-  FileSpreadsheet,
-  KeyRound,
-  Lock,
-  MailCheck,
-  MessageCircle,
-  Play,
-  Plus,
-  Send,
-  ShieldOff,
-  Webhook,
-} from "lucide-react";
+import { Copy, DownloadSimple, FileXls, Key, Lock, EnvelopeSimple, ChatCircle, Play, Plus, PaperPlaneTilt, ShieldSlash, WebhooksLogo } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { copyToClipboard } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
@@ -29,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { formatLabel } from "@/lib/format-label";
+import { useUrlTab } from "@/lib/url-state";
 import { PageHeader } from "@/components/ui/page-header";
 
 interface PayrollRunOption {
@@ -179,7 +167,7 @@ export default function IntegrationsPage() {
     : canFinanceExport
       ? "finance"
       : "developer";
-  const [tab, setTab] = React.useState<string>(initialTab);
+  const [tab, setTab] = useUrlTab(initialTab);
 
   // Finance Sync state
   const [selectedRunId, setSelectedRunId] = React.useState("");
@@ -632,7 +620,7 @@ export default function IntegrationsPage() {
           <div className="space-y-5">
             <div className="flex justify-end">
               <Button size="sm" onClick={() => setReportDrawerOpen(true)}>
-                <Plus className="h-3.5 w-3.5" />
+                <Plus size={14} />
                 <span>New Custom Report &amp; Schedule</span>
               </Button>
             </div>
@@ -670,7 +658,7 @@ export default function IntegrationsPage() {
                         variant="outline"
                         onClick={() => runCustomReportMut.mutate(cr.id)}
                       >
-                        <Play className="h-3.5 w-3.5" />
+                        <Play size={14} />
                         <span>Run Preview</span>
                       </Button>
                       <Button
@@ -678,7 +666,7 @@ export default function IntegrationsPage() {
                         variant="outline"
                         onClick={() => void downloadCustomReportCsv(cr.id, cr.name)}
                       >
-                        <FileDown className="h-3.5 w-3.5" />
+                        <DownloadSimple size={14} />
                         <span>CSV</span>
                       </Button>
                       <Button
@@ -686,7 +674,7 @@ export default function IntegrationsPage() {
                         variant="ghost"
                         onClick={() => sendScheduledMut.mutate(cr.id)}
                       >
-                        <MailCheck className="h-3.5 w-3.5" />
+                        <EnvelopeSimple size={14} />
                         <span>Send Email Now</span>
                       </Button>
                     </div>
@@ -752,7 +740,7 @@ export default function IntegrationsPage() {
                     disabled={!selectedRunId}
                     onClick={() => void downloadJvFile("tally_xml")}
                   >
-                    <FileSpreadsheet className="h-3.5 w-3.5" />
+                    <FileXls size={14} />
                     <span>Tally Prime XML</span>
                   </Button>
                   <Button
@@ -761,7 +749,7 @@ export default function IntegrationsPage() {
                     disabled={!selectedRunId}
                     onClick={() => void downloadJvFile("zoho_csv")}
                   >
-                    <FileDown className="h-3.5 w-3.5" />
+                    <DownloadSimple size={14} />
                     <span>Zoho Books CSV</span>
                   </Button>
                 </div>
@@ -832,7 +820,7 @@ export default function IntegrationsPage() {
                       loading={directPayoutMut.isPending}
                       onClick={() => directPayoutMut.mutate()}
                     >
-                      <Send className="h-3.5 w-3.5" />
+                      <PaperPlaneTilt size={14} />
                       <span>Generate API Disbursal Batch</span>
                     </Button>
                   </div>
@@ -890,7 +878,7 @@ export default function IntegrationsPage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card className="space-y-4 p-5">
               <div className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-[var(--absquare-brand)]" />
+                <Key size={16} className="text-[var(--absquare-brand)]" />
                 <h2 className="text-[15px] font-semibold">Scoped Public REST API Keys</h2>
               </div>
               <Input
@@ -923,7 +911,7 @@ export default function IntegrationsPage() {
                       pushToast({ tone: "info", title: "API key copied." });
                     }}
                   >
-                    <Copy className="h-3.5 w-3.5" />
+                    <Copy size={14} />
                   </Button>
                 </div>
               )}
@@ -950,7 +938,7 @@ export default function IntegrationsPage() {
                         variant="ghost"
                         onClick={() => revokeKeyMut.mutate(k.id)}
                       >
-                        <ShieldOff className="h-3.5 w-3.5" />
+                        <ShieldSlash size={14} />
                         <span>Revoke</span>
                       </Button>
                     )}
@@ -961,7 +949,7 @@ export default function IntegrationsPage() {
 
             <Card className="space-y-4 p-5">
               <div className="flex items-center gap-2">
-                <Webhook className="h-4 w-4 text-[var(--absquare-brand)]" />
+                <WebhooksLogo size={16} className="text-[var(--absquare-brand)]" />
                 <h2 className="text-[15px] font-semibold">
                   SSRF-Protected HTTPS Webhooks (HMAC-SHA256)
                 </h2>
@@ -1026,7 +1014,7 @@ export default function IntegrationsPage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card className="space-y-4 p-5">
               <div className="flex items-center gap-2">
-                <MessageCircle className="h-4 w-4 text-[var(--absquare-brand)]" />
+                <ChatCircle size={16} className="text-[var(--absquare-brand)]" />
                 <h2 className="text-[15px] font-semibold">
                   SMS (Indian DLT) &amp; WhatsApp Business Alerts
                 </h2>
@@ -1079,7 +1067,7 @@ export default function IntegrationsPage() {
 
             <Card className="space-y-4 p-5">
               <div className="flex items-center gap-2">
-                <Lock className="h-4 w-4 text-[var(--absquare-brand)]" />
+                <Lock size={16} className="text-[var(--absquare-brand)]" />
                 <h2 className="text-[15px] font-semibold">
                   Enterprise SSO (Google OIDC / Microsoft Entra / SAML 2.0)
                 </h2>

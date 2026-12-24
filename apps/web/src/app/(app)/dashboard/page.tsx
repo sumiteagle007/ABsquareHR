@@ -16,6 +16,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import { PageShell } from "@/components/ui/page-header";
+import { Sparkline } from "@/components/ui/sparkline";
 
 interface LeaveBalanceSummary {
   leave_type_id: string;
@@ -106,6 +107,24 @@ export default function DashboardPage() {
     queryFn: () => apiFetch<TodayAttItem>("/attendance/today", { token }),
   });
 
+  const weekRange = React.useMemo(() => {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(end.getDate() - 6);
+    const iso = (value: Date) => value.toISOString().slice(0, 10);
+    return { start: iso(start), end: iso(end) };
+  }, []);
+
+  const weekAttQ = useQuery({
+    queryKey: ["attendance", "daily-week", me?.tenant_id, weekRange.start, weekRange.end],
+    enabled: Boolean(token && me?.employee_id && permSet.has("attendance.view")),
+    queryFn: () =>
+      apiFetch<Array<{ worked_mins: number }>>(
+        `/attendance/daily?start_date=${weekRange.start}&end_date=${weekRange.end}&scope=self`,
+        { token }
+      ),
+  });
+
   const inboxQ = useQuery({
     queryKey: ["dashboard", "inbox", me?.tenant_id],
     enabled: Boolean(token && canViewInbox),
@@ -141,8 +160,8 @@ export default function DashboardPage() {
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
           <KpiCard
-            label="Today’s attendance"
-            value={todayAttQ.data ? formatLabel(todayAttQ.data.status) : me.employee_id ? "Not punched" : "Unlinked"}
+            label="Hours today"
+            value={todayAttQ.data ? `${(todayAttQ.data.worked_mins / 60).toFixed(1)}h` : me.employee_id ? "0.0h" : "Unlinked"}
             hint={
               todayAttQ.data
                 ? `${(todayAttQ.data.worked_mins / 60).toFixed(1)} hrs logged today`
@@ -151,6 +170,7 @@ export default function DashboardPage() {
             href="/attendance"
             domain="time"
             icon={<FingerprintSimple size={20} weight="duotone" />}
+            sparkline={<Sparkline values={(weekAttQ.data ?? []).map((row) => row.worked_mins)} />}
           />
           <KpiCard
             label="Available paid leave"

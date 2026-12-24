@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, FileSpreadsheet, Plus, Search } from "lucide-react";
+import { DownloadSimple, FileXls, Plus, MagnifyingGlass } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { generateId } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useToast } from "@/components/ui/toast";
 import { formatLabel } from "@/lib/format-label";
+import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   assignableWorkspaceRoles,
@@ -70,9 +71,9 @@ export default function EmployeesPage() {
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
 
-  const [search, setSearch] = React.useState("");
-  const [statusFilter, setStatusFilter] = React.useState("");
-  const [page, setPage] = React.useState(1);
+  const [search, setSearch] = useQueryState("q", parseAsString.withDefault(""));
+  const [statusFilter, setStatusFilter] = useQueryState("status", parseAsString.withDefault(""));
+  const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
 
   const [addOpen, setAddOpen] = React.useState(false);
   const [importOpen, setImportOpen] = React.useState(false);
@@ -320,11 +321,11 @@ export default function EmployeesPage() {
           {canCreate && (
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => setImportOpen(true)}>
-                <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+                <FileXls size={16} aria-hidden="true" />
                 Bulk Import Excel
               </Button>
               <Button onClick={() => setAddOpen(true)}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
+                <Plus size={16} aria-hidden="true" />
                 Add Employee
               </Button>
             </div>
@@ -333,12 +334,12 @@ export default function EmployeesPage() {
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[220px] max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[var(--absquare-text-muted)]" />
+            <MagnifyingGlass size={16} className="pointer-events-none absolute left-3 top-3 text-[var(--absquare-text-muted)]" />
             <input
               value={search}
               onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
+                void setSearch(e.target.value);
+                void setPage(1);
               }}
               placeholder="Search name, EMP ID, or email..."
               className="h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] pl-9 pr-3 text-[14px]"
@@ -348,8 +349,8 @@ export default function EmployeesPage() {
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPage(1);
+              void setStatusFilter(e.target.value);
+              void setPage(1);
             }}
             className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
           >
@@ -362,13 +363,16 @@ export default function EmployeesPage() {
         </div>
 
         <DataTable
+          hideSearch
+          filtered={Boolean(search.trim() || statusFilter)}
+          exportName="employees"
           columns={columns}
           rows={listQ.data?.items ?? []}
           rowKey={(r) => r.id}
           isLoading={listQ.isLoading}
           total={listQ.data?.total ?? 0}
           page={page}
-          onPageChange={setPage}
+          onPageChange={(nextPage) => void setPage(nextPage)}
           onRowClick={(r) => router.push(`/employees/${r.id}`)}
           emptyTitle="No employees added yet"
           emptyDescription="Import your workforce via Excel or add your first employee."
@@ -535,7 +539,7 @@ export default function EmployeesPage() {
             loading={templateDownloading}
             onClick={() => void downloadImportTemplate()}
           >
-            <Download className="h-4 w-4" /> Download .xlsx Import Template
+            <DownloadSimple size={16} /> Download .xlsx Import Template
           </Button>
 
           <input

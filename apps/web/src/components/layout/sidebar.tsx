@@ -42,7 +42,7 @@ export function Sidebar({
     <aside
       aria-label="Primary navigation"
       className={cn(
-        "hidden flex-col border-r border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] transition-[width] duration-150 md:flex",
+        "hidden flex-col border-r border-[var(--border-subtle)] bg-[var(--surface-recessed)] transition-[width] duration-150 md:flex",
         collapsed ? "w-[4.5rem]" : "w-[17.5rem]"
       )}
     >

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { generateId } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
@@ -17,6 +17,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatLabel } from "@/lib/format-label";
+import { useUrlTab } from "@/lib/url-state";
 
 interface Branch {
   id: string;
@@ -67,7 +68,7 @@ export default function OrganizationPage() {
   const canEdit = permissions.has("org.edit");
   const canDelete = permissions.has("org.delete");
 
-  const [tab, setTab] = React.useState("branches");
+  const [tab, setTab] = useUrlTab("branches");
   const [drawerOpen, setDrawerOpen] = React.useState(false);
 
   const [name, setName] = React.useState("");
@@ -371,7 +372,7 @@ export default function OrganizationPage() {
           />
           {tab !== "settings" && canCreate && (
             <Button onClick={() => setDrawerOpen(true)}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <Plus size={16} aria-hidden="true" />
               Add {tab === "branches" ? "Branch" : tab === "departments" ? "Department" : tab === "designations" ? "Designation" : "Pay Group"}
             </Button>
           )}

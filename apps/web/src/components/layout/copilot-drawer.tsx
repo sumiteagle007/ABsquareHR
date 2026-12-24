@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, BookMarked, Send, ShieldAlert, Sparkles } from "lucide-react";
+import { ArrowUpRight, BookmarkSimple, PaperPlaneTilt, ShieldWarning, Sparkle } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { StatusBadge } from "@/components/ui/badge";
@@ -101,7 +101,7 @@ export function CopilotDrawer({
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] px-3 py-2 text-[12px]">
           <span className="flex items-center gap-1.5 text-[var(--absquare-text-secondary)]">
-            <Sparkles className="h-3.5 w-3.5 text-[var(--absquare-brand)]" />
+            <Sparkle size={14} className="text-[var(--absquare-brand)]" />
             <span>Need charts, CSV exports, or announcement drafts?</span>
           </span>
           <Link
@@ -110,7 +110,7 @@ export function CopilotDrawer({
             className="inline-flex items-center gap-1 font-medium text-[var(--absquare-brand)] hover:underline"
           >
             <span>Open AI Co-Pilot</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
+            <ArrowUpRight size={14} />
           </Link>
         </div>
 
@@ -153,7 +153,7 @@ export function CopilotDrawer({
             loading={askMut.isPending}
             disabled={prompt.trim().length < 3}
           >
-            <Send className="h-3.5 w-3.5" />
+            <PaperPlaneTilt size={14} />
             <span>Ask</span>
           </Button>
         </form>
@@ -173,7 +173,7 @@ export function CopilotDrawer({
 
             {lastExchange.guardrail_status !== "allowed" && (
               <div className="flex items-center gap-2 rounded bg-red-50/80 px-2.5 py-1.5 text-[12px] text-red-900">
-                <ShieldAlert className="h-4 w-4 shrink-0" />
+                <ShieldWarning size={16} className="shrink-0" />
                 <span>Guardrail Enforced — Action blocked &amp; recorded in Audit Trail.</span>
               </div>
             )}
@@ -185,7 +185,7 @@ export function CopilotDrawer({
             {lastExchange.citations.length > 0 && (
               <div className="space-y-1.5 border-t border-[var(--absquare-border-default)] pt-2.5">
                 <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--absquare-text-secondary)]">
-                  <BookMarked className="h-3.5 w-3.5 text-[var(--absquare-brand)]" />
+                  <BookmarkSimple size={14} className="text-[var(--absquare-brand)]" />
                   <span>Verified Policy Sources</span>
                 </div>
                 {lastExchange.citations.map((c) => (

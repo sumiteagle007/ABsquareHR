@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Plus, Receipt } from "lucide-react";
+import { CheckCircle, Plus, Receipt } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
@@ -214,12 +214,12 @@ export default function ExpensesPage() {
           <div className="flex gap-2">
             {canCreateCat && (
               <Button variant="secondary" size="sm" onClick={() => setCatOpen(true)}>
-                <Plus className="h-4 w-4" />
+                <Plus size={16} />
                 <span>Add Category</span>
               </Button>
             )}
             <Button size="sm" onClick={() => setSubmitOpen(true)}>
-              <Receipt className="h-4 w-4" />
+              <Receipt size={16} />
               <span>Submit Claim</span>
             </Button>
           </div>
@@ -334,7 +334,7 @@ export default function ExpensesPage() {
                     loading={mgrMut.isPending}
                     onClick={() => mgrMut.mutate({ id: selectedClaim.id, decision: "approve" })}
                   >
-                    <CheckCircle2 className="h-4 w-4" />
+                    <CheckCircle size={16} />
                     <span>Manager Approve</span>
                   </Button>
                   <Button

@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { PageHeader, PageShell } from "@/components/ui/page-header";
+import { useUrlTab } from "@/lib/url-state";
 
 interface BreakSession {
   id: string;
@@ -84,7 +85,7 @@ export default function BreaksPage() {
   );
   const canPickEmployees = Boolean(me?.permissions.includes("emp.view"));
 
-  const [tab, setTab] = React.useState("history");
+  const [tab, setTab] = useUrlTab("history");
   const [startDate, setStartDate] = React.useState(todayIso);
   const [endDate, setEndDate] = React.useState(todayIso);
   const [employeeId, setEmployeeId] = React.useState("");

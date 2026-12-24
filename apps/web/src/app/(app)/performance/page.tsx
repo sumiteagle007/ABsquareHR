@@ -2,17 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Award,
-  CheckCircle2,
-  FileDown,
-  MessageSquarePlus,
-  Plus,
-  Sparkles,
-  Star,
-  Target,
-  TrendingUp,
-} from "lucide-react";
+import { Medal, CheckCircle, DownloadSimple, ChatCircleDots, Plus, Sparkle, Star, Target, TrendUp } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
@@ -25,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { formatLabel } from "@/lib/format-label";
+import { useUrlTab } from "@/lib/url-state";
 import { PageHeader } from "@/components/ui/page-header";
 
 interface DesignationOption {
@@ -165,7 +156,7 @@ export default function PerformancePage() {
     canCalibrate && canViewComp && me?.permissions.includes("emp.compensation.create")
   );
 
-  const [tab, setTab] = React.useState<string>("goals");
+  const [tab, setTab] = useUrlTab("goals");
   const [selectedCycleId, setSelectedCycleId] = React.useState<string>("");
 
   // Drawers
@@ -699,7 +690,7 @@ export default function PerformancePage() {
         r.calibrated_rating ? (
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 tabular-nums font-semibold">
-              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+              <Star size={14} className="fill-amber-400 text-amber-500" />
               {r.calibrated_rating}/{r.rating_scale_max}
             </span>
             {r.final_band_code && (
@@ -769,13 +760,13 @@ export default function PerformancePage() {
             )}
             {(canSelf || canManagerEdit) && selectedCycleId && (
               <Button size="sm" variant="outline" onClick={() => setGoalDrawerOpen(true)}>
-                <Target className="h-3.5 w-3.5" />
+                <Target size={14} />
                 <span>Add KPI / Goal</span>
               </Button>
             )}
             {canManageCycles && (
               <Button size="sm" onClick={() => setCycleDrawerOpen(true)}>
-                <Plus className="h-3.5 w-3.5" />
+                <Plus size={14} />
                 <span>New Review Cycle</span>
               </Button>
             )}
@@ -798,7 +789,7 @@ export default function PerformancePage() {
             {myOwnWeightTotal !== null && (
               <Card className="flex items-center justify-between px-4 py-3 text-[13px]">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-[var(--absquare-brand)]" />
+                  <Sparkle size={16} className="text-[var(--absquare-brand)]" />
                   <span>My Active Goal Weightage Allocation in Selected Cycle:</span>
                 </div>
                 <span className="tabular-nums font-semibold">{myOwnWeightTotal}% / 100.00%</span>
@@ -1121,7 +1112,7 @@ export default function PerformancePage() {
                       void downloadAppraisalPdf(selectedReview.id, selectedReview.emp_code)
                     }
                   >
-                    <FileDown className="h-3.5 w-3.5" />
+                    <DownloadSimple size={14} />
                     <span>Appraisal PDF</span>
                   </Button>
                 )}
@@ -1178,7 +1169,7 @@ export default function PerformancePage() {
                       loading={ackMut.isPending}
                       onClick={() => ackMut.mutate(selectedReview.id)}
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <CheckCircle size={14} />
                       <span>Acknowledge Review</span>
                     </Button>
                   )}
@@ -1276,7 +1267,7 @@ export default function PerformancePage() {
             {!isSelectedOwnReview && canFeedback && (
               <Card className="space-y-3 p-4">
                 <h3 className="flex items-center gap-2 text-[14px] font-semibold">
-                  <MessageSquarePlus className="h-4 w-4 text-[var(--absquare-brand)]" />
+                  <ChatCircleDots size={16} className="text-[var(--absquare-brand)]" />
                   <span>Team-Lead / Peer Feedback Notes ({selectedReview.feedback_notes.length})</span>
                 </h3>
                 {selectedReview.feedback_notes.map((n) => (
@@ -1338,7 +1329,7 @@ export default function PerformancePage() {
             {!isSelectedOwnReview && canCalibrate && (
               <Card className="space-y-3 p-4">
                 <h3 className="flex items-center gap-2 text-[14px] font-semibold">
-                  <Award className="h-4 w-4 text-[var(--absquare-brand)]" />
+                  <Medal size={16} className="text-[var(--absquare-brand)]" />
                   <span>2. Dept / HR Calibration &amp; Merit Handoff</span>
                 </h3>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -1420,7 +1411,7 @@ export default function PerformancePage() {
                         loading={applyCompMut.isPending}
                         onClick={() => applyCompMut.mutate()}
                       >
-                        <TrendingUp className="h-3.5 w-3.5" />
+                        <TrendUp size={14} />
                         <span>Apply Effective-Dated CTC &amp; Promotion Revision</span>
                       </Button>
                     )}

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
@@ -16,6 +16,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { PageHeader } from "@/components/ui/page-header";
+import { useUrlTab } from "@/lib/url-state";
 
 interface ShiftItem {
   id: string;
@@ -61,7 +62,7 @@ export default function ShiftsPage() {
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
   const canEdit = Boolean(me?.permissions.includes("attendance.edit"));
-  const [tab, setTab] = React.useState("catalog");
+  const [tab, setTab] = useUrlTab("catalog");
   const [addOpen, setAddOpen] = React.useState(false);
   const [name, setName] = React.useState("");
   const [startTime, setStartTime] = React.useState("08:00");
@@ -228,7 +229,7 @@ export default function ShiftsPage() {
           {canEdit && (
             <Button onClick={() => setAddOpen(true)}>
               <span className="inline-flex items-center gap-2">
-                <Plus className="h-4 w-4" aria-hidden="true" />
+                <Plus size={16} aria-hidden="true" />
                 Add Shift
               </span>
             </Button>
