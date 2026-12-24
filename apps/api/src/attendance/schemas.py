@@ -68,10 +68,41 @@ class HolidayCreateRequest(BaseModel):
 class HolidayResponse(BaseModel):
     id: uuid.UUID
     branch_id: uuid.UUID | None
+    branch_name: str | None = None
     year: int
     holiday_date: date
     name: str
     is_optional: bool
+
+
+class HolidayImportRowError(BaseModel):
+    row_number: int
+    field: str
+    message: str
+
+
+class HolidayImportValidRow(BaseModel):
+    holiday_date: date
+    name: str
+    branch_id: uuid.UUID | None = None
+    branch_name: str | None = None
+    is_optional: bool = False
+
+
+class HolidayImportPreviewResponse(BaseModel):
+    total_rows: int
+    valid_count: int
+    error_count: int
+    errors: list[HolidayImportRowError]
+    valid_rows: list[HolidayImportValidRow]
+
+
+class HolidayImportCommitRequest(BaseModel):
+    rows: list[HolidayImportValidRow] = Field(min_length=1, max_length=500)
+
+
+class HolidayImportCommitResponse(BaseModel):
+    imported_count: int
 
 
 class SelfieUploadUrlResponse(BaseModel):

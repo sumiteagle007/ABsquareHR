@@ -6,7 +6,7 @@ import uuid
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi import APIRouter, Depends, File, Header, Query, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,6 +30,9 @@ from src.attendance.schemas import (
     CutoffLockResponse,
     DailyAttendanceItem,
     HolidayCreateRequest,
+    HolidayImportCommitRequest,
+    HolidayImportCommitResponse,
+    HolidayImportPreviewResponse,
     HolidayResponse,
     OnDutyCreateRequest,
     OnDutyResponse,
@@ -46,6 +49,7 @@ from src.attendance.schemas import (
 )
 from src.attendance.selfie_storage import store_local_selfie_bytes
 from src.attendance.service import (
+    commit_holiday_import,
     create_holiday,
     create_policy,
     create_selfie_upload_spec,
@@ -61,6 +65,7 @@ from src.attendance.service import (
     list_shifts,
     list_team_attendance_members,
     lock_attendance_cutoff,
+    preview_holiday_import,
     record_punch,
     submit_od_request,
     submit_regularization,
@@ -123,6 +128,45 @@ async def post_holiday(
     session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> HolidayResponse:
     return await create_holiday(session, ctx, payload)
+
+
+@router.get("/holidays/import/template")
+async def download_holiday_import_template(
+    file_format: str = Query(default="xlsx", alias="format", pattern="^(xlsx|csv)$"),
+    ctx: TenantContext = Depends(require_permission("attendance.edit")),
+) -> Response:
+    from src.attendance.holiday_import import generate_holiday_import_template
+
+    _ = ctx
+    as_csv = file_format == "csv"
+    content = generate_holiday_import_template(as_csv=as_csv)
+    filename = "karyahr_holiday_list.csv" if as_csv else "karyahr_holiday_list.xlsx"
+    media_type = "text/csv" if as_csv else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.post("/holidays/import/preview", response_model=HolidayImportPreviewResponse)
+async def post_holiday_import_preview(
+    file: UploadFile = File(...),
+    ctx: TenantContext = Depends(require_permission("attendance.edit")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> HolidayImportPreviewResponse:
+    return await preview_holiday_import(
+        session, ctx, await file.read(), file.filename or "holidays.xlsx"
+    )
+
+
+@router.post("/holidays/import/commit", response_model=HolidayImportCommitResponse, status_code=201)
+async def post_holiday_import_commit(
+    payload: HolidayImportCommitRequest,
+    ctx: TenantContext = Depends(require_permission("attendance.edit")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> HolidayImportCommitResponse:
+    return await commit_holiday_import(session, ctx, payload)
 
 
 @router.post("/selfie-upload-url", response_model=SelfieUploadUrlResponse)

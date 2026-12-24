@@ -37,6 +37,9 @@ from src.attendance.schemas import (
     CutoffLockResponse,
     DailyAttendanceItem,
     HolidayCreateRequest,
+    HolidayImportCommitRequest,
+    HolidayImportCommitResponse,
+    HolidayImportPreviewResponse,
     HolidayResponse,
     OnDutyCreateRequest,
     OnDutyResponse,
@@ -359,32 +362,99 @@ async def create_policy(
     )
 
 
+def _holiday_response(holiday: HolidayCalendar, branch_name: str | None) -> HolidayResponse:
+    return HolidayResponse(
+        id=holiday.id,
+        branch_id=holiday.branch_id,
+        branch_name=branch_name,
+        year=holiday.year,
+        holiday_date=holiday.holiday_date,
+        name=holiday.name,
+        is_optional=holiday.is_optional,
+    )
+
+
+async def _branch_name_map(session: AsyncSession, ctx: TenantContext) -> dict[uuid.UUID, str]:
+    rows = (
+        await session.execute(
+            select(Branch.id, Branch.name).where(
+                Branch.tenant_id == ctx.tenant_id, Branch.deleted_at.is_(None)
+            )
+        )
+    ).all()
+    return {row[0]: row[1] for row in rows}
+
+
+async def _assert_holiday_branch(
+    session: AsyncSession, ctx: TenantContext, branch_id: uuid.UUID | None
+) -> str | None:
+    if branch_id is None:
+        return None
+    name = (
+        await session.execute(
+            select(Branch.name).where(
+                Branch.id == branch_id,
+                Branch.tenant_id == ctx.tenant_id,
+                Branch.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if name is None:
+        raise ValidationError("Choose a branch that belongs to this workspace.", code="HOLIDAY_BRANCH_NOT_FOUND")
+    return str(name)
+
+
+async def _holiday_exists(
+    session: AsyncSession,
+    ctx: TenantContext,
+    holiday_date: date,
+    branch_id: uuid.UUID | None,
+) -> bool:
+    scope = (
+        HolidayCalendar.branch_id.is_(None)
+        if branch_id is None
+        else HolidayCalendar.branch_id == branch_id
+    )
+    existing = (
+        await session.execute(
+            select(HolidayCalendar.id).where(
+                HolidayCalendar.tenant_id == ctx.tenant_id,
+                HolidayCalendar.deleted_at.is_(None),
+                HolidayCalendar.holiday_date == holiday_date,
+                scope,
+            )
+        )
+    ).scalar_one_or_none()
+    return existing is not None
+
+
 async def list_holidays(
     session: AsyncSession, ctx: TenantContext, year: int | None = None
 ) -> list[HolidayResponse]:
-    stmt = select(HolidayCalendar).where(
-        HolidayCalendar.tenant_id == ctx.tenant_id, HolidayCalendar.deleted_at.is_(None)
+    stmt = (
+        select(HolidayCalendar, Branch.name)
+        .outerjoin(
+            Branch,
+            (Branch.id == HolidayCalendar.branch_id) & (Branch.tenant_id == HolidayCalendar.tenant_id),
+        )
+        .where(HolidayCalendar.tenant_id == ctx.tenant_id, HolidayCalendar.deleted_at.is_(None))
     )
     if year is not None:
         stmt = stmt.where(HolidayCalendar.year == year)
-    rows = (await session.execute(stmt.order_by(HolidayCalendar.holiday_date))).scalars().all()
-    return [
-        HolidayResponse(
-            id=h.id,
-            branch_id=h.branch_id,
-            year=h.year,
-            holiday_date=h.holiday_date,
-            name=h.name,
-            is_optional=h.is_optional,
-        )
-        for h in rows
-    ]
+    rows = (await session.execute(stmt.order_by(HolidayCalendar.holiday_date))).all()
+    return [_holiday_response(holiday, branch_name) for holiday, branch_name in rows]
 
 
 async def create_holiday(
     session: AsyncSession, ctx: TenantContext, payload: HolidayCreateRequest
 ) -> HolidayResponse:
-    h = HolidayCalendar(
+    branch_name = await _assert_holiday_branch(session, ctx, payload.branch_id)
+    if await _holiday_exists(session, ctx, payload.holiday_date, payload.branch_id):
+        raise ConflictError(
+            "This date is already on the holiday list for that branch.",
+            code="HOLIDAY_ALREADY_EXISTS",
+        )
+    holiday = HolidayCalendar(
         tenant_id=ctx.tenant_id,
         branch_id=payload.branch_id,
         year=payload.holiday_date.year,
@@ -394,16 +464,67 @@ async def create_holiday(
         created_by=ctx.identity_id,
         updated_by=ctx.identity_id,
     )
-    session.add(h)
+    session.add(holiday)
     await session.flush()
-    return HolidayResponse(
-        id=h.id,
-        branch_id=h.branch_id,
-        year=h.year,
-        holiday_date=h.holiday_date,
-        name=h.name,
-        is_optional=h.is_optional,
+    return _holiday_response(holiday, branch_name)
+
+
+async def preview_holiday_import(
+    session: AsyncSession, ctx: TenantContext, file_bytes: bytes, filename: str
+) -> HolidayImportPreviewResponse:
+    from src.attendance.holiday_import import parse_holiday_upload
+
+    branches = await _branch_name_map(session, ctx)
+    existing_rows = (
+        await session.execute(
+            select(HolidayCalendar.holiday_date, HolidayCalendar.branch_id).where(
+                HolidayCalendar.tenant_id == ctx.tenant_id,
+                HolidayCalendar.deleted_at.is_(None),
+            )
+        )
+    ).all()
+    return parse_holiday_upload(
+        file_bytes,
+        filename=filename or "holidays.xlsx",
+        branches_by_name={name.casefold(): branch_id for branch_id, name in branches.items()},
+        existing_keys={(row[0], row[1]) for row in existing_rows},
     )
+
+
+async def commit_holiday_import(
+    session: AsyncSession, ctx: TenantContext, payload: HolidayImportCommitRequest
+) -> HolidayImportCommitResponse:
+    branches = await _branch_name_map(session, ctx)
+    seen: set[tuple[date, uuid.UUID | None]] = set()
+    created = 0
+    for row in payload.rows:
+        if row.branch_id is not None and row.branch_id not in branches:
+            raise ValidationError(
+                "Choose a branch that belongs to this workspace.",
+                code="HOLIDAY_BRANCH_NOT_FOUND",
+            )
+        key = (row.holiday_date, row.branch_id)
+        if key in seen or await _holiday_exists(session, ctx, row.holiday_date, row.branch_id):
+            raise ConflictError(
+                f"{row.holiday_date.isoformat()} is already on the holiday list for that branch.",
+                code="HOLIDAY_ALREADY_EXISTS",
+            )
+        seen.add(key)
+        session.add(
+            HolidayCalendar(
+                tenant_id=ctx.tenant_id,
+                branch_id=row.branch_id,
+                year=row.holiday_date.year,
+                holiday_date=row.holiday_date,
+                name=row.name.strip(),
+                is_optional=row.is_optional,
+                created_by=ctx.identity_id,
+                updated_by=ctx.identity_id,
+            )
+        )
+        created += 1
+    await session.flush()
+    return HolidayImportCommitResponse(imported_count=created)
 
 
 async def create_selfie_upload_spec(
