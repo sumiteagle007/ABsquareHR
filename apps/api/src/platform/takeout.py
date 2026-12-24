@@ -67,7 +67,7 @@ def assemble_takeout_zip_archive(
             zf.writestr(filename, content)
 
         manifest = {
-            "product": "KaryaHR",
+            "product": "ABsquareHR",
             "schema_version": "1.0",
             "tenant_slug": tenant_slug,
             "exported_at_utc": exported_at_iso,
@@ -341,7 +341,7 @@ async def export_tenant_data_takeout_zip(
         exported_at_iso=now.isoformat(),
     )
 
-    filename = f"karyahr_takeout_{tenant_slug}_{now.strftime('%Y%m%d')}.zip"
+    filename = f"absquarehr_takeout_{tenant_slug}_{now.strftime('%Y%m%d')}.zip"
     session.add(
         AsyncExportJob(
             tenant_id=ctx.tenant_id,

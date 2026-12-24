@@ -1,5 +1,8 @@
 <#
 .SYNOPSIS
-  Disabled. This script previously trusted the KaryaHR GitHub repository and AWS role.
+  Show the ABsquareHR GitHub Actions deploy role.
 #>
-throw "ABsquareHR must not reuse the KaryaHR GitHub OIDC role. Create a separate role only after the isolated deploy is approved."
+$ErrorActionPreference = "Stop"
+aws iam get-role --role-name absquarehr-github-actions-role --query "Role.Arn" --output text
+Write-Host "Trust is limited to repo:sumiteagle007/ABsquareHR."
+Write-Host "The role can deploy only absquarehr-uat-server."

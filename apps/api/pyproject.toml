@@ -1,7 +1,7 @@
 [project]
-name = "karyahr-api"
+name = "absquarehr-api"
 version = "0.1.0"
-description = "KaryaHR Multi-Tenant SaaS HRMS Backend API"
+description = "ABsquareHR Multi-Tenant SaaS HRMS Backend API"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0,<1.0.0",

@@ -428,7 +428,7 @@ async def request_password_reset(
                         channel="in_app",
                         event_type="auth.password_reset_requested",
                         title="Password Reset Requested",
-                        body="A password reset code was requested for your KaryaHR account.",
+                        body="A password reset code was requested for your ABsquareHR account.",
                         payload_jsonb={"ip_address": client_ip},
                     )
                 )
@@ -453,14 +453,14 @@ async def request_password_reset(
 async def _deliver_password_reset_email(*, to_email: str, reset_code: str) -> bool:
     """Send the reset code out of band. The raw code is never returned by the API."""
     safe_code = html.escape(reset_code)
-    subject = "Your KaryaHR password reset code"
+    subject = "Your ABsquareHR password reset code"
     text_body = (
-        "A password reset was requested for your KaryaHR account.\n\n"
+        "A password reset was requested for your ABsquareHR account.\n\n"
         f"Reset code: {reset_code}\n\n"
         "This code expires in 15 minutes. If you did not request a reset, you can ignore this email.\n"
     )
     html_body = (
-        "<p>A password reset was requested for your KaryaHR account.</p>"
+        "<p>A password reset was requested for your ABsquareHR account.</p>"
         f"<p>Reset code: <strong>{safe_code}</strong></p>"
         "<p>This code expires in 15 minutes. If you did not request a reset, you can ignore this email.</p>"
     )

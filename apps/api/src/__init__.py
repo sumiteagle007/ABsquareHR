@@ -1,1 +1,1 @@
-"""Core infrastructure package for KaryaHR API."""
+"""Core infrastructure package for ABsquareHR API."""

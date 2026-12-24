@@ -330,7 +330,7 @@ def build_payslip_pdf_bytes(snapshot: dict[str, Any], *, company_name: str) -> b
             "------------------------------------------------------------------------",
             gross_footer,
             net_footer,
-            "System-generated payslip by KaryaHR.",
+            "System-generated payslip by ABsquareHR.",
         ]
     )
 
@@ -376,7 +376,7 @@ def build_payslip_pdf_bytes(snapshot: dict[str, Any], *, company_name: str) -> b
 
 
 def _derive_password_fernet(user_password: str) -> Fernet:
-    digest = hashlib.sha256(f"karyahr-payslip:{user_password}".encode()).digest()
+    digest = hashlib.sha256(f"absquarehr-payslip:{user_password}".encode()).digest()
     return Fernet(base64.urlsafe_b64encode(digest))
 
 

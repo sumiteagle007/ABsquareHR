@@ -208,7 +208,7 @@ export default function IntegrationsPage() {
   const [mintedKeyOnce, setMintedKeyOnce] = React.useState<string | null>(null);
 
   const [whDesc, setWhDesc] = React.useState("Downstream IT Provisioning Webhook");
-  const [whUrl, setWhUrl] = React.useState("https://hooks.example.com/karyahr/events");
+  const [whUrl, setWhUrl] = React.useState("https://hooks.example.com/absquarehr/events");
   const [whEventsCsv, setWhEventsCsv] = React.useState("employee.created, employee.exited");
   const [whSecretOnce, setWhSecretOnce] = React.useState<string | null>(null);
 
@@ -549,7 +549,7 @@ export default function IntegrationsPage() {
 
   const downloadJvFile = async (fmt: "tally_xml" | "zoho_csv") => {
     if (!selectedRunId) return;
-    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
     const res = await fetch(
       `${base}/integrations/accounting/payroll-runs/${selectedRunId}/journal-voucher/download?fmt=${fmt}`,
       { headers: { Authorization: `Bearer ${token ?? ""}` } }
@@ -568,7 +568,7 @@ export default function IntegrationsPage() {
   };
 
   const downloadCustomReportCsv = async (id: string, name: string) => {
-    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
     const res = await fetch(`${base}/integrations/custom-reports/${id}/export.csv`, {
       headers: { Authorization: `Bearer ${token ?? ""}` },
     });
@@ -637,9 +637,9 @@ export default function IntegrationsPage() {
               </Button>
             </div>
 
-            <Card className="divide-y divide-[var(--karya-border-default)]">
+            <Card className="divide-y divide-[var(--absquare-border-default)]">
               {(customReportsQ.data ?? []).length === 0 ? (
-                <div className="p-8 text-center text-[13px] text-[var(--karya-text-muted)]">
+                <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
                   No custom report definitions saved yet. Create a custom column projection and
                   schedule weekly or monthly email delivery.
                 </div>
@@ -657,7 +657,7 @@ export default function IntegrationsPage() {
                           <StatusBadge tone="success">{formatLabel(cr.schedule_cadence)}</StatusBadge>
                         )}
                       </div>
-                      <div className="mt-0.5 text-[12px] text-[var(--karya-text-secondary)]">
+                      <div className="mt-0.5 text-[12px] text-[var(--absquare-text-secondary)]">
                         Columns: {cr.selected_columns.join(", ")}
                         {cr.last_sent_at
                           ? ` • Last Emailed: ${new Date(cr.last_sent_at).toLocaleString()}`
@@ -721,7 +721,7 @@ export default function IntegrationsPage() {
                   <h2 className="text-[15px] font-semibold">
                     Double-Entry Payroll Journal Voucher (Tally Prime &amp; Zoho Books)
                   </h2>
-                  <p className="text-[12.5px] text-[var(--karya-text-secondary)]">
+                  <p className="text-[12.5px] text-[var(--absquare-text-secondary)]">
                     Verifies Total Debits == Total Credits to ₹0.00 before exporting XML/CSV.
                   </p>
                 </div>
@@ -730,7 +730,7 @@ export default function IntegrationsPage() {
                     aria-label="Approved Payroll Run"
                     value={selectedRunId}
                     onChange={(e) => setSelectedRunId(e.target.value)}
-                    className="h-9 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+                    className="h-9 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
                   >
                     <option value="">Select Approved/Finalized Run</option>
                     {(runsQ.data ?? [])
@@ -768,7 +768,7 @@ export default function IntegrationsPage() {
               </div>
 
               {jvQ.data && (
-                <div className="space-y-3 border-t border-[var(--karya-border-default)] pt-4 text-[13px]">
+                <div className="space-y-3 border-t border-[var(--absquare-border-default)] pt-4 text-[13px]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-[12px]">{jvQ.data.voucher_number}</span>
                     <div className="flex items-center gap-3 tabular-nums">
@@ -779,7 +779,7 @@ export default function IntegrationsPage() {
                       </StatusBadge>
                     </div>
                   </div>
-                  <div className="divide-y divide-[var(--karya-border-default)] rounded border border-[var(--karya-border-default)]">
+                  <div className="divide-y divide-[var(--absquare-border-default)] rounded border border-[var(--absquare-border-default)]">
                     {jvQ.data.lines.map((ln) => (
                       <div
                         key={`${ln.entry_side}-${ln.component_code}`}
@@ -787,7 +787,7 @@ export default function IntegrationsPage() {
                       >
                         <div>
                           <span className="font-medium">{ln.ledger_name}</span>{" "}
-                          <span className="font-mono text-[11px] text-[var(--karya-text-muted)]">
+                          <span className="font-mono text-[11px] text-[var(--absquare-text-muted)]">
                             ({ln.component_code})
                           </span>
                         </div>
@@ -814,7 +814,7 @@ export default function IntegrationsPage() {
                       onChange={(e) =>
                         setPayoutProvider(e.target.value as "razorpayx" | "cashfree")
                       }
-                      className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+                      className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
                     >
                       <option value="razorpayx">RazorpayX Payouts API</option>
                       <option value="cashfree">Cashfree Payouts API</option>
@@ -871,7 +871,7 @@ export default function IntegrationsPage() {
                   <select
                     value={entrySide}
                     onChange={(e) => setEntrySide(e.target.value as "debit" | "credit")}
-                    className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+                    className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
                   >
                     <option value="debit">Debit (Expense)</option>
                     <option value="credit">Credit (Liability)</option>
@@ -890,7 +890,7 @@ export default function IntegrationsPage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card className="space-y-4 p-5">
               <div className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-[var(--karya-brand)]" />
+                <KeyRound className="h-4 w-4 text-[var(--absquare-brand)]" />
                 <h2 className="text-[15px] font-semibold">Scoped Public REST API Keys</h2>
               </div>
               <Input
@@ -928,7 +928,7 @@ export default function IntegrationsPage() {
                 </div>
               )}
 
-              <div className="divide-y divide-[var(--karya-border-default)] border-t border-[var(--karya-border-default)] pt-2">
+              <div className="divide-y divide-[var(--absquare-border-default)] border-t border-[var(--absquare-border-default)] pt-2">
                 {(apiKeysQ.data ?? []).map((k) => (
                   <div
                     key={k.id}
@@ -938,7 +938,7 @@ export default function IntegrationsPage() {
                       <div className="font-medium">
                         {k.name} — <code className="text-[11.5px]">{k.key_prefix}...</code>
                       </div>
-                      <div className="text-[var(--karya-text-secondary)]">
+                      <div className="text-[var(--absquare-text-secondary)]">
                         {k.scopes.join(", ")}
                       </div>
                     </div>
@@ -961,7 +961,7 @@ export default function IntegrationsPage() {
 
             <Card className="space-y-4 p-5">
               <div className="flex items-center gap-2">
-                <Webhook className="h-4 w-4 text-[var(--karya-brand)]" />
+                <Webhook className="h-4 w-4 text-[var(--absquare-brand)]" />
                 <h2 className="text-[15px] font-semibold">
                   SSRF-Protected HTTPS Webhooks (HMAC-SHA256)
                 </h2>
@@ -995,7 +995,7 @@ export default function IntegrationsPage() {
                 </div>
               )}
 
-              <div className="divide-y divide-[var(--karya-border-default)] border-t border-[var(--karya-border-default)] pt-2">
+              <div className="divide-y divide-[var(--absquare-border-default)] border-t border-[var(--absquare-border-default)] pt-2">
                 {(webhooksQ.data ?? []).map((w) => (
                   <div
                     key={w.id}
@@ -1003,7 +1003,7 @@ export default function IntegrationsPage() {
                   >
                     <div className="min-w-0">
                       <div className="truncate font-medium">{w.description}</div>
-                      <div className="truncate text-[11.5px] text-[var(--karya-text-secondary)]">
+                      <div className="truncate text-[11.5px] text-[var(--absquare-text-secondary)]">
                         {w.target_url}
                       </div>
                     </div>
@@ -1026,7 +1026,7 @@ export default function IntegrationsPage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card className="space-y-4 p-5">
               <div className="flex items-center gap-2">
-                <MessageCircle className="h-4 w-4 text-[var(--karya-brand)]" />
+                <MessageCircle className="h-4 w-4 text-[var(--absquare-brand)]" />
                 <h2 className="text-[15px] font-semibold">
                   SMS (Indian DLT) &amp; WhatsApp Business Alerts
                 </h2>
@@ -1037,7 +1037,7 @@ export default function IntegrationsPage() {
                   <select
                     value={msgChannel}
                     onChange={(e) => setMsgChannel(e.target.value as "sms" | "whatsapp")}
-                    className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+                    className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
                   >
                     <option value="whatsapp">WhatsApp Business</option>
                     <option value="sms">Indian DLT SMS</option>
@@ -1079,7 +1079,7 @@ export default function IntegrationsPage() {
 
             <Card className="space-y-4 p-5">
               <div className="flex items-center gap-2">
-                <Lock className="h-4 w-4 text-[var(--karya-brand)]" />
+                <Lock className="h-4 w-4 text-[var(--absquare-brand)]" />
                 <h2 className="text-[15px] font-semibold">
                   Enterprise SSO (Google OIDC / Microsoft Entra / SAML 2.0)
                 </h2>
@@ -1098,7 +1098,7 @@ export default function IntegrationsPage() {
                           | "saml2"
                       )
                     }
-                    className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+                    className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
                   >
                     <option value="oidc_google">Google Workspace (OIDC)</option>
                     <option value="oidc_entra">Microsoft Entra ID (OIDC)</option>
@@ -1186,7 +1186,7 @@ export default function IntegrationsPage() {
                   setCrColsCsv(DATASET_DEFAULT_COLUMNS[code]);
                 }
               }}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
             >
               {(catalogQ.data ?? []).map((c) => (
                 <option key={c.code} value={c.code}>
@@ -1206,7 +1206,7 @@ export default function IntegrationsPage() {
             <select
               value={crCadence}
               onChange={(e) => setCrCadence(e.target.value)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
             >
               <option value="">On-Demand Only (No Schedule)</option>
               <option value="daily_0800">Daily at 08:00 IST</option>

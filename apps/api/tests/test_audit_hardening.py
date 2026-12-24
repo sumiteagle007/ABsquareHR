@@ -12,9 +12,9 @@ from src.attendance.selfie_storage import assert_selfie_key_shape
 from src.core.exceptions import ValidationError
 from src.payroll.tasks import chunk_items
 
-API_BASE = os.environ.get("KARYAHR_API_BASE", "http://127.0.0.1:18765")
-REQUIRE_LIVE = os.environ.get("KARYAHR_REQUIRE_LIVE", "").strip().lower() in {"1", "true", "yes"}
-DEMO_PASSWORD = os.environ.get("UAT_DEMO_CREDENTIAL", "KaryaUAT#2026")
+API_BASE = os.environ.get("ABSQUAREHR_API_BASE", "http://127.0.0.1:18765")
+REQUIRE_LIVE = os.environ.get("ABSQUAREHR_REQUIRE_LIVE", "").strip().lower() in {"1", "true", "yes"}
+DEMO_PASSWORD = os.environ.get("UAT_DEMO_CREDENTIAL", "ABsquareUAT#2026")
 TENANT_SLUG = "acme-india"
 
 
@@ -38,12 +38,12 @@ def client() -> httpx.Client:
             health = http.get("/health")
         except httpx.HTTPError as exc:
             if REQUIRE_LIVE:
-                pytest.fail(f"KaryaHR API is required for this run and is not reachable: {exc}")
-            pytest.skip(f"KaryaHR API is not reachable: {exc}")
+                pytest.fail(f"ABsquareHR API is required for this run and is not reachable: {exc}")
+            pytest.skip(f"ABsquareHR API is not reachable: {exc}")
         if health.status_code != 200:
             if REQUIRE_LIVE:
-                pytest.fail("KaryaHR API health check failed")
-            pytest.skip("KaryaHR API health check failed")
+                pytest.fail("ABsquareHR API health check failed")
+            pytest.skip("ABsquareHR API health check failed")
         yield http
 
 

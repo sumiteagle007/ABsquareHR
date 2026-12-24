@@ -351,10 +351,10 @@ export default function OnboardingPage() {
 
         {tab === "prejoiners" && inviteNotice && (
           <Card>
-            <p className="text-[13px] text-[var(--karya-text-secondary)]">{inviteNotice}</p>
+            <p className="text-[13px] text-[var(--absquare-text-secondary)]">{inviteNotice}</p>
             {inviteLink && (
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <code className="max-w-full break-all rounded-[var(--karya-radius-sm)] bg-[var(--karya-bg-subtle)] px-2 py-1 text-[12px]">
+                <code className="max-w-full break-all rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] px-2 py-1 text-[12px]">
                   {inviteLink}
                 </code>
                 <Button
@@ -373,9 +373,9 @@ export default function OnboardingPage() {
         )}
 
         {tab === "prejoiners" && (
-          <Card className="divide-y divide-[var(--karya-border-default)]">
+          <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(pjQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--karya-text-muted)]">
+              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
                 No Pre-Joiners invited yet.
               </div>
             ) : (
@@ -386,10 +386,10 @@ export default function OnboardingPage() {
                 >
                   <div className="min-w-0">
                     <div className="font-medium text-[14px]">{p.full_name}</div>
-                    <div className="break-words text-[12px] text-[var(--karya-text-secondary)]">
+                    <div className="break-words text-[12px] text-[var(--absquare-text-secondary)]">
                       {p.email} • Expected DOJ: {p.expected_doj}
                     </div>
-                    <div className="text-[12px] text-[var(--karya-text-muted)]">
+                    <div className="text-[12px] text-[var(--absquare-text-muted)]">
                       {p.invite_email_status === "sent"
                         ? "Invite email sent"
                         : p.invite_email_status === "failed"
@@ -433,9 +433,9 @@ export default function OnboardingPage() {
         )}
 
         {tab === "tasks" && (
-          <Card className="divide-y divide-[var(--karya-border-default)]">
+          <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(tasksQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--karya-text-muted)]">
+              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
                 No onboarding checklist tasks yet.
               </div>
             ) : (
@@ -443,7 +443,7 @@ export default function OnboardingPage() {
                 <div key={t.id} className="flex items-center justify-between px-4 py-3">
                   <div>
                     <div className="font-medium text-[14px]">{t.title}</div>
-                    <div className="text-[12px] text-[var(--karya-text-secondary)]">
+                    <div className="text-[12px] text-[var(--absquare-text-secondary)]">
                       Owner: {formatLabel(t.category)} • Due: {t.due_date ?? "—"}
                     </div>
                   </div>
@@ -468,9 +468,9 @@ export default function OnboardingPage() {
         )}
 
         {tab === "assets" && (
-          <Card className="divide-y divide-[var(--karya-border-default)]">
+          <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(assetsQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--karya-text-muted)]">
+              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
                 No company assets allocated yet.
               </div>
             ) : (
@@ -480,7 +480,7 @@ export default function OnboardingPage() {
                     <div className="font-medium">
                       {a.asset_type} — <span className="font-mono text-[12px]">{a.serial_no}</span>
                     </div>
-                    <div className="text-[12px] text-[var(--karya-text-secondary)]">
+                    <div className="text-[12px] text-[var(--absquare-text-secondary)]">
                       {a.emp_name} ({a.emp_code}) • Issued {a.issued_date}
                       {a.returned_date ? ` • Returned ${a.returned_date}` : ""}
                       {a.created_by_name ? ` • Entry by ${a.created_by_name}` : ""}
@@ -494,13 +494,13 @@ export default function OnboardingPage() {
         )}
 
         {tab === "disciplinary" && canViewDisciplinary && (
-          <Card className="divide-y divide-[var(--karya-border-default)]">
+          <Card className="divide-y divide-[var(--absquare-border-default)]">
             <div className="flex items-center gap-2 bg-red-50/70 px-4 py-2.5 text-[12px] font-medium text-red-900">
               <ShieldAlert className="h-4 w-4" />
               <span>Strictly Restricted Vault — Visible only to HR Head &amp; Company Owner.</span>
             </div>
             {(discQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--karya-text-muted)]">
+              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
                 No disciplinary or compliance records logged.
               </div>
             ) : (
@@ -512,7 +512,7 @@ export default function OnboardingPage() {
                     </span>
                     <StatusBadge tone="warning">{formatLabel(d.status)}</StatusBadge>
                   </div>
-                  <p className="mt-1 text-[12px] text-[var(--karya-text-secondary)]">{d.summary}</p>
+                  <p className="mt-1 text-[12px] text-[var(--absquare-text-secondary)]">{d.summary}</p>
                 </div>
               ))
             )}
@@ -556,7 +556,7 @@ export default function OnboardingPage() {
               required
               value={pjBranchId}
               onChange={(e) => setPjBranchId(e.target.value)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-2 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 text-[13px]"
             >
               <option value="">Select Branch*</option>
               {(branchesQ.data ?? []).map((b) => (
@@ -568,7 +568,7 @@ export default function OnboardingPage() {
               required
               value={pjDeptId}
               onChange={(e) => setPjDeptId(e.target.value)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-2 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 text-[13px]"
             >
               <option value="">Select Dept*</option>
               {(deptsQ.data ?? []).map((d) => (
@@ -580,7 +580,7 @@ export default function OnboardingPage() {
               required
               value={pjDesigId}
               onChange={(e) => setPjDesigId(e.target.value)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-2 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 text-[13px]"
             >
               <option value="">Select Role*</option>
               {(desigsQ.data ?? []).map((ds) => (
@@ -622,7 +622,7 @@ export default function OnboardingPage() {
               required
               value={assetType}
               onChange={(e) => setAssetType(e.target.value)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
             >
               <option value="">Select asset...</option>
               {(assetTypesQ.data ?? []).map((item) => (

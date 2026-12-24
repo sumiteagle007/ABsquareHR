@@ -1,6 +1,6 @@
 # Deliverable 9: Non-Functional Requirements (NFRs)
 
-**Product:** KaryaHR — Multi-Tenant SaaS HRMS  
+**Product:** ABsquareHR — Multi-Tenant SaaS HRMS  
 **Target Scale:** 10 to 1,000+ employees per tenant; architected to support 1,000+ concurrent SME tenants on AWS India (`ap-south-1`).
 
 ---

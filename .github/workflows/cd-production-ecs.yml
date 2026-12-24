@@ -1,7 +1,7 @@
-name: ABsquareHR CD — Production disabled
+name: ABsquareHR CD — Production
 
-# This repository must never deploy KaryaHR infrastructure.
-# Tag pushes and manual runs stop here instead of assuming a KaryaHR AWS role.
+# Production ECS is defined in infra/terraform for the absquarehr prefix.
+# This workflow stays manual and does not deploy until that stack is created.
 
 on:
   workflow_dispatch:
@@ -10,12 +10,12 @@ permissions:
   contents: read
 
 jobs:
-  disabled:
-    name: Refuse KaryaHR production deployment
+  pending:
+    name: Production stack not created
     runs-on: ubuntu-latest
     steps:
-      - name: Explain why this workflow does nothing
+      - name: Explain the current production path
         run: |
-          echo "ABsquareHR production deploy is disabled in GitHub Actions."
-          echo "Do not reuse KaryaHR ECS, ECR, or health-check targets from this repository."
+          echo "ABsquareHR production ECS has not been created."
+          echo "The live site is https://hrms.joinabsquare.com on absquarehr-uat-server."
           exit 1

@@ -1,4 +1,4 @@
-name: KaryaHR CI Quality, Migration, Type & Security Gates
+name: ABsquareHR CI Quality, Migration, Type & Security Gates
 
 on:
   push:
@@ -48,13 +48,13 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: karyahr_migrator
-          POSTGRES_PASSWORD: karyahr_migrator_ci_secret
-          POSTGRES_DB: karyahr
+          POSTGRES_USER: absquarehr_migrator
+          POSTGRES_PASSWORD: absquarehr_migrator_ci_secret
+          POSTGRES_DB: absquarehr
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U karyahr_migrator -d karyahr"
+          --health-cmd "pg_isready -U absquarehr_migrator -d absquarehr"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12
@@ -70,15 +70,15 @@ jobs:
     env:
       APP_ENV: staging
       COOKIE_SECURE: "false"
-      MIGRATION_DATABASE_URL: postgresql+asyncpg://karyahr_migrator:karyahr_migrator_ci_secret@127.0.0.1:5432/karyahr
-      DATABASE_URL: postgresql+asyncpg://karyahr_app:karyahr_app_dev_secret@127.0.0.1:5432/karyahr
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://absquarehr_migrator:absquarehr_migrator_ci_secret@127.0.0.1:5432/absquarehr
+      DATABASE_URL: postgresql+asyncpg://absquarehr_app:absquarehr_app_dev_secret@127.0.0.1:5432/absquarehr
       REDIS_URL: redis://127.0.0.1:6379/0
       CELERY_BROKER_URL: redis://127.0.0.1:6379/1
       JWT_SECRET_KEY: ci-staging-random-64-byte-jwt-signing-secret-key-for-e2e-2026
       ENVELOPE_ENCRYPTION_KEY: ci-staging-random-32-byte-envelope-encryption-key-for-e2e-26
-      UAT_DEMO_CREDENTIAL: KaryaCI@2026
+      UAT_DEMO_CREDENTIAL: ABsquareCI@2026
       EMAIL_TRANSPORT: log
-      MAIL_OUTBOX_PATH: /tmp/karyahr-mail-outbox.jsonl
+      MAIL_OUTBOX_PATH: /tmp/absquarehr-mail-outbox.jsonl
     defaults:
       run:
         working-directory: apps/api
@@ -92,16 +92,16 @@ jobs:
         run: uv python install 3.12
       - name: Install locked dependencies
         run: uv sync --frozen
-      - name: Bootstrap non-owner karyahr_app role & schemas (init-db.sql)
+      - name: Bootstrap non-owner absquarehr_app role & schemas (init-db.sql)
         run: |
-          PGPASSWORD=karyahr_migrator_ci_secret psql \
-            -h 127.0.0.1 -U karyahr_migrator -d karyahr \
+          PGPASSWORD=absquarehr_migrator_ci_secret psql \
+            -h 127.0.0.1 -U absquarehr_migrator -d absquarehr \
             -v ON_ERROR_STOP=1 -f ../../infra/docker/init-db.sql
       - name: Apply all Alembic migrations on PostgreSQL 16
         run: uv run alembic upgrade head
       - name: Verify 0 ORM/PostgreSQL column drift & 100% FORCE RLS coverage
         run: uv run python scripts/verify_schema_drift.py
-      - name: Seed demo workspace as non-owner karyahr_app under FORCE RLS
+      - name: Seed demo workspace as non-owner absquarehr_app under FORCE RLS
         run: uv run python scripts/seed_uat_demo.py
       - name: Live FastAPI + PostgreSQL 16 FORCE RLS + Redis 7 E2E smoke test
         run: |
@@ -117,20 +117,20 @@ jobs:
           curl -fsS http://127.0.0.1:8000/health | grep -q '"status":"ok"'
           TOKEN=$(curl -fsS -X POST http://127.0.0.1:8000/api/v1/auth/login \
             -H "Content-Type: application/json" \
-            -d '{"email":"hr@acmeindia.in","password":"KaryaCI@2026"}' \
+            -d '{"email":"hr@acmeindia.in","password":"ABsquareCI@2026"}' \
             | python3 -c "import sys,json; data=json.load(sys.stdin); assert data['status']=='authenticated'; print(data['access_token'])")
           curl -fsS http://127.0.0.1:8000/api/v1/employees \
             -H "Authorization: Bearer $TOKEN" \
             | python3 -c "import sys,json; data=json.load(sys.stdin); assert data['total']==6, data"
           curl -fsS -X POST http://127.0.0.1:8000/api/v1/auth/login \
             -H "Content-Type: application/json" \
-            -d '{"email":"owner@acmeindia.in","password":"KaryaCI@2026","tenant_slug":"acme-india"}' \
+            -d '{"email":"owner@acmeindia.in","password":"ABsquareCI@2026","tenant_slug":"acme-india"}' \
             | python3 -c "import sys,json; data=json.load(sys.stdin); assert data['status']=='mfa_enrollment_required', data"
           echo "Live PostgreSQL 16 FORCE RLS E2E smoke assertions passed."
       - name: P0 authorization and session regression tests
         env:
-          KARYAHR_API_BASE: http://127.0.0.1:8000
-          KARYAHR_REQUIRE_LIVE: "1"
+          ABSQUAREHR_API_BASE: http://127.0.0.1:8000
+          ABSQUAREHR_REQUIRE_LIVE: "1"
         run: |
           uv run uvicorn src.main:app --host 127.0.0.1 --port 8000 &
           API_PID=$!

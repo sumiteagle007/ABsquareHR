@@ -32,7 +32,7 @@
 ### 3.1 Employee ESS Home (Desktop & Mobile-Responsive PWA)
 ```text
 +------------------------------------------------------------------------------+
-| [Logo] KaryaHR    [ Search employees, policies... (Ctrl+K) ]   [Bell] [Avatar]|
+| [Logo] ABsquareHR    [ Search employees, policies... (Ctrl+K) ]   [Bell] [Avatar]|
 +------------------+-----------------------------------------------------------+
 | Home (ESS)       | Good morning, Priya!  Wed, 16 Dec 2026 • Shift: 9:30-6:30 |
 | My Attendance    |                                                           |
@@ -80,7 +80,7 @@
 ### 3.3 Mobile-First PWA ESS & Attendance Screen (375px Smartphone)
 ```text
 +------------------------------------+
-| [=] KaryaHR      [Bell] [Avatar]   |
+| [=] ABsquareHR      [Bell] [Avatar]   |
 +------------------------------------+
 | [!] 1 Offline Punch Pending [Sync] |  <-- Shown only when IndexedDB queue > 0
 |------------------------------------|
@@ -107,7 +107,7 @@
 ### 3.4 Day-1 Interactive Setup Checklist (New Tenant Admin)
 ```text
 +------------------------------------------------------------------------------+
-| Welcome to KaryaHR! Go Live in 4 Steps                    Progress: 2 / 4    |
+| Welcome to ABsquareHR! Go Live in 4 Steps                    Progress: 2 / 4    |
 +------------------------------------------------------------------------------+
 | [x] 1. Legal Entity, Branch State & Statutory IDs (PAN, PF, ESI, PT)  [Edit] |
 | [x] 2. Review Smart Default Shift, Leave & Salary Structure Templates [Edit] |

@@ -105,7 +105,7 @@ def upgrade() -> None:
           WITH CHECK (tenant_id = app.current_tenant_id());
         """
     )
-    op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE employee_shift_assignments TO karyahr_app;")
+    op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE employee_shift_assignments TO absquarehr_app;")
     op.create_index(
         "ix_emp_shift_assign_emp_from",
         "employee_shift_assignments",
@@ -114,7 +114,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute("REVOKE ALL ON TABLE employee_shift_assignments FROM karyahr_app;")
+    op.execute("REVOKE ALL ON TABLE employee_shift_assignments FROM absquarehr_app;")
     op.drop_table("employee_shift_assignments")
     with op.get_context().autocommit_block():
         op.drop_index(

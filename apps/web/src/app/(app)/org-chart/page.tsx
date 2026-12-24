@@ -71,21 +71,21 @@ function flatten(
       data: {
         label: (
           <div className="min-w-[200px] text-left">
-            <p className="text-[14px] font-semibold text-[var(--karya-text-primary)]">{node.name}</p>
-            <p className="font-mono text-[12px] text-[var(--karya-text-muted)]">{node.emp_code}</p>
-            <p className="text-[12px] text-[var(--karya-text-secondary)]">
+            <p className="text-[14px] font-semibold text-[var(--absquare-text-primary)]">{node.name}</p>
+            <p className="font-mono text-[12px] text-[var(--absquare-text-muted)]">{node.emp_code}</p>
+            <p className="text-[12px] text-[var(--absquare-text-secondary)]">
               {node.designation} · {node.department}
             </p>
-            <p className="mt-1 text-[12px] text-[var(--karya-text-muted)]">
+            <p className="mt-1 text-[12px] text-[var(--absquare-text-muted)]">
               {node.children.length} direct report{node.children.length === 1 ? "" : "s"}
             </p>
           </div>
         ),
       },
       style: {
-        border: highlighted ? "1px solid var(--karya-brand)" : "1px solid var(--karya-border-default)",
+        border: highlighted ? "1px solid var(--absquare-brand)" : "1px solid var(--absquare-border-default)",
         borderRadius: 12,
-        background: highlighted ? "var(--karya-brand-soft)" : "var(--karya-bg-surface)",
+        background: highlighted ? "var(--absquare-brand-soft)" : "var(--absquare-bg-surface)",
         padding: 10,
         width: 240,
       },
@@ -95,7 +95,7 @@ function flatten(
         id: `${parentId}-${node.id}`,
         source: parentId,
         target: node.id,
-        style: { stroke: "var(--karya-border-strong)" },
+        style: { stroke: "var(--absquare-border-strong)" },
       });
     }
     if (!collapsed.has(node.id)) {
@@ -123,10 +123,10 @@ function OrgTreeNode({
   const highlighted = nodeMatches(node, query);
 
   return (
-    <li className="border-l border-[var(--karya-border-default)] pl-2">
+    <li className="border-l border-[var(--absquare-border-default)] pl-2">
       <div
         className={`my-1 flex items-start gap-2 rounded-lg px-2 py-2 ${
-          highlighted ? "bg-[var(--karya-brand-soft)]" : ""
+          highlighted ? "bg-[var(--absquare-brand-soft)]" : ""
         }`}
       >
         {hasChildren ? (
@@ -134,7 +134,7 @@ function OrgTreeNode({
             type="button"
             aria-label={isOpen ? `Collapse ${node.name}` : `Expand ${node.name}`}
             onClick={() => onToggle(node.id)}
-            className="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-[var(--karya-text-muted)] hover:bg-[var(--karya-bg-subtle)] md:h-8 md:w-8"
+            className="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-[var(--absquare-text-muted)] hover:bg-[var(--absquare-bg-subtle)] md:h-8 md:w-8"
           >
             {isOpen ? <CaretDown size={16} /> : <CaretRight size={16} />}
           </button>
@@ -144,13 +144,13 @@ function OrgTreeNode({
         <div className="min-w-0">
           <p className="text-[14px] font-medium">
             {node.name}{" "}
-            <span className="font-mono text-[12px] text-[var(--karya-text-muted)]">{node.emp_code}</span>
+            <span className="font-mono text-[12px] text-[var(--absquare-text-muted)]">{node.emp_code}</span>
           </p>
-          <p className="text-[12px] text-[var(--karya-text-secondary)]">
+          <p className="text-[12px] text-[var(--absquare-text-secondary)]">
             {node.designation} · {node.department}
           </p>
           {node.manager_inactive && (
-            <p className="text-[12px] text-[var(--karya-warning-fg)]">
+            <p className="text-[12px] text-[var(--absquare-warning-fg)]">
               Reporting manager is inactive. Reassign this employee.
             </p>
           )}
@@ -219,13 +219,13 @@ export default function OrgChartPage() {
         />
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <div className="relative w-full sm:min-w-[220px] sm:max-w-md sm:flex-1">
-            <MagnifyingGlass className="pointer-events-none absolute left-3 top-3 text-[var(--karya-text-muted)]" size={16} />
+            <MagnifyingGlass className="pointer-events-none absolute left-3 top-3 text-[var(--absquare-text-muted)]" size={16} />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search people"
               aria-label="Search org chart"
-              className="h-10 w-full rounded-lg border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] pl-9 pr-3 text-[14px]"
+              className="h-10 w-full rounded-lg border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] pl-9 pr-3 text-[14px]"
             />
           </div>
           <Button
@@ -276,7 +276,7 @@ export default function OrgChartPage() {
                 }}
                 proOptions={{ hideAttribution: false }}
               >
-                <Background color="var(--karya-border-default)" />
+                <Background color="var(--absquare-border-default)" />
                 <Controls showInteractive={false} />
               </ReactFlow>
             </Card>

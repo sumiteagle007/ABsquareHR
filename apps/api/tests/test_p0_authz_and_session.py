@@ -1,6 +1,6 @@
 """Live PostgreSQL P0 authorization and session regression tests.
 
-These tests call the running KaryaHR API against the seeded acme-india workspace.
+These tests call the running ABsquareHR API against the seeded acme-india workspace.
 They skip when the API health endpoint is unavailable.
 """
 
@@ -16,9 +16,9 @@ import httpx
 import pytest
 import redis
 
-API_BASE = os.environ.get("KARYAHR_API_BASE", "http://127.0.0.1:18765")
-REQUIRE_LIVE = os.environ.get("KARYAHR_REQUIRE_LIVE", "").strip().lower() in {"1", "true", "yes"}
-DEMO_PASSWORD = os.environ.get("UAT_DEMO_CREDENTIAL", "KaryaUAT#2026")
+API_BASE = os.environ.get("ABSQUAREHR_API_BASE", "http://127.0.0.1:18765")
+REQUIRE_LIVE = os.environ.get("ABSQUAREHR_REQUIRE_LIVE", "").strip().lower() in {"1", "true", "yes"}
+DEMO_PASSWORD = os.environ.get("UAT_DEMO_CREDENTIAL", "ABsquareUAT#2026")
 EMPLOYEE_EMAIL = "employee@acmeindia.in"
 HR_EMAIL = "hr@acmeindia.in"
 MANAGER_EMAIL = "manager@acmeindia.in"
@@ -32,12 +32,12 @@ def client() -> httpx.Client:
             health = http.get("/health")
         except httpx.HTTPError as exc:
             if REQUIRE_LIVE:
-                pytest.fail(f"KaryaHR API is required for this run and is not reachable: {exc}")
-            pytest.skip(f"KaryaHR API is not reachable: {exc}")
+                pytest.fail(f"ABsquareHR API is required for this run and is not reachable: {exc}")
+            pytest.skip(f"ABsquareHR API is not reachable: {exc}")
         if health.status_code != 200:
             if REQUIRE_LIVE:
-                pytest.fail("KaryaHR API health check failed")
-            pytest.skip("KaryaHR API health check failed")
+                pytest.fail("ABsquareHR API health check failed")
+            pytest.skip("ABsquareHR API health check failed")
         yield http
 
 
@@ -281,12 +281,12 @@ def test_employee_cannot_reply_to_another_employees_hr_query(client: httpx.Clien
 
 
 def _latest_reset_code(email: str) -> str:
-    outbox = Path(os.environ.get("MAIL_OUTBOX_PATH", "/tmp/karyahr-mail-outbox.jsonl"))
+    outbox = Path(os.environ.get("MAIL_OUTBOX_PATH", "/tmp/absquarehr-mail-outbox.jsonl"))
     assert outbox.exists(), f"Password reset outbox is missing: {outbox}"
     code: str | None = None
     for line in outbox.read_text(encoding="utf-8").splitlines():
         record = json.loads(line)
-        if record.get("to") != email or record.get("subject") != "Your KaryaHR password reset code":
+        if record.get("to") != email or record.get("subject") != "Your ABsquareHR password reset code":
             continue
         match = re.search(r"Reset code: (\S+)", str(record.get("text_body") or ""))
         if match:
@@ -302,7 +302,7 @@ def test_refresh_cookie_dies_after_password_reset(client: httpx.Client) -> None:
     )
     assert login.status_code == 200, login.text
     assert login.json()["status"] == "authenticated"
-    refresh_cookie = login.cookies.get("karyahr_refresh_token")
+    refresh_cookie = login.cookies.get("absquarehr_refresh_token")
     assert refresh_cookie
 
     forgot = client.post("/api/v1/auth/forgot-password", json={"email": EMPLOYEE_EMAIL})
@@ -310,7 +310,7 @@ def test_refresh_cookie_dies_after_password_reset(client: httpx.Client) -> None:
     assert forgot.json().get("debug_reset_token") is None
     debug_token = _latest_reset_code(EMPLOYEE_EMAIL)
 
-    new_password = "KaryaReset#2026Tmp"
+    new_password = "ABsquareReset#2026Tmp"
     reset = client.post(
         "/api/v1/auth/reset-password",
         json={

@@ -193,7 +193,7 @@ export default function ExitsPage() {
   });
 
   const downloadExitLetter = async (exitId: string, letterType: "relieving" | "experience") => {
-    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
     const res = await fetch(`${base}/exits/${exitId}/letters/${letterType}`, {
       headers: { Authorization: `Bearer ${token ?? ""}` },
     });
@@ -284,7 +284,7 @@ export default function ExitsPage() {
               required
               value={employeeId}
               onChange={(e) => setEmployeeId(e.target.value)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
             >
               <option value="">Select employee...</option>
               {(employeesQ.data?.items ?? [])
@@ -301,7 +301,7 @@ export default function ExitsPage() {
             <select
               value={sepType}
               onChange={(e) => setSepType(e.target.value)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
             >
               <option value="resignation">Resignation</option>
               <option value="termination">Termination</option>
@@ -370,15 +370,15 @@ export default function ExitsPage() {
       >
         {selectedExit && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 rounded-[var(--karya-radius-sm)] bg-[var(--karya-bg-subtle)] p-3.5 text-[13px]">
+            <div className="grid grid-cols-2 gap-3 rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-3.5 text-[13px]">
               <div>
-                <div className="text-[11px] text-[var(--karya-text-muted)]">Approved LWD</div>
+                <div className="text-[11px] text-[var(--absquare-text-muted)]">Approved LWD</div>
                 <div className="font-semibold">
                   {selectedExit.approved_lwd ?? selectedExit.calculated_lwd}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-[var(--karya-text-muted)]">Encashable Leave</div>
+                <div className="text-[11px] text-[var(--absquare-text-muted)]">Encashable Leave</div>
                 <div className="font-semibold tabular-nums">
                   {selectedExit.encashable_leave_days} day(s)
                 </div>
@@ -391,7 +391,7 @@ export default function ExitsPage() {
                 {selectedExit.fnf_summary.lines.map((ln, idx) => (
                   <div
                     key={idx}
-                    className="flex justify-between border-b border-[var(--karya-border-default)] py-1.5 text-[13px]"
+                    className="flex justify-between border-b border-[var(--absquare-border-default)] py-1.5 text-[13px]"
                   >
                     <span>{ln.name}</span>
                     <span className="tabular-nums font-medium">₹{ln.amount}</span>
@@ -399,7 +399,7 @@ export default function ExitsPage() {
                 ))}
                 <div className="flex justify-between pt-2 text-[15px] font-semibold">
                   <span>Net F&amp;F Settlement</span>
-                  <span className="tabular-nums text-[var(--karya-brand)]">
+                  <span className="tabular-nums text-[var(--absquare-brand)]">
                     ₹{selectedExit.fnf_summary.net_settlement}
                   </span>
                 </div>

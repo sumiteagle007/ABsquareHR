@@ -1,12 +1,16 @@
-# KaryaHR — Multi-Tenant SaaS HRMS & India Payroll Platform
+# ABsquareHR — Multi-Tenant SaaS HRMS & India Payroll Platform
 
-KaryaHR is an enterprise-grade, multi-tenant Human Resource Management System (HRMS) and India Statutory Payroll platform built for growing Small and Medium Enterprises (10–1,000+ employees).
+ABsquareHR is the HRMS for ABsquare Solutions Pvt Ltd, served at `https://hrms.joinabsquare.com`.
+
+The runtime database role is `absquarehr_app` and the migrator role is `absquarehr_migrator`. Interface tokens use the `--absquare-*` prefix.
+
+Deploy notes are in `DEPLOYMENT_RUNBOOK.md`.
 
 ---
 
 ## Core Capabilities
 
-- **Multi-Tenant Security & Identity:** Global `identities` decoupled from `tenant_memberships`, PostgreSQL 16 `FORCE ROW LEVEL SECURITY` running strictly on a non-owner runtime DB role (`karyahr_app`), Redis `auth_version` sub-second revocation, TOTP MFA enforcement for privileged roles, and consent-based read-only Support Access grants (`SET TRANSACTION READ ONLY`).
+- **Multi-Tenant Security & Identity:** Global `identities` decoupled from `tenant_memberships`, PostgreSQL 16 `FORCE ROW LEVEL SECURITY` running strictly on a non-owner runtime DB role (`absquarehr_app`), Redis `auth_version` sub-second revocation, TOTP MFA enforcement for privileged roles, and consent-based read-only Support Access grants (`SET TRANSACTION READ ONLY`).
 - **Organization & Employee 360:** Multi-entity database schema, branches, departments, designations, grades, cost centers, pay groups, envelope-encrypted sensitive vault (PAN, bank account, Aadhaar last-4), non-overlapping `btree_gist` effective-dated job & compensation history, and bulk Excel employee import.
 - **Attendance, Shifts & Leave Ledger:** Web/PWA GPS geofenced & selfie attendance with offline IndexedDB queue, fixed/night/rotational shift rosters, biometric push ingestion, append-only `leave_ledger` (CL/SL/EL/Comp-Off/LWP), sandwich rules, and cross-month LWP splitting.
 - **India Payroll & Effective-Dated Compliance Engine:** Configurable salary formulas, Dry-Run sandbox vs. 2-Stage Payroll Lock (`Approved` → `Disbursed & Finalized`), arrears & LOP reversals, YTD mid-year imports, EPF (`ECR`), ESI, state-wise Professional Tax, LWF, New/Old Regime TDS engine, Form 24Q/Form 16 exports, and PDF payslips.
@@ -60,17 +64,17 @@ cd apps/api
 uv sync
 uv run alembic upgrade head
 uv run python scripts/seed_uat_demo.py
-uv run uvicorn src.main:app --reload --port 8000
+uv run uvicorn src.main:app --reload --port 8001
 ```
 
 ### 3. Start Next.js Frontend
 ```bash
 cd apps/web
 npm install
-npm run dev
+NEXT_PUBLIC_API_URL=http://localhost:8001/api/v1 npm run dev -- --port 3001
 ```
 
-Open `http://localhost:3000` for the public landing page, then sign in at `/login` (API Swagger UI: `http://localhost:8000/docs`).
+Open `http://localhost:3001` for the public landing page, then sign in at `/login` (API Swagger UI: `http://localhost:8001/docs`).
 
 To set up a new company workspace, follow [docs/workspace-setup-guide.md](docs/workspace-setup-guide.md).
 
@@ -92,25 +96,21 @@ uv run pytest
 
 - **Continuous Integration (`.github/workflows/ci.yml`):** Runs automatically on every push and PR to `main` across 5 parallel gates:
   1. **Backend Gate:** `ruff` (incl. Bandit security rules), strict `mypy`, Expand-and-Contract Alembic migration linter, and full `pytest` suite.
-  2. **PostgreSQL 16 `FORCE RLS` & Zero-Drift Integration Gate:** Spins up real PostgreSQL 16 + Redis 7 service containers, applies `init-db.sql` + all Alembic migrations, runs `scripts/verify_schema_drift.py` (verifying `0` ORM/DDL column drift and 100% `FORCE RLS` coverage), seeds `acme-india` as non-owner `karyahr_app`, and runs live FastAPI E2E HTTP login/RLS smoke tests.
+  2. **PostgreSQL 16 `FORCE RLS` & Zero-Drift Integration Gate:** Spins up real PostgreSQL 16 + Redis 7 service containers, applies `init-db.sql` + all Alembic migrations, runs `scripts/verify_schema_drift.py` (verifying `0` ORM/DDL column drift and 100% `FORCE RLS` coverage), seeds `acme-india` as non-owner `absquarehr_app`, and runs live FastAPI E2E HTTP login/RLS smoke tests.
   3. **Frontend Gate:** Strict TypeScript (`tsc --noEmit`) and Next.js 15 standalone production build.
   4. **Docker Buildx Gate:** Multi-stage container build verification for `apps/api` and `apps/web` with GitHub Actions layer caching.
   5. **Terraform IaC Gate:** `terraform fmt -check` and `terraform validate` for `infra/terraform`.
-- **Automated AWS Mumbai UAT Continuous Deployment (`.github/workflows/cd-uat.yml`):** Triggers automatically whenever CI passes on `main` (or manually via `workflow_dispatch`). Authenticates via **GitHub OIDC** (`aws-actions/configure-aws-credentials@v4` — zero static AWS keys in GitHub Secrets), deploys via **AWS Systems Manager (`AWS-RunShellScript`)** without exposing SSH port `22`, verifies internal & public `/health` + `/login`, and confirms `/openapi.json` stays disabled on staging, with automatic rollback on failure, and gracefully skips if the UAT EC2 instance is paused to save Free-Tier hours.
-- **Production Release Pipeline (`.github/workflows/cd-production-ecs.yml`):** Triggered on `v*.*.*` release tags or `workflow_dispatch` (gated by the `production` GitHub Environment). Pushes immutable `:sha-<commit>` images to Amazon ECR (`ap-south-1`), runs the dedicated pre-deploy Expand-and-Contract Alembic one-off ECS Fargate task, and rolls out ECS Fargate services (`api`, `web`, and 4 isolated Celery worker queues).
+- **Automatic AWS Mumbai UAT deployment (`.github/workflows/cd-uat.yml`):** Runs after `ABsquareHR CI Quality, Migration, Type & Security Gates` succeeds on `main` or `cursor/absquarehr-rebrand-3f8c`, and can also be started with `workflow_dispatch`. Authenticates with GitHub OIDC through `absquarehr-github-actions-role`, deploys that commit to `absquarehr-uat-server`, recreates Caddy, and checks `https://hrms.joinabsquare.com/health`. A failed health check rolls the host back to the previous commit. GitHub starts this automatic deploy only after the workflow file is on `main`.
+- **Production pipeline (`.github/workflows/cd-production-ecs.yml`):** Manual only. Production ECS has not been created. The workflow exits without deploying. The live site remains `https://hrms.joinabsquare.com`.
 
 ---
 
-## Single-VM AWS Mumbai (`ap-south-1`) UAT Deployment
+## Single-VM AWS Mumbai UAT Deployment
 
-With AWS CLI v2 configured (`aws configure`), run from PowerShell:
+With AWS CLI v2 configured, run from PowerShell:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\infra\scripts\deploy_aws_uat.ps1
 ```
 
-To attach a custom domain with automatic free Let's Encrypt HTTPS:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\infra\scripts\deploy_aws_uat.ps1 -DomainName "uat.yourdomain.com"
-```
+The public host is already `hrms.joinabsquare.com`. Deploy notes are in `DEPLOYMENT_RUNBOOK.md`.

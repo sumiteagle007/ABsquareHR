@@ -1,4 +1,4 @@
-"""Idempotent UAT Demo Workspace Seeder for KaryaHR.
+"""Idempotent UAT Demo Workspace Seeder for ABsquareHR.
 
 Provisions workspace `acme-india` (Acme Technologies India Pvt Ltd) on the Scale plan
 with 6 role accounts, org masters, shifts, leave types/balances, salary structure,
@@ -44,7 +44,7 @@ from src.platform.models import Subscription, SubscriptionPlan, Tenant
 
 
 def _demo_credential() -> str:
-    return os.environ.get("UAT_DEMO_CREDENTIAL", "KaryaUAT#2026")
+    return os.environ.get("UAT_DEMO_CREDENTIAL", "ABsquareUAT#2026")
 
 
 async def _ensure_demo_consents(session: AsyncSession, tenant_id: uuid.UUID) -> None:
@@ -594,7 +594,7 @@ async def seed_uat_workspace() -> None:
                 ),
                 Announcement(
                     tenant_id=tenant.id,
-                    title="Welcome to KaryaHR UAT Testing Environment!",
+                    title="Welcome to ABsquareHR UAT Testing Environment!",
                     content=(
                         "Explore Attendance, Leave, India Payroll (Dry-Run & Live), Recruitment ATS, "
                         "Performance OKRs, AI HR Co-Pilot (Ctrl+J), and Tally/Zoho Finance Exports."
@@ -606,7 +606,7 @@ async def seed_uat_workspace() -> None:
 
         await _ensure_demo_consents(session, tenant.id)
         await session.commit()
-        print("Successfully seeded KaryaHR UAT workspace 'acme-india' (6 demo accounts ready).")
+        print("Successfully seeded ABsquareHR UAT workspace 'acme-india' (6 demo accounts ready).")
     await get_engine().dispose()
 
 

@@ -230,7 +230,7 @@ export default function ExpensesPage() {
             {(catsQ.data ?? []).map((c) => (
               <Card key={c.id} className="p-3.5 text-[13px]">
                 <div className="font-semibold">{c.name} ({c.code})</div>
-                <div className="mt-1 tabular-nums text-[12px] text-[var(--karya-text-secondary)]">
+                <div className="mt-1 tabular-nums text-[12px] text-[var(--absquare-text-secondary)]">
                   Per-Claim Cap: {c.max_per_claim ? `₹${c.max_per_claim}` : "No cap"} • Monthly:{" "}
                   {c.max_monthly ? `₹${c.max_monthly}` : "No cap"}
                 </div>
@@ -269,7 +269,7 @@ export default function ExpensesPage() {
             <select
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
             >
               {(catsQ.data ?? []).map((c) => (
                 <option key={c.id} value={c.id}>
@@ -315,11 +315,11 @@ export default function ExpensesPage() {
               {selectedClaim.items.map((it) => (
                 <div
                   key={it.id}
-                  className="flex items-center justify-between border-b border-[var(--karya-border-default)] py-2 text-[13px]"
+                  className="flex items-center justify-between border-b border-[var(--absquare-border-default)] py-2 text-[13px]"
                 >
                   <div>
                     <div className="font-medium">{it.description}</div>
-                    <div className="text-[12px] text-[var(--karya-text-muted)]">
+                    <div className="text-[12px] text-[var(--absquare-text-muted)]">
                       {it.expense_date} {it.is_duplicate_flagged ? "• DUPLICATE FLAGGED" : ""}
                     </div>
                   </div>

@@ -323,7 +323,7 @@ export default function EssPortalPage() {
             <Card className="space-y-4 p-5">
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-2 text-[16px] font-semibold">
-                  <Megaphone className="h-4 w-4 text-[var(--karya-brand)]" />
+                  <Megaphone className="h-4 w-4 text-[var(--absquare-brand)]" />
                   <span>Announcements</span>
                 </h2>
                 {canPublish && (
@@ -335,17 +335,17 @@ export default function EssPortalPage() {
               </div>
               <div className="space-y-3">
                 {(announcementsQ.data ?? []).length === 0 ? (
-                  <p className="py-6 text-center text-[13px] text-[var(--karya-text-muted)]">
+                  <p className="py-6 text-center text-[13px] text-[var(--absquare-text-muted)]">
                     No active company announcements.
                   </p>
                 ) : (
                   (announcementsQ.data ?? []).map((ann) => (
                     <div
                       key={ann.id}
-                      className="rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] p-3.5"
+                      className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-3.5"
                     >
                       <div className="font-semibold text-[14px]">{ann.title}</div>
-                      <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">
+                      <p className="mt-1 text-[13px] text-[var(--absquare-text-secondary)]">
                         {ann.content}
                       </p>
                     </div>
@@ -366,23 +366,23 @@ export default function EssPortalPage() {
               </div>
               <div className="space-y-3">
                 {(policiesQ.data ?? []).length === 0 ? (
-                  <p className="py-6 text-center text-[13px] text-[var(--karya-text-muted)]">
+                  <p className="py-6 text-center text-[13px] text-[var(--absquare-text-muted)]">
                     No policies uploaded yet.
                   </p>
                 ) : (
                   (policiesQ.data ?? []).map((pol) => (
                     <div
                       key={pol.id}
-                      className="flex items-start justify-between gap-3 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] p-3.5"
+                      className="flex items-start justify-between gap-3 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-3.5"
                     >
                       <div>
                         <div className="font-semibold text-[14px]">
                           {pol.title}{" "}
-                          <span className="text-[11px] font-normal text-[var(--karya-text-muted)]">
+                          <span className="text-[11px] font-normal text-[var(--absquare-text-muted)]">
                             {pol.version_label}
                           </span>
                         </div>
-                        <p className="mt-1 text-[12px] text-[var(--karya-text-secondary)]">
+                        <p className="mt-1 text-[12px] text-[var(--absquare-text-secondary)]">
                           {pol.content_or_s3_key}
                         </p>
                       </div>
@@ -408,9 +408,9 @@ export default function EssPortalPage() {
         )}
 
         {tab === "queries" && (
-          <Card className="divide-y divide-[var(--karya-border-default)]">
+          <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(queriesQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--karya-text-muted)]">
+              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
                 No HR queries submitted yet.
               </div>
             ) : (
@@ -419,16 +419,16 @@ export default function EssPortalPage() {
                   key={q.id}
                   type="button"
                   onClick={() => setActiveQuery(q)}
-                  className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[var(--karya-bg-subtle)]"
+                  className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[var(--absquare-bg-subtle)]"
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[12px] text-[var(--karya-text-muted)]">
+                      <span className="font-mono text-[12px] text-[var(--absquare-text-muted)]">
                         {q.ticket_no}
                       </span>
                       <span className="font-medium text-[14px]">{q.subject}</span>
                     </div>
-                    <div className="mt-0.5 text-[12px] text-[var(--karya-text-secondary)]">
+                    <div className="mt-0.5 text-[12px] text-[var(--absquare-text-secondary)]">
                       {q.emp_name} • {formatLabel(q.category)} • {q.messages.length} message(s)
                     </div>
                   </div>
@@ -442,9 +442,9 @@ export default function EssPortalPage() {
         )}
 
         {tab === "requests" && (
-          <Card className="divide-y divide-[var(--karya-border-default)]">
+          <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(myReqsQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--karya-text-muted)]">
+              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
                 You have no submitted leave, attendance, profile, or exit requests yet.
               </div>
             ) : (
@@ -452,7 +452,7 @@ export default function EssPortalPage() {
                 <div key={req.request_id} className="flex items-center justify-between px-4 py-3.5">
                   <div>
                     <div className="font-medium text-[14px]">{req.title}</div>
-                    <div className="text-[12px] text-[var(--karya-text-secondary)]">
+                    <div className="text-[12px] text-[var(--absquare-text-secondary)]">
                       {formatLabel(req.category)} • {req.subtitle}
                     </div>
                   </div>
@@ -523,7 +523,7 @@ export default function EssPortalPage() {
             <select
               value={queryCategory}
               onChange={(e) => setQueryCategory(e.target.value)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
             >
               <option value="payroll">Payroll & Payslip</option>
               <option value="leave">Leave Balance</option>
@@ -552,10 +552,10 @@ export default function EssPortalPage() {
               {activeQuery.messages.map((m, i) => (
                 <div
                   key={i}
-                  className="rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] p-3 text-[13px]"
+                  className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-3 text-[13px]"
                 >
                   <div className="font-semibold text-[12px]">{m.sender_name}</div>
-                  <div className="mt-1 text-[var(--karya-text-secondary)]">{m.message}</div>
+                  <div className="mt-1 text-[var(--absquare-text-secondary)]">{m.message}</div>
                 </div>
               ))}
             </div>
@@ -598,7 +598,7 @@ export default function EssPortalPage() {
             <select
               value={fieldGroup}
               onChange={(e) => setFieldGroup(e.target.value as "bank_account" | "pan" | "legal_name")}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
             >
               <option value="bank_account">Bank Account & IFSC</option>
               <option value="pan">PAN Number</option>

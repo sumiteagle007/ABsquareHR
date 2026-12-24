@@ -75,7 +75,7 @@ def _safe_ses_error(exc: BaseException) -> str:
 
 def _write_outbox(*, to_email: str, subject: str, text_body: str) -> None:
     configured = settings.mail_outbox_path.strip()
-    path = Path(configured) if configured else Path(tempfile.gettempdir()) / "karyahr-mail-outbox.jsonl"
+    path = Path(configured) if configured else Path(tempfile.gettempdir()) / "absquarehr-mail-outbox.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
     record = {
         "to": to_email,

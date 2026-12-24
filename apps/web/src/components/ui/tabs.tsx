@@ -24,7 +24,7 @@ export function Tabs({
     <div
       role="tablist"
       className={cn(
-        "flex items-center gap-1 overflow-x-auto border-b border-[var(--karya-border-default)]",
+        "flex items-center gap-1 overflow-x-auto border-b border-[var(--absquare-border-default)]",
         className
       )}
     >
@@ -40,13 +40,13 @@ export function Tabs({
             className={cn(
               "inline-flex min-h-[40px] shrink-0 items-center gap-2 border-b-2 px-3.5 text-[13px] font-medium transition-colors",
               active
-                ? "border-[var(--karya-brand)] text-[var(--karya-brand)]"
-                : "border-transparent text-[var(--karya-text-secondary)] hover:text-[var(--karya-text-primary)]"
+                ? "border-[var(--absquare-brand)] text-[var(--absquare-brand)]"
+                : "border-transparent text-[var(--absquare-text-secondary)] hover:text-[var(--absquare-text-primary)]"
             )}
           >
             <span>{tab.label}</span>
             {typeof tab.count === "number" && (
-              <span className="rounded-full bg-[var(--karya-bg-subtle)] px-1.5 py-0.5 tabular-nums text-[11px] text-[var(--karya-text-secondary)]">
+              <span className="rounded-full bg-[var(--absquare-bg-subtle)] px-1.5 py-0.5 tabular-nums text-[11px] text-[var(--absquare-text-secondary)]">
                 {tab.count}
               </span>
             )}

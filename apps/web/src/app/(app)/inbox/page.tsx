@@ -180,8 +180,8 @@ export default function InboxPage() {
               }}
               className={`min-h-11 shrink-0 rounded-full border px-3 text-[13px] ${
                 (item.id === "all" && !entityFilter) || entityFilter === item.id
-                  ? "border-[var(--karya-brand)] bg-[var(--karya-brand-soft)] text-[var(--karya-brand)]"
-                  : "border-[var(--karya-border-default)] text-[var(--karya-text-secondary)]"
+                  ? "border-[var(--absquare-brand)] bg-[var(--absquare-brand-soft)] text-[var(--absquare-brand)]"
+                  : "border-[var(--absquare-border-default)] text-[var(--absquare-text-secondary)]"
               }`}
             >
               {item.label}
@@ -227,8 +227,8 @@ export default function InboxPage() {
                   onClick={() => setActiveId(item.task_id)}
                   className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left ${
                     activeItem?.task_id === item.task_id
-                      ? "border-[var(--karya-brand)] bg-[var(--karya-brand-soft)]"
-                      : "border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)]"
+                      ? "border-[var(--absquare-brand)] bg-[var(--absquare-brand-soft)]"
+                      : "border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)]"
                   }`}
                 >
                   {item.can_bulk_approve && item.instance_id && (
@@ -243,12 +243,12 @@ export default function InboxPage() {
                         }))
                       }
                       onClick={(event) => event.stopPropagation()}
-                      className="mt-1 h-4 w-4 accent-[var(--karya-brand)]"
+                      className="mt-1 h-4 w-4 accent-[var(--absquare-brand)]"
                     />
                   )}
                   <span className="min-w-0">
                     <span className="block text-[14px] font-semibold">{item.title}</span>
-                    <span className="mt-1 block text-[12px] text-[var(--karya-text-secondary)]">
+                    <span className="mt-1 block text-[12px] text-[var(--absquare-text-secondary)]">
                       {item.subtitle}
                     </span>
                   </span>
@@ -259,11 +259,11 @@ export default function InboxPage() {
             {activeItem && (
               <Card>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="karya-section-title">{activeItem.title}</h2>
+                  <h2 className="absquare-section-title">{activeItem.title}</h2>
                   <StatusBadge tone={prioTone[activeItem.priority]}>{activeItem.aging_label}</StatusBadge>
                   <StatusBadge tone="neutral">{formatLabel(activeItem.entity_type)}</StatusBadge>
                 </div>
-                <p className="mt-2 text-[14px] text-[var(--karya-text-secondary)]">{activeItem.subtitle}</p>
+                <p className="mt-2 text-[14px] text-[var(--absquare-text-secondary)]">{activeItem.subtitle}</p>
                 {activeItem.instance_id ? (
                   <div className="mt-4 space-y-3">
                     <input
@@ -275,7 +275,7 @@ export default function InboxPage() {
                           [activeItem.instance_id as string]: event.target.value,
                         }))
                       }
-                      className="h-10 w-full rounded-lg border border-[var(--karya-border-default)] px-3 text-[13px]"
+                      className="h-10 w-full rounded-lg border border-[var(--absquare-border-default)] px-3 text-[13px]"
                     />
                     <div className="flex flex-wrap gap-2">
                       <Button

@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { KaryaLogo } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/logo";
 
 const loginSchema = z.object({
   email: z.string().email("Enter a valid work email address."),
@@ -217,16 +217,16 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--karya-bg-canvas)] px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-[var(--absquare-bg-canvas)] px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <div className="flex justify-center">
-            <KaryaLogo href="/" priority className="h-12" />
+            <BrandLogo href="/" priority className="h-12" />
           </div>
-          <h1 className="mt-4 text-[24px] font-semibold tracking-tight text-[var(--karya-text-primary)]">
-            Sign in to KaryaHR
+          <h1 className="mt-4 text-[24px] font-semibold tracking-tight text-[var(--absquare-text-primary)]">
+            Sign in to ABsquareHR
           </h1>
-          <p className="mt-1 text-[14px] text-[var(--karya-text-secondary)]">
+          <p className="mt-1 text-[14px] text-[var(--absquare-text-secondary)]">
             Compliance-ready HR &amp; Payroll for growing SMEs
           </p>
         </div>
@@ -235,7 +235,7 @@ export default function LoginPage() {
           {serverError && (
             <div
               role="alert"
-              className="mb-4 flex items-start gap-2 rounded-[var(--karya-radius-sm)] border border-[var(--karya-danger-border)] bg-[var(--karya-danger-bg)] p-3 text-[13px] text-[var(--karya-danger-fg)]"
+              className="mb-4 flex items-start gap-2 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-danger-border)] bg-[var(--absquare-danger-bg)] p-3 text-[13px] text-[var(--absquare-danger-fg)]"
             >
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{serverError}</span>
@@ -269,7 +269,7 @@ export default function LoginPage() {
                     setResetEmail(getValues("email") ?? "");
                     setStep("forgot_password");
                   }}
-                  className="text-[12px] font-medium text-[var(--karya-brand)] hover:underline"
+                  className="text-[12px] font-medium text-[var(--absquare-brand)] hover:underline"
                 >
                   Forgot password?
                 </button>
@@ -294,15 +294,15 @@ export default function LoginPage() {
                   key={ws.tenant_id}
                   type="button"
                   onClick={() => void onSelectWorkspace(ws.tenant_slug)}
-                  className="flex w-full items-center justify-between rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] p-3 text-left hover:bg-[var(--karya-bg-subtle)]"
+                  className="flex w-full items-center justify-between rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-3 text-left hover:bg-[var(--absquare-bg-subtle)]"
                 >
                   <div>
                     <p className="text-[14px] font-medium">{ws.tenant_name}</p>
-                    <p className="font-mono text-[12px] text-[var(--karya-text-muted)]">
+                    <p className="font-mono text-[12px] text-[var(--absquare-text-muted)]">
                       {ws.tenant_slug}
                     </p>
                   </div>
-                  <span className="text-[12px] font-medium text-[var(--karya-brand)]">Open</span>
+                  <span className="text-[12px] font-medium text-[var(--absquare-brand)]">Open</span>
                 </button>
               ))}
             </div>
@@ -311,12 +311,12 @@ export default function LoginPage() {
           {(step === "mfa" || step === "enroll_mfa") && (
             <form onSubmit={onVerifyMfa} className="space-y-4">
               {step === "enroll_mfa" && mfaSecret && (
-                <div className="rounded-[var(--karya-radius-sm)] border border-[var(--karya-info-border)] bg-[var(--karya-info-bg)] p-3 text-[13px] text-[var(--karya-info-fg)]">
+                <div className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-info-border)] bg-[var(--absquare-info-bg)] p-3 text-[13px] text-[var(--absquare-info-fg)]">
                   <p className="font-medium">Mandatory Role MFA Enrollment</p>
                   <p className="mt-1">
                     Add this secret key to your authenticator app (Google Authenticator / 1Password):
                   </p>
-                  <p className="mt-2 break-all rounded bg-white/80 p-2 font-mono text-[12px] text-[var(--karya-text-primary)]">
+                  <p className="mt-2 break-all rounded bg-white/80 p-2 font-mono text-[12px] text-[var(--absquare-text-primary)]">
                     {mfaSecret}
                   </p>
                   {mfaUri && (
@@ -345,7 +345,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={restartSignIn}
-                  className="w-full text-center text-[12px] font-medium text-[var(--karya-brand)] hover:underline"
+                  className="w-full text-center text-[12px] font-medium text-[var(--absquare-brand)] hover:underline"
                 >
                   Sign in again to start over
                 </button>
@@ -356,7 +356,7 @@ export default function LoginPage() {
           {step === "forgot_password" && (
             <form onSubmit={onRequestPasswordReset} className="space-y-4">
               <h2 className="text-[16px] font-semibold">Reset your password</h2>
-              <p className="text-[13px] text-[var(--karya-text-secondary)]">
+              <p className="text-[13px] text-[var(--absquare-text-secondary)]">
                 Enter your work email address to receive a 15-minute password reset code.
               </p>
               <Input
@@ -389,7 +389,7 @@ export default function LoginPage() {
             <form onSubmit={onConfirmPasswordReset} className="space-y-4">
               <h2 className="text-[16px] font-semibold">Set a new password</h2>
               {resetNotice && (
-                <p className="rounded-[var(--karya-radius-sm)] bg-[var(--karya-bg-subtle)] p-2.5 text-[12px] text-[var(--karya-text-secondary)]">
+                <p className="rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-2.5 text-[12px] text-[var(--absquare-text-secondary)]">
                   {resetNotice}
                 </p>
               )}
@@ -428,9 +428,9 @@ export default function LoginPage() {
           )}
         </Card>
 
-        <p className="text-center text-[13px] text-[var(--karya-text-secondary)]">
+        <p className="text-center text-[13px] text-[var(--absquare-text-secondary)]">
           New company?{" "}
-          <Link href="/signup" className="font-medium text-[var(--karya-brand)] hover:underline">
+          <Link href="/signup" className="font-medium text-[var(--absquare-brand)] hover:underline">
             Create your SME workspace
           </Link>
         </p>

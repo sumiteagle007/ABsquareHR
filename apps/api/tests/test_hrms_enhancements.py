@@ -13,8 +13,8 @@ from src.attendance.breaks import _duration_seconds
 from src.core.exceptions import ConflictError, ValidationError
 from src.employees.validation import normalize_emp_code, validate_no_reporting_cycle
 
-API_BASE = os.environ.get("KARYAHR_API_BASE", "http://127.0.0.1:8000")
-DEMO_PASSWORD = os.environ.get("UAT_DEMO_CREDENTIAL", "KaryaUAT#2026")
+API_BASE = os.environ.get("ABSQUAREHR_API_BASE", "http://127.0.0.1:18765")
+DEMO_PASSWORD = os.environ.get("UAT_DEMO_CREDENTIAL", "ABsquareUAT#2026")
 TENANT_SLUG = "acme-india"
 
 
@@ -56,9 +56,9 @@ def live_client() -> httpx.Client:
         try:
             health = http.get("/health")
         except httpx.HTTPError as exc:
-            pytest.skip(f"KaryaHR API is not reachable: {exc}")
+            pytest.skip(f"ABsquareHR API is not reachable: {exc}")
         if health.status_code != 200:
-            pytest.skip("KaryaHR API health check failed")
+            pytest.skip("ABsquareHR API health check failed")
         yield http
 
 

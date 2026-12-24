@@ -191,8 +191,8 @@ export default function DashboardPage() {
         <div className="grid gap-4 lg:grid-cols-12 lg:gap-6">
           <Card className="lg:col-span-7">
             <div className="flex items-center justify-between">
-              <h2 className="karya-section-title">Announcements</h2>
-              <Link href="/ess" className="text-[12px] font-medium text-[var(--karya-brand)] hover:underline">
+              <h2 className="absquare-section-title">Announcements</h2>
+              <Link href="/ess" className="text-[12px] font-medium text-[var(--absquare-brand)] hover:underline">
                 View all
               </Link>
             </div>
@@ -203,14 +203,14 @@ export default function DashboardPage() {
                   description="Company updates will appear here when HR publishes them."
                 />
               ) : (
-                <div className="divide-y divide-[var(--karya-border-default)]">
+                <div className="divide-y divide-[var(--absquare-border-default)]">
                   {(announcementsQ.data ?? []).slice(0, 3).map((item) => (
                     <div key={item.id} className="py-3">
                       <div className="flex items-center gap-2">
                         <span className="text-[14px] font-medium">{item.title}</span>
                         {item.is_pinned && <StatusBadge tone="info">Pinned</StatusBadge>}
                       </div>
-                      <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">{item.content}</p>
+                      <p className="mt-1 text-[13px] text-[var(--absquare-text-secondary)]">{item.content}</p>
                     </div>
                   ))}
                 </div>
@@ -222,27 +222,27 @@ export default function DashboardPage() {
             <Card className="lg:col-span-5">
               <div id="checklist" className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="karya-section-title">Workspace readiness</h2>
-                  <p className="mt-1 text-[12px] text-[var(--karya-text-secondary)]">
+                  <h2 className="absquare-section-title">Workspace readiness</h2>
+                  <p className="mt-1 text-[12px] text-[var(--absquare-text-secondary)]">
                     {completed} of {totalSteps} · {progress}%
                   </p>
                 </div>
                 <button
                   type="button"
-                  className="text-[12px] font-medium text-[var(--karya-brand)]"
+                  className="text-[12px] font-medium text-[var(--absquare-brand)]"
                   onClick={() => setChecklistOpen((open) => !open)}
                 >
                   {checklistOpen ? "Collapse" : "Expand"}
                 </button>
               </div>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--karya-bg-subtle)]">
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--absquare-bg-subtle)]">
                 <div
-                  className="h-full rounded-full bg-[var(--karya-brand)]"
+                  className="h-full rounded-full bg-[var(--absquare-brand)]"
                   style={{ width: `${progress}%` }}
                 />
               </div>
               {checklistOpen && (
-                <ul className="mt-3 divide-y divide-[var(--karya-border-default)]">
+                <ul className="mt-3 divide-y divide-[var(--absquare-border-default)]">
                   {me.setup_checklist.map((item) => (
                     <li key={item.id}>
                       <Link

@@ -271,7 +271,7 @@ export default function AiWorkspacePage() {
   });
 
   const downloadAnalyticsCsv = async (reportCode: string) => {
-    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
     const res = await fetch(`${base}/reports/${reportCode}/export`, {
       headers: { Authorization: `Bearer ${token ?? ""}` },
     });
@@ -325,8 +325,8 @@ export default function AiWorkspacePage() {
             title="AI Co-Pilot & Analytics"
             description="Ask operational questions and review analytics within your permissions."
           />
-          <div className="flex items-center gap-2 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 py-1.5 text-[12px] text-[var(--karya-text-secondary)]">
-            <ShieldCheck className="h-4 w-4 text-[var(--karya-success-fg)]" />
+          <div className="flex items-center gap-2 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 py-1.5 text-[12px] text-[var(--absquare-text-secondary)]">
+            <ShieldCheck className="h-4 w-4 text-[var(--absquare-success-fg)]" />
             <span>PII Masked • Zero Raw SQL • Immutable AI Audit Log</span>
           </div>
         </div>
@@ -370,9 +370,9 @@ export default function AiWorkspacePage() {
                   New Thread
                 </Button>
               </div>
-              <div className="max-h-96 divide-y divide-[var(--karya-border-default)] overflow-y-auto">
+              <div className="max-h-96 divide-y divide-[var(--absquare-border-default)] overflow-y-auto">
                 {(convsQ.data ?? []).length === 0 ? (
-                  <p className="py-6 text-center text-[12.5px] text-[var(--karya-text-muted)]">
+                  <p className="py-6 text-center text-[12.5px] text-[var(--absquare-text-muted)]">
                     No prior sessions yet. Select a suggested prompt to begin.
                   </p>
                 ) : (
@@ -386,8 +386,8 @@ export default function AiWorkspacePage() {
                       }}
                       className={`flex w-full items-start gap-2 px-2.5 py-2.5 text-left text-[12.5px] transition-colors ${
                         activeConvId === c.id
-                          ? "bg-[var(--karya-brand-soft)] font-medium text-[var(--karya-brand)]"
-                          : "hover:bg-[var(--karya-bg-subtle)]"
+                          ? "bg-[var(--absquare-brand-soft)] font-medium text-[var(--absquare-brand)]"
+                          : "hover:bg-[var(--absquare-bg-subtle)]"
                       }`}
                     >
                       <MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -402,7 +402,7 @@ export default function AiWorkspacePage() {
             <div className="space-y-4 lg:col-span-8">
               <Card className="space-y-4 p-5">
                 <div className="space-y-2">
-                  <div className="text-[12px] font-semibold uppercase tracking-wider text-[var(--karya-text-muted)]">
+                  <div className="text-[12px] font-semibold uppercase tracking-wider text-[var(--absquare-text-muted)]">
                     Role-Scoped Suggested Prompts
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -412,7 +412,7 @@ export default function AiWorkspacePage() {
                         type="button"
                         disabled={askMut.isPending}
                         onClick={() => askMut.mutate(p)}
-                        className="rounded-full border border-[var(--karya-border-default)] bg-[var(--karya-bg-subtle)] px-3 py-1 text-[12px] font-medium text-[var(--karya-text-secondary)] hover:border-[var(--karya-brand)] hover:text-[var(--karya-brand)]"
+                        className="rounded-full border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-subtle)] px-3 py-1 text-[12px] font-medium text-[var(--absquare-text-secondary)] hover:border-[var(--absquare-brand)] hover:text-[var(--absquare-brand)]"
                       >
                         {p}
                       </button>
@@ -429,7 +429,7 @@ export default function AiWorkspacePage() {
                 >
                   <div className="flex-1">
                     <Input
-                      label="Ask KaryaHR AI Co-Pilot"
+                      label="Ask ABsquareHR AI Co-Pilot"
                       value={promptInput}
                       onChange={(e) => setPromptInput(e.target.value)}
                       placeholder="e.g., Explain our leave policy, Show incomplete onboarding, Draft an employee communication..."
@@ -467,7 +467,7 @@ export default function AiWorkspacePage() {
                       rows={4}
                       value={editDraftBody}
                       onChange={(e) => setEditDraftBody(e.target.value)}
-                      className="rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-3 text-[13px]"
+                      className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-3 text-[13px]"
                     />
                   </div>
                   <div className="flex items-center gap-2">
@@ -505,10 +505,10 @@ export default function AiWorkspacePage() {
               )}
 
               {/* Thread Transcript */}
-              <Card className="divide-y divide-[var(--karya-border-default)]">
+              <Card className="divide-y divide-[var(--absquare-border-default)]">
                 {(msgsQ.data ?? []).length === 0 ? (
-                  <div className="p-10 text-center text-[13px] text-[var(--karya-text-muted)]">
-                    <Sparkles className="mx-auto mb-2 h-5 w-5 text-[var(--karya-brand)]" />
+                  <div className="p-10 text-center text-[13px] text-[var(--absquare-text-muted)]">
+                    <Sparkles className="mx-auto mb-2 h-5 w-5 text-[var(--absquare-brand)]" />
                     Ask any policy, onboarding, attendance, leave, or payroll exception question.
                   </div>
                 ) : (
@@ -516,10 +516,10 @@ export default function AiWorkspacePage() {
                     <div key={m.id} className="space-y-2.5 p-4 text-[13px]">
                       <div className="flex items-center justify-between">
                         <span className="font-semibold capitalize">
-                          {m.role === "user" ? "You (PII-Scrubbed)" : "KaryaHR AI Co-Pilot"}
+                          {m.role === "user" ? "You (PII-Scrubbed)" : "ABsquareHR AI Co-Pilot"}
                         </span>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] text-[var(--karya-text-muted)]">
+                          <span className="font-mono text-[11px] text-[var(--absquare-text-muted)]">
                             {m.intent_code}
                           </span>
                           <StatusBadge tone={guardrailTone[m.guardrail_status] ?? "neutral"}>
@@ -531,7 +531,7 @@ export default function AiWorkspacePage() {
                       {m.guardrail_status !== "allowed" && m.role === "assistant" && (
                         <div className="flex items-center gap-2 rounded bg-red-50/70 px-3 py-2 text-[12px] text-red-900">
                           <ShieldAlert className="h-4 w-4 shrink-0" />
-                          <span>Intercepted by KaryaHR AI Security / RBAC Policy.</span>
+                          <span>Intercepted by ABsquareHR AI Security / RBAC Policy.</span>
                         </div>
                       )}
 
@@ -539,19 +539,19 @@ export default function AiWorkspacePage() {
 
                       {(m.structured_payload?.citations ?? []).length > 0 && (
                         <div className="space-y-1.5 pt-1">
-                          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--karya-text-secondary)]">
-                            <BookMarked className="h-3.5 w-3.5 text-[var(--karya-brand)]" />
+                          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--absquare-text-secondary)]">
+                            <BookMarked className="h-3.5 w-3.5 text-[var(--absquare-brand)]" />
                             <span>Policy Source Citations</span>
                           </div>
                           {(m.structured_payload.citations ?? []).map((c) => (
                             <div
                               key={c.policy_id}
-                              className="rounded bg-[var(--karya-bg-subtle)] p-2.5 text-[12px]"
+                              className="rounded bg-[var(--absquare-bg-subtle)] p-2.5 text-[12px]"
                             >
                               <div className="font-medium">
                                 {c.title} ({c.version_label}) • {formatLabel(c.category)}
                               </div>
-                              <div className="mt-0.5 text-[var(--karya-text-secondary)]">
+                              <div className="mt-0.5 text-[var(--absquare-text-secondary)]">
                                 {c.excerpt}
                               </div>
                             </div>
@@ -560,7 +560,7 @@ export default function AiWorkspacePage() {
                       )}
 
                       {(m.structured_payload?.data_rows ?? []).length > 0 && (
-                        <div className="divide-y divide-[var(--karya-border-default)] rounded border border-[var(--karya-border-default)]">
+                        <div className="divide-y divide-[var(--absquare-border-default)] rounded border border-[var(--absquare-border-default)]">
                           {(m.structured_payload.data_rows ?? []).map((row, idx) => (
                             <div
                               key={`${row.label}-${idx}`}
@@ -568,14 +568,14 @@ export default function AiWorkspacePage() {
                             >
                               <div>
                                 <div className="font-medium">{row.label}</div>
-                                <div className="text-[var(--karya-text-secondary)]">
+                                <div className="text-[var(--absquare-text-secondary)]">
                                   {row.detail}
                                 </div>
                               </div>
                               {row.href && (
                                 <Link
                                   href={row.href}
-                                  className="font-medium text-[var(--karya-brand)] hover:underline"
+                                  className="font-medium text-[var(--absquare-brand)] hover:underline"
                                 >
                                   View Record →
                                 </Link>
@@ -597,7 +597,7 @@ export default function AiWorkspacePage() {
           <div className="space-y-5">
             <Card className="space-y-4 p-5">
               <div className="space-y-2">
-                <div className="text-[12px] font-semibold uppercase tracking-wider text-[var(--karya-text-muted)]">
+                <div className="text-[12px] font-semibold uppercase tracking-wider text-[var(--absquare-text-muted)]">
                   Natural-Language Analytical Queries (Zero Raw SQL)
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -609,7 +609,7 @@ export default function AiWorkspacePage() {
                         setNlQuery(q);
                         analyticsMut.mutate(q);
                       }}
-                      className="rounded-full border border-[var(--karya-border-default)] bg-[var(--karya-bg-subtle)] px-3 py-1 text-[12px] font-medium text-[var(--karya-text-secondary)] hover:border-[var(--karya-brand)] hover:text-[var(--karya-brand)]"
+                      className="rounded-full border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-subtle)] px-3 py-1 text-[12px] font-medium text-[var(--absquare-text-secondary)] hover:border-[var(--absquare-brand)] hover:text-[var(--absquare-brand)]"
                     >
                       {q}
                     </button>
@@ -650,11 +650,11 @@ export default function AiWorkspacePage() {
                     <div className="flex items-center gap-2">
                       <span className="text-[15px] font-semibold">{analyticsRes.report_name}</span>
                       <StatusBadge tone="info">{analyticsRes.report_code}</StatusBadge>
-                      <span className="tabular-nums text-[12px] text-[var(--karya-text-secondary)]">
+                      <span className="tabular-nums text-[12px] text-[var(--absquare-text-secondary)]">
                         ({analyticsRes.total_source_rows} verified source rows)
                       </span>
                     </div>
-                    <p className="text-[12.5px] text-[var(--karya-text-secondary)]">
+                    <p className="text-[12.5px] text-[var(--absquare-text-secondary)]">
                       <strong>Definition:</strong> {analyticsRes.metric_definition} •{" "}
                       <strong>Group By:</strong>{" "}
                       <code>{analyticsRes.resolved_filters.group_by}</code> •{" "}
@@ -675,7 +675,7 @@ export default function AiWorkspacePage() {
                 <Card className="space-y-3 p-5">
                   <h3 className="text-[14px] font-semibold">Aggregated Breakdown</h3>
                   {analyticsRes.chart_series.length === 0 ? (
-                    <p className="text-[13px] text-[var(--karya-text-muted)]">
+                    <p className="text-[13px] text-[var(--absquare-text-muted)]">
                       No matching rows in the selected period.
                     </p>
                   ) : (
@@ -693,9 +693,9 @@ export default function AiWorkspacePage() {
                                 {pt.unit === "inr" ? `₹${pt.value}` : `${pt.value} (${pt.unit})`}
                               </span>
                             </div>
-                            <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--karya-bg-subtle)]">
+                            <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--absquare-bg-subtle)]">
                               <div
-                                className="h-full bg-[var(--karya-brand)] transition-all"
+                                className="h-full bg-[var(--absquare-brand)] transition-all"
                                 style={{ width: `${pct}%` }}
                               />
                             </div>
@@ -721,9 +721,9 @@ export default function AiWorkspacePage() {
 
         {/* TAB 3: HUMAN-IN-THE-LOOP AI DRAFTS QUEUE */}
         {tab === "drafts" && canConfirmDrafts && (
-          <Card className="divide-y divide-[var(--karya-border-default)]">
+          <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(draftsQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--karya-text-muted)]">
+              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
                 No AI communication drafts generated yet.
               </div>
             ) : (
@@ -758,7 +758,7 @@ export default function AiWorkspacePage() {
                       </div>
                     )}
                   </div>
-                  <p className="whitespace-pre-line text-[12.5px] text-[var(--karya-text-secondary)]">
+                  <p className="whitespace-pre-line text-[12.5px] text-[var(--absquare-text-secondary)]">
                     {d.body}
                   </p>
                 </div>

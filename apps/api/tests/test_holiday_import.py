@@ -63,7 +63,7 @@ def test_xlsx_template_parses_when_the_sample_branch_exists() -> None:
     branch_id = uuid.uuid4()
     preview = parse_holiday_upload(
         generate_holiday_import_template(),
-        filename="karyahr_holiday_list.xlsx",
+        filename="absquarehr_holiday_list.xlsx",
         branches_by_name={"bengaluru": branch_id},
         existing_keys=set(),
     )

@@ -215,19 +215,19 @@ export default function LeavePage() {
               key={b.leave_type_id}
               type="button"
               onClick={() => setLedgerType(b)}
-              className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4 text-left shadow-xs hover:border-[var(--karya-brand)]"
+              className="rounded-[var(--absquare-radius-md)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-4 text-left shadow-xs hover:border-[var(--absquare-brand)]"
             >
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[12px] font-semibold text-[var(--karya-brand)]">
+                <span className="font-mono text-[12px] font-semibold text-[var(--absquare-brand)]">
                   {b.leave_code}
                 </span>
-                <span className="text-[12px] text-[var(--karya-text-muted)]">View Ledger</span>
+                <span className="text-[12px] text-[var(--absquare-text-muted)]">View Ledger</span>
               </div>
               <p className="mt-2 tabular-nums text-[28px] font-semibold">{b.available}</p>
-              <p className="text-[13px] text-[var(--karya-text-secondary)]">{b.leave_name}</p>
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--karya-bg-subtle)]">
+              <p className="text-[13px] text-[var(--absquare-text-secondary)]">{b.leave_name}</p>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--absquare-bg-subtle)]">
                 <div
-                  className="h-full rounded-full bg-[var(--karya-brand)]"
+                  className="h-full rounded-full bg-[var(--absquare-brand)]"
                   style={{
                     width: `${Math.min(
                       100,
@@ -236,7 +236,7 @@ export default function LeavePage() {
                   }}
                 />
               </div>
-              <p className="mt-1 text-[11px] text-[var(--karya-text-muted)]">
+              <p className="mt-1 text-[11px] text-[var(--absquare-text-muted)]">
                 Used {b.used} · Available {b.available}
               </p>
             </button>
@@ -274,7 +274,7 @@ export default function LeavePage() {
               required
               value={leaveTypeId}
               onChange={(e) => setLeaveTypeId(e.target.value)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-3 text-[14px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-3 text-[14px]"
             >
               <option value="">Select leave type...</option>
               {(balancesQ.data ?? []).map((b) => (
@@ -294,7 +294,7 @@ export default function LeavePage() {
             <label className="text-[13px] font-medium">
               Start session
               <select
-                className="mt-1 h-10 w-full rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-3 text-[14px]"
+                className="mt-1 h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-3 text-[14px]"
                 value={startSession}
                 onChange={(e) => {
                   setStartSession(e.target.value);
@@ -310,7 +310,7 @@ export default function LeavePage() {
               <label className="text-[13px] font-medium">
                 End session
                 <select
-                  className="mt-1 h-10 w-full rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-3 text-[14px]"
+                  className="mt-1 h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-3 text-[14px]"
                   value={endSession}
                   onChange={(e) => setEndSession(e.target.value)}
                 >
@@ -321,23 +321,23 @@ export default function LeavePage() {
               </label>
             )}
           </div>
-          <p className="text-[12px] text-[var(--karya-text-muted)]">
+          <p className="text-[12px] text-[var(--absquare-text-muted)]">
             Night-shift leave is filed on the shift start date. Complementary halves on the same date are allowed.
           </p>
 
           {preview && (
-            <Card className="bg-[var(--karya-bg-subtle)] p-3.5 text-[13px]">
+            <Card className="bg-[var(--absquare-bg-subtle)] p-3.5 text-[13px]">
               <p className="font-semibold">
                 Net Chargeable: {preview.chargeable_days} day(s) • Sandwich: {preview.sandwich_days}
               </p>
-              <p className="mt-1 text-[12px] text-[var(--karya-text-secondary)]">
+              <p className="mt-1 text-[12px] text-[var(--absquare-text-secondary)]">
                 Cross-Month Split:{" "}
                 {Object.entries(preview.month_split)
                   .map(([m, d]) => `${m}: ${d}d`)
                   .join(", ")}
               </p>
               {!preview.sufficient_balance && (
-                <p className="mt-1 text-[12px] font-medium text-[var(--karya-danger-fg)]">
+                <p className="mt-1 text-[12px] font-medium text-[var(--absquare-danger-fg)]">
                   Insufficient balance ({preview.available_balance} available)
                 </p>
               )}
@@ -358,12 +358,12 @@ export default function LeavePage() {
         onClose={() => setLedgerType(null)}
         title={`${ledgerType?.leave_name ?? ""} Audit Ledger`}
       >
-        <ul className="divide-y divide-[var(--karya-border-default)] text-[13px]">
+        <ul className="divide-y divide-[var(--absquare-border-default)] text-[13px]">
           {(ledgerQ.data ?? []).map((entry) => (
             <li key={entry.id} className="flex items-start justify-between gap-3 py-3">
               <div>
                 <p className="font-medium capitalize">{entry.entry_type.replace("_", " ")}</p>
-                <p className="text-[12px] text-[var(--karya-text-secondary)]">{entry.reason}</p>
+                <p className="text-[12px] text-[var(--absquare-text-secondary)]">{entry.reason}</p>
               </div>
               <span className="font-mono font-semibold">{entry.delta_days}</span>
             </li>

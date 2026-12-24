@@ -1,4 +1,4 @@
-"""Automated Full-Stack & Phase 14 QA Remediation Regression Suite for KaryaHR.
+"""Automated Full-Stack & Phase 14 QA Remediation Regression Suite for ABsquareHR.
 
 Covers:
 1. Health, X-Request-ID, and OpenAPI 3.1 contract (including Phase 14 auth & provisioning endpoints)

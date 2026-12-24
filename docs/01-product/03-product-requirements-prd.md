@@ -1,6 +1,6 @@
 # Deliverable 3: Product Requirements Document (PRD)
 
-**Product:** KaryaHR — Multi-Tenant SaaS HRMS  
+**Product:** ABsquareHR — Multi-Tenant SaaS HRMS  
 **Version:** 2.0 *(Hardened Baseline — Staged MVP 1A / 1B)*  
 **Requirement ID Convention:** `REQ-<MODULE>-<NNN>`  
 **Prioritization:** MoSCoW (`Must (1A)` = Launch Core Months 1–4.5, `Must (1B)` = Fast-Follow Months 5–7, `Should` = V2, `Could` = V3)  

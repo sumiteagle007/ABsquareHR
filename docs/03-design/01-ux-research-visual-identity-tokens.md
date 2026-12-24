@@ -1,4 +1,4 @@
-# KaryaHR Design System — Part 1: UX Research, Strategy, Visual Identity & Design Tokens
+# ABsquareHR Design System — Part 1: UX Research, Strategy, Visual Identity & Design Tokens
 
 **Covers Deliverables:** 1 (UX Research & Benchmarking), 2 (Product Design Strategy), 3 (Visual Identity & Direction), 4 (Design Token Library)  
 **Target Stack:** Next.js (App Router) + React + TypeScript + Tailwind CSS + Radix UI Primitives  
@@ -8,9 +8,9 @@
 
 ## 1. Design Benchmarking & Principle Extraction
 
-Rather than copying any single competitor, KaryaHR synthesizes the strongest interaction patterns from 7 category leaders into one cohesive SME HRMS design language:
+Rather than copying any single competitor, ABsquareHR synthesizes the strongest interaction patterns from 7 category leaders into one cohesive SME HRMS design language:
 
-| Benchmark | Core Strength Extracted | How KaryaHR Applies It |
+| Benchmark | Core Strength Extracted | How ABsquareHR Applies It |
 | :--- | :--- | :--- |
 | **Linear** | Crisp monochrome surfaces, hairline borders, `Cmd+K` command palette, keyboard-first navigation, zero visual noise | Neutral `#F8FAFC`/`#FFFFFF` canvas, 1px `#E2E8F0` hairlines, global `Cmd/Ctrl+K` palette, `G+P`/`G+E` shortcuts, instant slide-over drawers |
 | **Stripe** | Financial precision, tabular numbers, clear exception callouts, filterable high-density tables, transparent drill-down panels | Monthly Payroll Run Wizard, MoM variance tables, right-aligned `tabular-nums` currency columns, clickable payslip breakdown drawers, explicit pre-lock error banners |
@@ -99,51 +99,51 @@ Rather than copying any single competitor, KaryaHR synthesizes the strongest int
 ```css
 :root {
   /* Surfaces & Borders */
-  --karya-bg-canvas: #F8FAFC;
-  --karya-bg-surface: #FFFFFF;
-  --karya-bg-subtle: #F1F5F9;
-  --karya-border-default: #E2E8F0;
-  --karya-border-strong: #CBD5E1;
+  --absquare-bg-canvas: #F8FAFC;
+  --absquare-bg-surface: #FFFFFF;
+  --absquare-bg-subtle: #F1F5F9;
+  --absquare-border-default: #E2E8F0;
+  --absquare-border-strong: #CBD5E1;
 
   /* Typography */
-  --karya-text-primary: #0F172A;
-  --karya-text-secondary: #475569;
-  --karya-text-muted: #64748B;
+  --absquare-text-primary: #0F172A;
+  --absquare-text-secondary: #475569;
+  --absquare-text-muted: #64748B;
 
   /* Brand & Semantic */
-  --karya-brand: #3730A3;
-  --karya-brand-hover: #312E81;
-  --karya-brand-soft: #EEF2FF;
-  --karya-accent: #0F766E;
+  --absquare-brand: #3730A3;
+  --absquare-brand-hover: #312E81;
+  --absquare-brand-soft: #EEF2FF;
+  --absquare-accent: #0F766E;
 
-  --karya-success-fg: #065F46; --karya-success-bg: #ECFDF5; --karya-success-border: #A7F3D0;
-  --karya-warning-fg: #92400E; --karya-warning-bg: #FFFBEB; --karya-warning-border: #FDE68A;
-  --karya-danger-fg:  #991B1B; --karya-danger-bg:  #FEF2F2; --karya-danger-border:  #FECACA;
-  --karya-info-fg:    #1E40AF; --karya-info-bg:    #EFF6FF; --karya-info-border:    #BFDBFE;
+  --absquare-success-fg: #065F46; --absquare-success-bg: #ECFDF5; --absquare-success-border: #A7F3D0;
+  --absquare-warning-fg: #92400E; --absquare-warning-bg: #FFFBEB; --absquare-warning-border: #FDE68A;
+  --absquare-danger-fg:  #991B1B; --absquare-danger-bg:  #FEF2F2; --absquare-danger-border:  #FECACA;
+  --absquare-info-fg:    #1E40AF; --absquare-info-bg:    #EFF6FF; --absquare-info-border:    #BFDBFE;
 
   /* Focus Ring (WCAG 2.2 AA) */
-  --karya-focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #3730A3;
+  --absquare-focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #3730A3;
 
   /* Radii & Motion */
-  --karya-radius-sm: 6px;
-  --karya-radius-md: 8px;
-  --karya-radius-lg: 12px;
-  --karya-ease-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
-  --karya-ease-panel: 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  --absquare-radius-sm: 6px;
+  --absquare-radius-md: 8px;
+  --absquare-radius-lg: 12px;
+  --absquare-ease-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
+  --absquare-ease-panel: 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Optional Dark Theme (MVP 1B / V2 — WCAG 2.2 AA verified slate palette) */
 [data-theme="dark"] {
-  --karya-bg-canvas: #0B1120;
-  --karya-bg-surface: #0F172A;
-  --karya-bg-subtle: #1E293B;
-  --karya-border-default: #1E293B;
-  --karya-border-strong: #334155;
-  --karya-text-primary: #F8FAFC;
-  --karya-text-secondary: #CBD5E1;
-  --karya-text-muted: #94A3B8;
-  --karya-brand: #6366F1;
-  --karya-brand-hover: #818CF8;
-  --karya-brand-soft: rgba(99, 102, 241, 0.16);
+  --absquare-bg-canvas: #0B1120;
+  --absquare-bg-surface: #0F172A;
+  --absquare-bg-subtle: #1E293B;
+  --absquare-border-default: #1E293B;
+  --absquare-border-strong: #334155;
+  --absquare-text-primary: #F8FAFC;
+  --absquare-text-secondary: #CBD5E1;
+  --absquare-text-muted: #94A3B8;
+  --absquare-brand: #6366F1;
+  --absquare-brand-hover: #818CF8;
+  --absquare-brand-soft: rgba(99, 102, 241, 0.16);
 }
 ```

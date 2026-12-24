@@ -55,7 +55,7 @@ def generate_mfa_secret() -> str:
 
 def get_totp_uri(secret: str, email: str) -> str:
     """Return otpauth:// provisioning URI for QR code enrollment."""
-    return pyotp.TOTP(secret).provisioning_uri(name=email, issuer_name="KaryaHR")
+    return pyotp.TOTP(secret).provisioning_uri(name=email, issuer_name="ABsquareHR")
 
 
 def verify_totp(secret: str, code: str) -> bool:

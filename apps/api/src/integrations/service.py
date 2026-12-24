@@ -700,8 +700,8 @@ def _post_webhook_ping(url: str, body: bytes, signature_header: str) -> str:
         method="POST",
         headers={
             "Content-Type": "application/json",
-            "X-KaryaHR-Signature": signature_header,
-            "User-Agent": "KaryaHR-Webhook/1.0",
+            "X-ABsquareHR-Signature": signature_header,
+            "User-Agent": "ABsquareHR-Webhook/1.0",
         },
     )
     opener = urllib.request.build_opener(_NoRedirect)

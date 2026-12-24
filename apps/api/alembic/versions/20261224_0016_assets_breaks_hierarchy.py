@@ -45,7 +45,7 @@ def upgrade() -> None:
           WITH CHECK (tenant_id = app.current_tenant_id());
         """
     )
-    op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE asset_types TO karyahr_app;")
+    op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE asset_types TO absquarehr_app;")
 
     op.create_unique_constraint(
         "uq_employee_assets_tenant_serial",
@@ -89,13 +89,13 @@ def upgrade() -> None:
           WITH CHECK (tenant_id = app.current_tenant_id());
         """
     )
-    op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE employee_breaks TO karyahr_app;")
+    op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE employee_breaks TO absquarehr_app;")
 
 
 def downgrade() -> None:
-    op.execute("REVOKE ALL ON TABLE employee_breaks FROM karyahr_app;")
+    op.execute("REVOKE ALL ON TABLE employee_breaks FROM absquarehr_app;")
     op.drop_table("employee_breaks")
     op.drop_constraint("uq_employees_tenant_emp_code", "employees", type_="unique")
     op.drop_constraint("uq_employee_assets_tenant_serial", "employee_assets", type_="unique")
-    op.execute("REVOKE ALL ON TABLE asset_types FROM karyahr_app;")
+    op.execute("REVOKE ALL ON TABLE asset_types FROM absquarehr_app;")
     op.drop_table("asset_types")

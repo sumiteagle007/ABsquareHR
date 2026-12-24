@@ -1,6 +1,6 @@
 # New Workspace Setup Guide
 
-This guide lists every item a new KaryaHR workspace needs, why each item exists, and what stops working if it is skipped. It follows the product as it is built today: signup, the dashboard readiness checklist, Organization, Employees, Attendance, Leave, and Payroll.
+This guide lists every item a new ABsquareHR workspace needs, why each item exists, and what stops working if it is skipped. It follows the product as it is built today: signup, the dashboard readiness checklist, Organization, Employees, Attendance, Leave, and Payroll.
 
 A workspace is ready for day-to-day HR when people can be added, they can punch and apply leave, and payroll can be dry-run. Signup alone does not create that state.
 
@@ -43,7 +43,7 @@ Company Owner and Company Admin can add and delete organization records. HR Head
 
 ## 1. Owner MFA
 
-**Required.** After the first owner login, KaryaHR asks the owner to enroll an authenticator app.
+**Required.** After the first owner login, ABsquareHR asks the owner to enroll an authenticator app.
 
 **Why.** The owner can see every employee, change organization records, and approve payroll. A password alone is not enough for that access.
 
@@ -250,7 +250,7 @@ These are real setup items. A small company can start without them.
 | Employee ID series | Employee codes should be generated, for example `EMP` plus a number | If no series exists, enter the employee code or let the import supply it |
 | Extra legal entity | A second registered employer exists | Each entity can carry its own PAN, TAN, PF, and ESI codes |
 | Approval workflows | Leave or attendance should follow a custom approval path | Settings can create a workflow. The default path still needs a manager on the employee |
-| Custom fields | The directory needs a field KaryaHR does not already store | Adds the field without changing payroll |
+| Custom fields | The directory needs a field ABsquareHR does not already store | Adds the field without changing payroll |
 
 ## What the dashboard checklist actually checks
 

@@ -22,7 +22,7 @@ CELERY_QUEUE_NAMES: tuple[str, ...] = (
 )
 
 celery_app = Celery(
-    "karyahr",
+    "absquarehr",
     broker=settings.celery_broker_url,
     backend=settings.redis_url,
     include=["src.payroll.tasks"],

@@ -1,4 +1,4 @@
-# KaryaHR Design System — Part 2: 28-Component Library, Interaction & Accessibility Spec
+# ABsquareHR Design System — Part 2: 28-Component Library, Interaction & Accessibility Spec
 
 **Covers Deliverables:** 5 (Complete Design System), 6 (Reusable Component Library), 14 (UI Component Documentation via Storybook), plus WCAG 2.2 AA Standards  
 **Implementation Base:** Radix UI Primitives + Tailwind CSS + TanStack Table v8 + React Hook Form + Zod + Storybook  
@@ -8,10 +8,10 @@
 ## 1. Universal 8-State Matrix (Applied Across All 27 Components)
 
 Every interactive component implements consistent, predictable states:
-1. **Default:** Clean 1px border (`--karya-border-default`), neutral surface.
-2. **Hover:** Subtle surface shift (`--karya-bg-subtle` or `--karya-brand-hover`) in `120ms`.
-3. **Active / Pressed:** `scale(0.99)` on buttons; `--karya-brand-soft` + 2px left indicator on nav/tabs.
-4. **Focus (Keyboard):** High-contrast double ring (`--karya-focus-ring`: 2px white offset + 2px `#3730A3`) via `:focus-visible` (WCAG 2.2 Focus Appearance).
+1. **Default:** Clean 1px border (`--absquare-border-default`), neutral surface.
+2. **Hover:** Subtle surface shift (`--absquare-bg-subtle` or `--absquare-brand-hover`) in `120ms`.
+3. **Active / Pressed:** `scale(0.99)` on buttons; `--absquare-brand-soft` + 2px left indicator on nav/tabs.
+4. **Focus (Keyboard):** High-contrast double ring (`--absquare-focus-ring`: 2px white offset + 2px `#3730A3`) via `:focus-visible` (WCAG 2.2 Focus Appearance).
 5. **Disabled:** `opacity: 0.5`, `cursor: not-allowed`, removed from tab order or `aria-disabled="true"` with tooltip explaining why (e.g., *"Payroll is Finalized — edits locked"*).
 6. **Loading:** Inline 14px spinner + locked width (prevents layout shift) + disabled click (`Idempotency-Key` guard against duplicate submits).
 7. **Error:** `1px solid #DC2626` border + inline `AlertCircle` icon + plain-English message linked via `aria-describedby`.

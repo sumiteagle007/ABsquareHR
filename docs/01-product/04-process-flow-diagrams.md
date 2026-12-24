@@ -1,6 +1,6 @@
 # Deliverable 5: End-to-End Process Flow Diagrams
 
-**Product:** KaryaHR — Multi-Tenant SaaS HRMS  
+**Product:** ABsquareHR — Multi-Tenant SaaS HRMS  
 **Coverage:** All 7 core lifecycle workflows (6 MVP + Performance Appraisal for V2).  
 
 ---

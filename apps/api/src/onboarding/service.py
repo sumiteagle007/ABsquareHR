@@ -128,10 +128,10 @@ async def deliver_pre_joiner_invite(pj: PreJoiner, raw_token: str) -> str:
     expires = pj.token_expires_at.astimezone(UTC).strftime("%d %b %Y")
     safe_name = html.escape(pj.full_name)
     safe_url = html.escape(invite_url)
-    subject = "Complete your KaryaHR joining KYC"
+    subject = "Complete your ABsquareHR joining KYC"
     text_body = (
         f"Hello {pj.full_name},\n\n"
-        "You have been invited to complete your joining KYC on KaryaHR.\n"
+        "You have been invited to complete your joining KYC on ABsquareHR.\n"
         f"Expected date of joining: {pj.expected_doj.isoformat()}\n"
         f"This link expires on {expires}.\n\n"
         f"{invite_url}\n\n"
@@ -139,7 +139,7 @@ async def deliver_pre_joiner_invite(pj: PreJoiner, raw_token: str) -> str:
     )
     html_body = (
         f"<p>Hello {safe_name},</p>"
-        "<p>You have been invited to complete your joining KYC on KaryaHR.</p>"
+        "<p>You have been invited to complete your joining KYC on ABsquareHR.</p>"
         f"<p>Expected date of joining: {pj.expected_doj.isoformat()}<br>"
         f"This link expires on {expires}.</p>"
         f'<p><a href="{safe_url}">Open your KYC form</a></p>'

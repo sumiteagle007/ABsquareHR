@@ -14,7 +14,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Product          = "KaryaHR"
+      Product          = "ABsquareHR"
       Environment      = var.environment
       DataResidency    = "IN-ap-south-1"
       ManagedBy        = "Terraform"

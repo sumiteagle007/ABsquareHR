@@ -21,11 +21,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       <div className="flex flex-col gap-1.5">
         <label
           htmlFor={inputId}
-          className="text-[13px] font-medium text-[var(--karya-text-primary)]"
+          className="text-[13px] font-medium text-[var(--absquare-text-primary)]"
         >
           {label}
           {required && (
-            <span className="ml-1 text-[var(--karya-danger-fg)]" aria-hidden="true">
+            <span className="ml-1 text-[var(--absquare-danger-fg)]" aria-hidden="true">
               *
             </span>
           )}
@@ -38,12 +38,12 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           aria-invalid={error ? "true" : undefined}
           aria-describedby={error ? errorId : helperText ? helperId : undefined}
           className={cn(
-            "h-10 w-full rounded-[var(--karya-radius-sm)] border bg-[var(--karya-bg-surface)] px-3 text-[14px] text-[var(--karya-text-primary)] placeholder:text-[var(--karya-text-muted)] transition-colors",
+            "h-10 w-full rounded-[var(--absquare-radius-sm)] border bg-[var(--absquare-bg-surface)] px-3 text-[14px] text-[var(--absquare-text-primary)] placeholder:text-[var(--absquare-text-muted)] transition-colors",
             error
-              ? "border-[var(--karya-danger-fg)]"
-              : "border-[var(--karya-border-default)] hover:border-[var(--karya-border-strong)]",
-            "disabled:cursor-not-allowed disabled:bg-[var(--karya-bg-subtle)] disabled:opacity-60",
-            readOnly && "bg-[var(--karya-bg-subtle)] text-[var(--karya-text-secondary)]",
+              ? "border-[var(--absquare-danger-fg)]"
+              : "border-[var(--absquare-border-default)] hover:border-[var(--absquare-border-strong)]",
+            "disabled:cursor-not-allowed disabled:bg-[var(--absquare-bg-subtle)] disabled:opacity-60",
+            readOnly && "bg-[var(--absquare-bg-subtle)] text-[var(--absquare-text-secondary)]",
             className
           )}
           readOnly={readOnly}
@@ -53,13 +53,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <p
             id={errorId}
             role="alert"
-            className="flex items-center gap-1.5 text-[12px] text-[var(--karya-danger-fg)]"
+            className="flex items-center gap-1.5 text-[12px] text-[var(--absquare-danger-fg)]"
           >
             <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </p>
         ) : helperText ? (
-          <p id={helperId} className="text-[12px] text-[var(--karya-text-muted)]">
+          <p id={helperId} className="text-[12px] text-[var(--absquare-text-muted)]">
             {helperText}
           </p>
         ) : null}

@@ -18,13 +18,13 @@ variable "environment" {
 variable "project_name" {
   description = "Resource naming prefix."
   type        = string
-  default     = "karyahr"
+  default     = "absquarehr"
 }
 
 variable "vpc_cidr" {
-  description = "CIDR block for the KaryaHR VPC."
+  description = "CIDR block for the ABsquareHR VPC."
   type        = string
-  default     = "10.40.0.0/16"
+  default     = "10.50.0.0/16"
 }
 
 variable "availability_zones" {
@@ -56,12 +56,12 @@ variable "redis_node_type" {
 }
 
 variable "app_db_secret_arn" {
-  description = "Secrets Manager ARN storing non-owner karyahr_app (NOSUPERUSER NOBYPASSRLS) DATABASE_URL."
+  description = "Secrets Manager ARN storing non-owner absquarehr_app (NOSUPERUSER NOBYPASSRLS) DATABASE_URL."
   type        = string
 }
 
 variable "migrator_db_secret_arn" {
-  description = "Secrets Manager ARN storing DDL-owner karyahr_migrator DATABASE_URL (used ONLY by pre-deploy Alembic task)."
+  description = "Secrets Manager ARN storing DDL-owner absquarehr_migrator DATABASE_URL (used ONLY by pre-deploy Alembic task)."
   type        = string
 }
 

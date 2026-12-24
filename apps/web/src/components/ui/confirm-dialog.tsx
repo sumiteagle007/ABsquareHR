@@ -56,21 +56,21 @@ export function ConfirmDialog({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-xl border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-5 shadow-md"
+        className="w-full max-w-md rounded-xl border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-5 shadow-md"
         onClick={(event) => event.stopPropagation()}
       >
-        <h2 id="confirm-dialog-title" className="text-[16px] font-semibold text-[var(--karya-text-primary)]">
+        <h2 id="confirm-dialog-title" className="text-[16px] font-semibold text-[var(--absquare-text-primary)]">
           {title}
         </h2>
-        <p className="mt-2 text-[14px] text-[var(--karya-text-secondary)]">{description}</p>
+        <p className="mt-2 text-[14px] text-[var(--absquare-text-secondary)]">{description}</p>
         {remarkLabel && (
-          <label className="mt-4 block text-[13px] font-medium text-[var(--karya-text-primary)]">
+          <label className="mt-4 block text-[13px] font-medium text-[var(--absquare-text-primary)]">
             {remarkLabel}
             <textarea
               value={remark}
               onChange={(event) => setRemark(event.target.value)}
               rows={3}
-              className="mt-1.5 w-full rounded-lg border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 py-2 text-[14px]"
+              className="mt-1.5 w-full rounded-lg border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 py-2 text-[14px]"
             />
           </label>
         )}

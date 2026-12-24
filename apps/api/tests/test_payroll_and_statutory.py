@@ -611,7 +611,7 @@ def test_exports_neft_on_hold_exclusion_ecr_encrypted_pdf_and_4_celery_queues() 
             "tax_regime": "new",
             "lines": [{"name": "Basic Salary", "category": "earning", "amount": "42500.00"}],
         },
-        company_name="KaryaHR Demo Pvt Ltd",
+        company_name="ABsquareHR Demo Pvt Ltd",
     )
     assert raw_pdf.startswith(b"%PDF-1.4")
 

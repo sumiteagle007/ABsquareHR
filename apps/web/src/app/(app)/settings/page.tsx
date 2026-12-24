@@ -173,7 +173,7 @@ export default function SettingsBuildersPage() {
   if (!me) {
     return (
       <AppShell>
-        <p className="text-[13px] text-[var(--karya-text-secondary)]">Loading settings…</p>
+        <p className="text-[13px] text-[var(--absquare-text-secondary)]">Loading settings…</p>
       </AppShell>
     );
   }
@@ -181,9 +181,9 @@ export default function SettingsBuildersPage() {
   if (!canOpenSettings) {
     return (
       <AppShell>
-        <div className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] p-6">
+        <div className="rounded-[var(--absquare-radius-md)] border border-[var(--absquare-border-default)] p-6">
           <h1 className="text-[20px] font-semibold">Settings unavailable</h1>
-          <p className="mt-2 text-[13px] text-[var(--karya-text-secondary)]">
+          <p className="mt-2 text-[13px] text-[var(--absquare-text-secondary)]">
             You do not have permission to view workspace settings.
           </p>
         </div>
@@ -225,20 +225,20 @@ export default function SettingsBuildersPage() {
               </div>
               <div className="space-y-3">
                 {(workflowsQ.data ?? []).length === 0 ? (
-                  <p className="py-6 text-center text-[13px] text-[var(--karya-text-muted)]">
+                  <p className="py-6 text-center text-[13px] text-[var(--absquare-text-muted)]">
                     No conditional workflows configured yet.
                   </p>
                 ) : (
                   (workflowsQ.data ?? []).map((wf) => (
                     <div
                       key={wf.id}
-                      className="flex items-center justify-between rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] p-3.5"
+                      className="flex items-center justify-between rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-3.5"
                     >
                       <div>
                         <div className="font-semibold">
                           {formatLabel(wf.module)} (v{wf.workflow_version})
                         </div>
-                        <div className="text-[12px] text-[var(--karya-text-secondary)]">
+                        <div className="text-[12px] text-[var(--absquare-text-secondary)]">
                           {wf.steps.length} step(s) • SLA {wf.sla_escalation_hours}h
                         </div>
                       </div>
@@ -254,7 +254,7 @@ export default function SettingsBuildersPage() {
 
             <Card className="space-y-4 p-5">
               <h2 className="text-[16px] font-semibold">Workflow Dry-Run Simulator</h2>
-              <p className="text-[12px] text-[var(--karya-text-secondary)]">
+              <p className="text-[12px] text-[var(--absquare-text-secondary)]">
                 Test sample payloads against conditional approval steps with zero database side-effects.
               </p>
               <div className="grid grid-cols-2 gap-3">
@@ -272,7 +272,7 @@ export default function SettingsBuildersPage() {
                 />
               </div>
               {simResult && (
-                <div className="space-y-2 rounded-[var(--karya-radius-sm)] bg-[var(--karya-bg-subtle)] p-3.5 text-[13px]">
+                <div className="space-y-2 rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-3.5 text-[13px]">
                   <div className="font-semibold">
                     Simulation Trace (v{simResult.workflow_version})
                   </div>
@@ -281,11 +281,11 @@ export default function SettingsBuildersPage() {
                       <span>
                         Step {s.step_no}: <strong>{formatLabel(s.resolved_role_after_ooo)}</strong>
                       </span>
-                      <span className="text-[12px] text-[var(--karya-text-secondary)]">{s.reason}</span>
+                      <span className="text-[12px] text-[var(--absquare-text-secondary)]">{s.reason}</span>
                     </div>
                   ))}
                   {simResult.skipped_steps.map((s) => (
-                    <div key={s.step_no} className="text-[12px] text-[var(--karya-text-muted)]">
+                    <div key={s.step_no} className="text-[12px] text-[var(--absquare-text-muted)]">
                       Skipped Step {s.step_no} ({formatLabel(s.approver_role)}): {s.reason}
                     </div>
                   ))}
@@ -296,14 +296,14 @@ export default function SettingsBuildersPage() {
         )}
 
         {tab === "roles" && (
-          <Card className="divide-y divide-[var(--karya-border-default)]">
+          <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(rolesQ.data ?? []).map((r) => (
               <div key={r.id} className="flex items-center justify-between px-4 py-3 text-[13px]">
                 <div className="flex items-center gap-2.5">
-                  <Shield className="h-4 w-4 text-[var(--karya-brand)]" />
+                  <Shield className="h-4 w-4 text-[var(--absquare-brand)]" />
                   <div>
                     <div className="font-semibold">{r.name}</div>
-                    <div className="text-[12px] text-[var(--karya-text-secondary)]">
+                    <div className="text-[12px] text-[var(--absquare-text-secondary)]">
                       {r.permissions.length} permission(s) • {r.requires_mfa ? "MFA Mandatory" : "Standard"}
                     </div>
                   </div>
@@ -339,7 +339,7 @@ export default function SettingsBuildersPage() {
                   onChange={(e) =>
                     setCfType(e.target.value as "text" | "number" | "date" | "dropdown")
                   }
-                  className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
                 >
                   <option value="text">Text</option>
                   <option value="number">Number</option>
@@ -352,9 +352,9 @@ export default function SettingsBuildersPage() {
               </Button>
             </Card>
 
-            <Card className="divide-y divide-[var(--karya-border-default)]">
+            <Card className="divide-y divide-[var(--absquare-border-default)]">
               {(fieldsQ.data ?? []).length === 0 ? (
-                <div className="p-8 text-center text-[13px] text-[var(--karya-text-muted)]">
+                <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
                   No custom fields defined yet.
                 </div>
               ) : (
@@ -362,7 +362,7 @@ export default function SettingsBuildersPage() {
                   <div key={f.id} className="flex items-center justify-between px-4 py-3 text-[13px]">
                     <div>
                       <div className="font-medium">{f.label}</div>
-                      <div className="font-mono text-[11px] text-[var(--karya-text-muted)]">
+                      <div className="font-mono text-[11px] text-[var(--absquare-text-muted)]">
                         {f.entity_type}.{f.field_key}
                       </div>
                     </div>
@@ -381,7 +381,7 @@ export default function SettingsBuildersPage() {
                 <h2 className="text-[16px] font-semibold">
                   1-Click Workspace Data Takeout ZIP (DPDP &amp; SaaS Portability)
                 </h2>
-                <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">
+                <p className="mt-1 text-[13px] text-[var(--absquare-text-secondary)]">
                   Exports your entire workspace (Org Structure, Employees with masked Aadhaar,
                   Attendance, Append-Only Leave Ledger, Finalized Payroll Runs &amp; Normalized
                   Lines, Expenses, Exits, and Audit Logs) with a SHA-256 checksum manifest.
@@ -390,7 +390,7 @@ export default function SettingsBuildersPage() {
               <Button
                 onClick={async () => {
                   const base =
-                    process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+                    process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
                   const res = await fetch(`${base}/platform/takeout.zip`, {
                     headers: { Authorization: `Bearer ${token ?? ""}` },
                   });
@@ -402,7 +402,7 @@ export default function SettingsBuildersPage() {
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement("a");
                   a.href = url;
-                  a.download = `karyahr_takeout_${me?.tenant_slug ?? "workspace"}.zip`;
+                  a.download = `absquarehr_takeout_${me?.tenant_slug ?? "workspace"}.zip`;
                   a.click();
                   URL.revokeObjectURL(url);
                 }}

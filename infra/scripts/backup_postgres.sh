@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Create a PostgreSQL custom-format dump for KaryaHR.
+# Create a PostgreSQL custom-format dump for ABsquareHR.
 # Restore drill (run on a disposable database, never against production):
-#   createdb karyahr_restore_drill
-#   pg_restore --clean --if-exists --no-owner --dbname=karyahr_restore_drill "$DUMP"
+#   createdb absquarehr_restore_drill
+#   pg_restore --clean --if-exists --no-owner --dbname=absquarehr_restore_drill "$DUMP"
 #   psql "$RESTORE_URL" -c "SELECT count(*) FROM tenants;"
 set -euo pipefail
 
@@ -18,7 +18,7 @@ if [[ -z "$RAW_URL" ]]; then
 fi
 
 PG_URL="${RAW_URL/postgresql+asyncpg:/postgresql:}"
-DUMP_PATH="$OUT_DIR/karyahr-$STAMP.dump"
+DUMP_PATH="$OUT_DIR/absquarehr-$STAMP.dump"
 
 pg_dump --format=custom --no-owner --file="$DUMP_PATH" "$PG_URL"
 echo "Wrote $DUMP_PATH"

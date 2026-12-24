@@ -20,8 +20,12 @@ const jetbrainsMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "KaryaHR — Complete HRMS Solutions",
-  description: "Transforming HR for a smarter tomorrow. Multi-tenant HRMS and India payroll for growing companies.",
+  title: "ABsquareHR",
+  description: "ABsquareHR is the HRMS for ABsquare Solutions Pvt Ltd. People operations, attendance, leave, and India payroll.",
+  icons: {
+    icon: "/favicon.png",
+    apple: "/apple-touch-icon.png",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

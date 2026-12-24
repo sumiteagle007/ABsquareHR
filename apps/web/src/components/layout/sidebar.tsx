@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import type { AuthMe } from "@/lib/auth-context";
-import { KaryaLogo } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/logo";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { filterNavForUser, NAV_ITEMS, type NavItem } from "@/config/navigation";
 
@@ -42,23 +42,23 @@ export function Sidebar({
     <aside
       aria-label="Primary navigation"
       className={cn(
-        "hidden flex-col border-r border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] transition-[width] duration-150 md:flex",
+        "hidden flex-col border-r border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] transition-[width] duration-150 md:flex",
         collapsed ? "w-[4.5rem]" : "w-[17.5rem]"
       )}
     >
-      <div className="flex h-14 items-center justify-between border-b border-[var(--karya-border-default)] px-3">
+      <div className="flex h-14 items-center justify-between border-b border-[var(--absquare-border-default)] px-3">
         {!collapsed ? (
           <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-            <KaryaLogo href="/dashboard" className="h-8" />
+            <BrandLogo href="/dashboard" className="h-8" />
           </div>
         ) : (
-          <KaryaLogo href="/dashboard" className="h-7 w-7 object-cover object-left" />
+          <BrandLogo href="/dashboard" compact />
         )}
         <button
           type="button"
           onClick={onToggleCollapse}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--karya-text-muted)] hover:bg-[var(--karya-bg-subtle)] hover:text-[var(--karya-text-primary)]"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--absquare-text-muted)] hover:bg-[var(--absquare-bg-subtle)] hover:text-[var(--absquare-text-primary)]"
         >
           {collapsed ? <CaretRight size={16} /> : <CaretLeft size={16} />}
         </button>
@@ -68,7 +68,7 @@ export function Sidebar({
         {groups.map(({ group, items }) => (
           <div key={group}>
             {!collapsed && (
-              <p className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--karya-text-muted)]">
+              <p className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--absquare-text-muted)]">
                 {group}
               </p>
             )}
@@ -87,13 +87,13 @@ export function Sidebar({
                       "relative flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-[13px] transition-colors",
                       collapsed && "justify-center px-0",
                       active
-                        ? "bg-[var(--karya-brand-soft)] font-semibold text-[var(--karya-brand)]"
-                        : "font-medium text-[var(--karya-text-secondary)] hover:bg-[var(--karya-bg-subtle)] hover:text-[var(--karya-text-primary)]"
+                        ? "bg-[var(--absquare-brand-soft)] font-semibold text-[var(--absquare-brand)]"
+                        : "font-medium text-[var(--absquare-text-secondary)] hover:bg-[var(--absquare-bg-subtle)] hover:text-[var(--absquare-text-primary)]"
                     )}
                   >
                     {active && (
                       <span
-                        className="absolute bottom-2 left-0 top-2 w-[3px] rounded-full bg-[var(--karya-brand)]"
+                        className="absolute bottom-2 left-0 top-2 w-[3px] rounded-full bg-[var(--absquare-brand)]"
                         aria-hidden="true"
                       />
                     )}
@@ -104,7 +104,7 @@ export function Sidebar({
                       <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
                         <span className="truncate">{item.label}</span>
                         {item.id === "inbox" && inboxCount > 0 && (
-                          <span className="rounded-full bg-[var(--karya-brand)] px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
+                          <span className="rounded-full bg-[var(--absquare-brand)] px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
                             {inboxCount > 99 ? "99+" : inboxCount}
                           </span>
                         )}

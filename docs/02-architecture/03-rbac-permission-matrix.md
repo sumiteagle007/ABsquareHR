@@ -1,6 +1,6 @@
 # Deliverable 4: User Roles & Permission Matrix
 
-**Product:** KaryaHR — Multi-Tenant SaaS HRMS  
+**Product:** ABsquareHR — Multi-Tenant SaaS HRMS  
 **RBAC Architecture (`D-006`, `D-007`, `D-024`):**  
 - **11 Pre-Built Role Templates** (1 Platform role + 10 Tenant roles) shipped out of the box (MVP 1A).  
 - **Multi-Role Tuple Evaluation (Zero Scope Leak):** Users may hold multiple roles simultaneously, evaluated strictly as `(role_permissions, role_data_scope)` pairs—access to perform `Action A` on `Target E` is granted **only if a single assigned role** permits both `A` and `E`. Every tenant employee automatically holds the `Employee` role for self-service.  
