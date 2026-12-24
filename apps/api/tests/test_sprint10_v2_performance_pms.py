@@ -137,7 +137,7 @@ def test_rbac_performance_matrix_prerelease_privacy_and_ctc_redaction() -> None:
     assert "performance.view" in templates["payroll_admin"].permissions
     assert "performance.view" in templates["finance_manager"].permissions
     assert "performance.cycle.manage" in templates["dept_head"].permissions
-    assert templates["dept_head"].permissions == templates["company_admin"].permissions
+    assert set(templates["dept_head"].permissions) == set(templates["company_admin"].permissions) - {"emp.create"}
     assert templates["dept_head"].default_scope.value == "TENANT_ALL"
     assert "performance.edit" in templates["reporting_manager"].permissions
     assert "performance.feedback" in templates["team_leader"].permissions

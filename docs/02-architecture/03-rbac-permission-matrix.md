@@ -7,7 +7,7 @@
 - **Custom Role Builder (MVP 1B):** Company Owners/Admins can clone templates and customize `Module × Action` + `Data Scope`, strictly bound by the **No-Privilege-Escalation Rule**.  
 - **Sub-Second Revocation:** `auth_version` counter on `tenant_memberships` mirrored in Redis invalidates active JWTs in <1 second upon role revocation, suspension, or LWD deactivation.  
 - **Actions Legend:** `V` = View • `C` = Create • `E` = Edit • `A` = Approve • `X` = Export • `D` = Delete (Soft-Delete / Archive) • `—` = No Access  
-- **Department Head:** Same tenant-wide grant as Company Admin, including employee create and MFA. Payroll and compensation stay excluded unless Company Owner grants them.
+- **Department Head:** Same tenant-wide grant as Company Admin, with MFA, except Department Head cannot add employees. Payroll and compensation stay excluded unless Company Owner grants them.
 - **Account selection:** If one email holds more than one elevated role, sign-in asks which account to use. The chosen account scopes that session. Linking an employee record keeps an existing Company Owner role.  
 
 ---
@@ -36,7 +36,7 @@
 | **Statutory Rule Packs** | V,C,E,A *(global)* | V *(tenant override)* | V | V | — | V,E *(tenant opt-ins)* | V | V | — | — | — |
 | **Org Structure & Policies** | — | V,C,E,D | V,C,E,D | V,C,E | V | V | V | V,C,E,D | V *(directory)* | V *(directory)* | V *(directory)* |
 | **Roles & Workflow Builder** | — | V,C,E,D | V,C,E,D | V,C,E *(workflows)* | — | — | — | V,C,E,D | — | — | — |
-| **Employee Master (Non-Comp)** | — | V,C,E,X,D | V,C,E,X,D | V,C,E,A,X,D | V,C,E,X | V,X | V *(bank/PAN)* | V,C,E,X,D | V *(team)* | V *(basic)* | V,E *(permitted)* |
+| **Employee Master (Non-Comp)** | — | V,C,E,X,D | V,C,E,X,D | V,C,E,A,X,D | V,C,E,X | V,X | V *(bank/PAN)* | V,E,X,D | V *(team)* | V *(basic)* | V,E *(permitted)* |
 | **Employee Compensation / CTC** | — | V,C,E,A,X | V *(if granted)* | V,C,E,X | — *(hidden)* | V,C,E,X | V,A,X | V *(if granted)* | — *(hidden)* | — *(hidden)* | V *(self)* |
 | **Onboarding & Assets** | — | V,C,E,A,X | V,C,E,X | V,C,E,A,X,D | V,C,E,X | V *(bank/KYC)* | V *(assets)* | V,C,E,X | V,E *(checklist)* | V *(checklist)* | V *(self)* |
 | **Recruitment / ATS *(V2)*** | — | V,A,X | V,C,E,X | V,C,E,A,X,D | V,C,E,X | — | V *(budget)* | V,C,E,X | V,E *(feedback)* | V *(feedback)* | V *(referrals)* |

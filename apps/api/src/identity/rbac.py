@@ -52,7 +52,7 @@ class RoleTemplate:
     sensitive_flags: tuple[str, ...] = ()
 
 
-# Company Admin and Department Head share this grant. Department Head is tenant-wide admin access.
+# Company Admin grant. Department Head uses the same tenant-wide admin access, without employee create.
 COMPANY_ADMIN_PERMISSIONS: tuple[str, ...] = (
     "billing.view", "billing.edit", "billing.export",
     "support_access.view", "support_access.create", "support_access.edit", "support_access.delete",
@@ -74,6 +74,9 @@ COMPANY_ADMIN_PERMISSIONS: tuple[str, ...] = (
     "production.view", "production.create", "production.edit", "production.approve",
     "production.assign", "production.catalog", "production.catalog.global",
     "production.audit", "production.export",
+)
+DEPT_HEAD_PERMISSIONS: tuple[str, ...] = tuple(
+    permission for permission in COMPANY_ADMIN_PERMISSIONS if permission != "emp.create"
 )
 
 # All 10 tenant role templates matching Deliverable 4 (Platform Super Admin is global is_platform_admin)
@@ -240,7 +243,7 @@ DEFAULT_ROLE_TEMPLATES: tuple[RoleTemplate, ...] = (
         name="Department Head",
         default_scope=DataScope.TENANT_ALL,
         requires_mfa=True,
-        permissions=COMPANY_ADMIN_PERMISSIONS,
+        permissions=DEPT_HEAD_PERMISSIONS,
     ),
     RoleTemplate(
         code="reporting_manager",
