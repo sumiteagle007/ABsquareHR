@@ -2,7 +2,17 @@
 
 import * as React from "react";
 import { MutationCache, QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { ApiError, apiFetch, registerTokenRefreshListener } from "@/lib/api-client";
+import {
+  AUTH_CHANNEL,
+  ApiError,
+  TOKEN_STORAGE_KEY,
+  apiFetch,
+  isAccessTokenFresh,
+  publishLogout,
+  readAccessTokenExpiryMs,
+  refreshAccessToken,
+  registerTokenRefreshListener,
+} from "@/lib/api-client";
 import { emitGlobalToast } from "@/components/ui/toast";
 
 export interface WorkspaceSummary {
@@ -49,8 +59,8 @@ interface AuthContextValue {
   logout: () => Promise<void>;
 }
 
-const TOKEN_STORAGE_KEY = "absquarehr_access_token";
 const AuthContext = React.createContext<AuthContextValue | null>(null);
+const REFRESH_LEAD_MS = 2 * 60_000;
 
 const queryClient = new QueryClient({
   mutationCache: new MutationCache({
@@ -76,16 +86,56 @@ function AuthStateProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = React.useState(false);
 
   React.useEffect(() => {
-    const saved = window.sessionStorage.getItem(TOKEN_STORAGE_KEY);
-    setTokenState(saved);
-    setHydrated(true);
+    let cancelled = false;
     registerTokenRefreshListener((rotated) => {
       setTokenState(rotated);
       if (!rotated) {
         queryClient.clear();
       }
     });
-    return () => registerTokenRefreshListener(null);
+
+    const channel =
+      typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(AUTH_CHANNEL);
+    if (channel) {
+      channel.onmessage = (event: MessageEvent<{ type?: string; token?: string | null }>) => {
+        if (event.data?.type !== "token") return;
+        const nextToken = event.data.token ?? null;
+        setTokenState(nextToken);
+        if (nextToken) {
+          window.sessionStorage.setItem(TOKEN_STORAGE_KEY, nextToken);
+        } else {
+          window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+          queryClient.clear();
+        }
+      };
+    }
+
+    void (async () => {
+      const saved = window.sessionStorage.getItem(TOKEN_STORAGE_KEY);
+      if (isAccessTokenFresh(saved)) {
+        if (!cancelled) {
+          setTokenState(saved);
+          setHydrated(true);
+        }
+        return;
+      }
+      const outcome = await refreshAccessToken();
+      if (cancelled) return;
+      if (outcome.status === "refreshed") {
+        setTokenState(outcome.token);
+      } else if (outcome.status === "unavailable" && saved) {
+        setTokenState(saved);
+      } else {
+        setTokenState(null);
+      }
+      setHydrated(true);
+    })();
+
+    return () => {
+      cancelled = true;
+      registerTokenRefreshListener(null);
+      channel?.close();
+    };
   }, []);
 
   const setToken = React.useCallback((nextToken: string | null) => {
@@ -95,8 +145,35 @@ function AuthStateProvider({ children }: { children: React.ReactNode }) {
     } else {
       window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
       queryClient.clear();
+      publishLogout();
     }
   }, []);
+
+  React.useEffect(() => {
+    if (!token) return;
+    const expiresAt = readAccessTokenExpiryMs(token);
+    if (expiresAt == null) return;
+
+    const refreshIfNeeded = () => {
+      const current = window.sessionStorage.getItem(TOKEN_STORAGE_KEY);
+      if (!isAccessTokenFresh(current, REFRESH_LEAD_MS)) {
+        void refreshAccessToken();
+      }
+    };
+
+    const delay = Math.max(5_000, expiresAt - REFRESH_LEAD_MS - Date.now());
+    const timer = window.setTimeout(refreshIfNeeded, delay);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshIfNeeded();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [token]);
 
   const meQuery = useQuery({
     queryKey: ["auth", "me", token],
