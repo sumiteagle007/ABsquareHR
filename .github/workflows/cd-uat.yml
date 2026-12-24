@@ -49,11 +49,10 @@ jobs:
           bash -lc 'set -euo pipefail
           export HOME=/root
           cd /opt/absquarehr
-          git() { command git -c safe.directory=/opt/absquarehr "$@"; }
-          PREV=\$(git rev-parse HEAD)
+          PREV=\$(git -c safe.directory=/opt/absquarehr rev-parse HEAD)
           cp infra/docker/init-db.sql /tmp/absquarehr-init-db.sql.keep
-          git fetch origin
-          git checkout -f --detach ${TARGET_SHA}
+          git -c safe.directory=/opt/absquarehr fetch origin
+          git -c safe.directory=/opt/absquarehr checkout -f --detach ${TARGET_SHA}
           cp /tmp/absquarehr-init-db.sql.keep infra/docker/init-db.sql
           docker compose -f docker-compose.uat.yml --env-file .env up -d --build
           docker compose -f docker-compose.uat.yml --env-file .env up -d --force-recreate caddy
@@ -64,12 +63,12 @@ jobs:
           done
           if [ "\$ok" -ne 1 ]; then
             echo health check failed
-            git checkout -f --detach \$PREV
+            git -c safe.directory=/opt/absquarehr checkout -f --detach \$PREV
             cp /tmp/absquarehr-init-db.sql.keep infra/docker/init-db.sql
             docker compose -f docker-compose.uat.yml --env-file .env up -d --build
             exit 1
           fi
-          echo deployed \$(git rev-parse HEAD)
+          echo deployed \$(git -c safe.directory=/opt/absquarehr rev-parse HEAD)
           '
           EOF
           )
