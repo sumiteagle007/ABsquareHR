@@ -42,7 +42,7 @@ export function MobileMenu({
   return (
     <div className="fixed inset-0 z-50 md:hidden">
       <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <aside className="absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col bg-[var(--karya-bg-surface)] shadow-lg">
+      <aside className="absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col bg-[var(--karya-bg-surface)] pb-[calc(4.5rem+env(safe-area-inset-bottom))] shadow-lg">
         <div className="border-b border-[var(--karya-border-default)] px-4 pb-4 pt-5">
           <KaryaLogo href="/dashboard" className="h-8" />
           <div className="mt-4 flex items-center gap-3">

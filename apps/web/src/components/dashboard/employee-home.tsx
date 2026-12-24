@@ -194,7 +194,7 @@ export function EmployeeHome() {
           {initials(me?.full_name ?? "")}
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="karya-page-title truncate">
+          <h1 className="karya-page-title break-words">
             {greetingForHour(hour)}, {me?.full_name}
           </h1>
           <p className="mt-0.5 text-[14px] text-[var(--karya-text-secondary)]">{me?.tenant_name}</p>

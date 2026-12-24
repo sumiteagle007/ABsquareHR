@@ -40,6 +40,13 @@ function subtreeMatches(node: OrgNode, query: string): boolean {
   return nodeMatches(node, query) || node.children.some((child) => subtreeMatches(child, query));
 }
 
+function subtreeWidth(node: OrgNode, collapsed: Set<string>, query: string): number {
+  if (query && !subtreeMatches(node, query)) return 0;
+  if (collapsed.has(node.id) || node.children.length === 0) return 1;
+  const width = node.children.reduce((sum, child) => sum + subtreeWidth(child, collapsed, query), 0);
+  return Math.max(1, width);
+}
+
 function flatten(
   nodes: OrgNode[],
   collapsed: Set<string>,
@@ -52,9 +59,11 @@ function flatten(
   const edges: Edge[] = [];
   for (const node of nodes) {
     if (query && !subtreeMatches(node, query)) continue;
-    const x = xOffset.value * 240;
-    const y = depth * 150;
-    xOffset.value += 1;
+    const width = subtreeWidth(node, collapsed, query);
+    const x = (xOffset.value + width / 2 - 0.5) * 250;
+    const y = depth * 170;
+    const childStart = xOffset.value;
+    xOffset.value += width;
     const highlighted = nodeMatches(node, query);
     flowNodes.push({
       id: node.id,
@@ -78,7 +87,7 @@ function flatten(
         borderRadius: 12,
         background: highlighted ? "var(--karya-brand-soft)" : "var(--karya-bg-surface)",
         padding: 10,
-        width: 210,
+        width: 220,
       },
     });
     if (parentId) {
@@ -90,7 +99,7 @@ function flatten(
       });
     }
     if (!collapsed.has(node.id)) {
-      const child = flatten(node.children, collapsed, query, depth + 1, node.id, xOffset);
+      const child = flatten(node.children, collapsed, query, depth + 1, node.id, { value: childStart });
       flowNodes.push(...child.nodes);
       edges.push(...child.edges);
     }
@@ -253,6 +262,8 @@ export default function OrgChartPage() {
                 nodes={graph.nodes}
                 edges={graph.edges}
                 fitView
+                fitViewOptions={{ padding: 0.2 }}
+                minZoom={0.4}
                 nodesDraggable={false}
                 nodesConnectable={false}
                 onNodeClick={(_, node) => {

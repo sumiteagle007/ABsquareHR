@@ -24,6 +24,8 @@ import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { formatLabel } from "@/lib/format-label";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface DesignationOption {
   id: string;
@@ -308,7 +310,7 @@ export default function PerformancePage() {
       }),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: ["performance", "cycles"] });
-      pushToast({ tone: "info", title: `Cycle ${updated.code} moved to ${updated.status}.` });
+      pushToast({ tone: "info", title: `Cycle ${updated.code} moved to ${formatLabel(updated.status)}.` });
     },
   });
 
@@ -587,7 +589,7 @@ export default function PerformancePage() {
         <div>
           <div className="font-medium text-[13.5px]">{r.title}</div>
           <div className="text-[12px] text-[var(--karya-text-secondary)]">
-            {r.emp_name} ({r.emp_code}) • {r.category}
+            {r.emp_name} ({r.emp_code}) • {formatLabel(r.category)}
           </div>
         </div>
       ),
@@ -632,7 +634,7 @@ export default function PerformancePage() {
       key: "status",
       header: "Status",
       render: (r) => (
-        <StatusBadge tone={pmsTone[r.status] ?? "neutral"}>{r.status}</StatusBadge>
+        <StatusBadge tone={pmsTone[r.status] ?? "neutral"}>{formatLabel(r.status)}</StatusBadge>
       ),
     },
     {
@@ -702,7 +704,7 @@ export default function PerformancePage() {
             </span>
             {r.final_band_code && (
               <StatusBadge tone={pmsTone[r.final_band_code] ?? "neutral"}>
-                {r.final_band_code.replace(/_/g, " ")}
+                {formatLabel(r.final_band_code)}
               </StatusBadge>
             )}
           </div>
@@ -731,7 +733,7 @@ export default function PerformancePage() {
       header: "Stage",
       render: (r) => (
         <StatusBadge tone={pmsTone[r.status] ?? "neutral"}>
-          {r.status.replace(/_/g, " ")}
+          {formatLabel(r.status)}
         </StatusBadge>
       ),
     },
@@ -745,15 +747,10 @@ export default function PerformancePage() {
     <AppShell>
       <div className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-[22px] font-semibold tracking-tight">
-              Performance Management, OKRs &amp; Appraisals
-            </h1>
-            <p className="text-[13px] text-[var(--karya-text-secondary)]">
-              Weighted KPI alignment, quarterly/annual review cycles, calibration bands &amp;
-              effective-dated merit compensation handoff.
-            </p>
-          </div>
+          <PageHeader
+            title="Performance & OKRs"
+            description="Goals, review cycles, and appraisal outcomes."
+          />
 
           <div className="flex flex-wrap items-center gap-2">
             {(cyclesQ.data ?? []).length > 0 && (
@@ -765,7 +762,7 @@ export default function PerformancePage() {
               >
                 {(cyclesQ.data ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.code} — {c.name} ({c.status})
+                    {c.code} — {c.name} ({formatLabel(c.status)})
                   </option>
                 ))}
               </select>
@@ -862,11 +859,11 @@ export default function PerformancePage() {
                         </span>
                         <span className="font-medium text-[14px]">{c.name}</span>
                         <StatusBadge tone={pmsTone[c.status] ?? "neutral"}>
-                          {c.status.replace(/_/g, " ")}
+                          {formatLabel(c.status)}
                         </StatusBadge>
                       </div>
                       <div className="mt-0.5 text-[12px] text-[var(--karya-text-secondary)]">
-                        {c.cycle_type.replace(/_/g, " ")} • {c.period_start} → {c.period_end} •
+                        {formatLabel(c.cycle_type)} • {c.period_start} → {c.period_end} •
                         Scale: 1–{c.rating_scale_max} • Enrolled:{" "}
                         <span className="tabular-nums font-medium">{c.enrolled_count}</span>
                       </div>
@@ -877,7 +874,7 @@ export default function PerformancePage() {
                         variant="outline"
                         onClick={() => cycleStatusMut.mutate({ id: c.id, status: nextSt })}
                       >
-                        Advance to {nextSt.replace(/_/g, " ")}
+                        Advance to {formatLabel(nextSt)}
                       </Button>
                     )}
                   </div>
@@ -1106,7 +1103,7 @@ export default function PerformancePage() {
               <div className="flex items-center gap-2">
                 <span className="text-[var(--karya-text-secondary)]">Status:</span>
                 <StatusBadge tone={pmsTone[selectedReview.status] ?? "neutral"}>
-                  {selectedReview.status.replace(/_/g, " ")}
+                  {formatLabel(selectedReview.status)}
                 </StatusBadge>
               </div>
               <div>
@@ -1188,7 +1185,7 @@ export default function PerformancePage() {
                 </div>
                 <p className="text-[13px] text-[var(--karya-text-secondary)]">
                   Calibrated Score: <strong>{selectedReview.calibrated_rating}</strong> (
-                  {selectedReview.final_band_code?.replace(/_/g, " ")})
+                  {formatLabel(selectedReview.final_band_code)})
                   {selectedReview.proposed_annual_ctc
                     ? ` • Revised Annual CTC: ₹${selectedReview.proposed_annual_ctc}`
                     : ""}
@@ -1288,7 +1285,7 @@ export default function PerformancePage() {
                     className="rounded border border-[var(--karya-border-default)] p-2.5 text-[12px]"
                   >
                     <div className="font-medium">
-                      {n.feedback_type.replace(/_/g, " ").toUpperCase()}{" "}
+                      {formatLabel(n.feedback_type).toUpperCase()}{" "}
                       {n.rating ? `• ${n.rating} ★` : ""}
                     </div>
                     <p className="mt-0.5 text-[var(--karya-text-secondary)]">{n.strengths}</p>

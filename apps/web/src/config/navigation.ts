@@ -324,7 +324,7 @@ export function filterNavForUser(me: AuthMe | null): NavItem[] {
 }
 
 export function navLabelForPath(pathname: string): string {
-  const match = NAV_ITEMS.find((item) => item.href.split("#")[0] === pathname);
+  const match = NAV_ITEMS.find((item) => item.href === pathname);
   if (match) return match.label;
   if (pathname.startsWith("/employees/")) return "Employee Profile";
   return "Workspace";

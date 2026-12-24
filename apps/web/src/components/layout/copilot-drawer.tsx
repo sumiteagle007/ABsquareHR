@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { formatLabel } from "@/lib/format-label";
 
 interface PolicyCitation {
   policy_id: string;
@@ -166,7 +167,7 @@ export function CopilotDrawer({
               <StatusBadge
                 tone={lastExchange.guardrail_status === "allowed" ? "success" : "danger"}
               >
-                {lastExchange.guardrail_status.replace(/_/g, " ")}
+                {formatLabel(lastExchange.guardrail_status)}
               </StatusBadge>
             </div>
 

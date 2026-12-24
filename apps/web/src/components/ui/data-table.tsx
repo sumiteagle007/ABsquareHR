@@ -290,9 +290,20 @@ export function DataTable<T>({
           <ul className="divide-y divide-[var(--karya-border-default)] md:hidden">
             {modelRows.map((row) => (
               <li key={row.id}>
-                <button
-                  type="button"
+                <div
+                  role={onRowClick ? "button" : undefined}
+                  tabIndex={onRowClick ? 0 : undefined}
                   onClick={onRowClick ? () => onRowClick(row.original as T) : undefined}
+                  onKeyDown={
+                    onRowClick
+                      ? (event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            onRowClick(row.original as T);
+                          }
+                        }
+                      : undefined
+                  }
                   className="flex min-h-[44px] w-full flex-col gap-2 px-4 py-3 text-left"
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -311,7 +322,7 @@ export function DataTable<T>({
                       </div>
                     ))}
                   </dl>
-                </button>
+                </div>
               </li>
             ))}
           </ul>

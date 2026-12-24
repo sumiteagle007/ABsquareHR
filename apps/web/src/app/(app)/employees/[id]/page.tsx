@@ -16,6 +16,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { formatLabel } from "@/lib/format-label";
 
 interface CompHistory {
   id: string;
@@ -247,13 +248,13 @@ export default function Employee360Page() {
                 {emp.emp_code}
               </span>
               <StatusBadge tone={emp.status === "active" ? "success" : "warning"}>
-                {emp.status}
+                {formatLabel(emp.status)}
               </StatusBadge>
             </div>
             <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">
               {emp.work_email} • Joined {emp.doj} •{" "}
               {emp.membership_id
-                ? `Roles: ${(emp.assigned_roles || []).join(", ") || "employee"}`
+                ? `Roles: ${(emp.assigned_roles || []).map((role) => formatLabel(role)).join(", ") || "Employee"}`
                 : "No workspace login"}
             </p>
           </div>
@@ -313,7 +314,7 @@ export default function Employee360Page() {
                   <dd className="text-right font-medium">{emp.shift_name ?? "Policy / unassigned"}</dd>
                 </div>
                 {emp.manager_needs_reassignment && (
-                  <p className="rounded bg-[var(--karya-warning-bg, #FEF3C7)] px-2 py-1 text-[12px] text-[var(--karya-warning-fg)]">
+                  <p className="rounded bg-[var(--karya-warning-bg)] px-2 py-1 text-[12px] text-[var(--karya-warning-fg)]">
                     Reporting manager is inactive. Reassign this employee.
                   </p>
                 )}
@@ -395,7 +396,7 @@ export default function Employee360Page() {
                   <li key={d.id} className="flex items-center justify-between py-2.5">
                     <span>{d.file_name}</span>
                     <StatusBadge tone={d.scan_status === "clean" ? "success" : "warning"}>
-                      {d.scan_status}
+                      {formatLabel(d.scan_status)}
                     </StatusBadge>
                   </li>
                 ))}

@@ -73,6 +73,7 @@ export function CommandPalette({
         onClick={(event) => event.stopPropagation()}
       >
         <Command.Input
+          autoFocus
           value={query}
           onValueChange={setQuery}
           placeholder="Search pages, employees, actions..."

@@ -14,6 +14,8 @@ import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { formatLabel } from "@/lib/format-label";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface AnnouncementItem {
   id: string;
@@ -289,15 +291,10 @@ export default function EssPortalPage() {
     <AppShell>
       <div className="space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-[22px] font-semibold tracking-tight text-[var(--karya-text-primary)]">
-              ESS & Policies
-            </h1>
-            <p className="text-[13px] text-[var(--karya-text-secondary)]">
-              Company announcements, SOP read-acknowledgments, HR query tickets, unified requests &
-              privacy-safe directory.
-            </p>
-          </div>
+          <PageHeader
+            title="ESS & Policies"
+            description="Announcements, policies, HR queries, and the employee directory."
+          />
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => setProfOpen(true)}>
               <ShieldCheck className="h-4 w-4" />
@@ -432,11 +429,11 @@ export default function EssPortalPage() {
                       <span className="font-medium text-[14px]">{q.subject}</span>
                     </div>
                     <div className="mt-0.5 text-[12px] text-[var(--karya-text-secondary)]">
-                      {q.emp_name} • {q.category} • {q.messages.length} message(s)
+                      {q.emp_name} • {formatLabel(q.category)} • {q.messages.length} message(s)
                     </div>
                   </div>
                   <StatusBadge tone={statusTone[q.status] ?? "neutral"}>
-                    {q.status.replace(/_/g, " ")}
+                    {formatLabel(q.status)}
                   </StatusBadge>
                 </button>
               ))
@@ -456,10 +453,10 @@ export default function EssPortalPage() {
                   <div>
                     <div className="font-medium text-[14px]">{req.title}</div>
                     <div className="text-[12px] text-[var(--karya-text-secondary)]">
-                      {req.category.replace(/_/g, " ")} • {req.subtitle}
+                      {formatLabel(req.category)} • {req.subtitle}
                     </div>
                   </div>
-                  <StatusBadge tone={statusTone[req.status] ?? "neutral"}>{req.status}</StatusBadge>
+                  <StatusBadge tone={statusTone[req.status] ?? "neutral"}>{formatLabel(req.status)}</StatusBadge>
                 </div>
               ))
             )}

@@ -12,6 +12,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { formatLabel } from "@/lib/format-label";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface ReportCatalogItem {
   code: string;
@@ -105,15 +107,10 @@ export default function ReportsPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-tight">
-            Standard Reports &amp; Activity Log
-          </h1>
-          <p className="text-[13px] text-[var(--karya-text-secondary)]">
-            RBAC-filtered workforce, attendance, leave, payroll, and statutory registers with CSV
-            export.
-          </p>
-        </div>
+        <PageHeader
+          title="Reports"
+          description="Workforce, attendance, leave, payroll, and statutory registers."
+        />
 
         <Tabs
           activeId={tab}
@@ -143,7 +140,7 @@ export default function ReportsPage() {
                       <FileBarChart2 className="h-4 w-4 text-[var(--karya-brand)]" />
                       <span>{rep.name}</span>
                     </span>
-                    <StatusBadge tone="neutral">{rep.category}</StatusBadge>
+                    <StatusBadge tone="neutral">{formatLabel(rep.category)}</StatusBadge>
                   </div>
                   <p className="mt-1 text-[12px] text-[var(--karya-text-secondary)]">
                     {rep.description}
@@ -195,7 +192,7 @@ export default function ReportsPage() {
                       <tr>
                         {previewQ.data.columns.map((c) => (
                           <th key={c} className="px-3.5 py-2.5 font-medium">
-                            {c.replace(/_/g, " ")}
+                            {formatLabel(c)}
                           </th>
                         ))}
                       </tr>

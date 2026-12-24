@@ -28,6 +28,8 @@ import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { formatLabel } from "@/lib/format-label";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface PayrollRunOption {
   id: string;
@@ -587,7 +589,7 @@ export default function IntegrationsPage() {
     if (!previewResult) return [];
     return previewResult.columns.map((col) => ({
       key: col,
-      header: col.replace(/_/g, " "),
+      header: formatLabel(col),
       render: (r) => <span className="tabular-nums">{String(r[col] ?? "—")}</span>,
     }));
   }, [previewResult]);
@@ -595,15 +597,10 @@ export default function IntegrationsPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-tight">
-            Enterprise Integrations, Custom Reports &amp; SSO
-          </h1>
-          <p className="text-[13px] text-[var(--karya-text-secondary)]">
-            Tally Prime / Zoho Books double-entry payroll sync, RazorpayX / Cashfree direct
-            payouts, Custom Report Builder, HMAC Webhooks, SMS/WhatsApp &amp; Enterprise SSO.
-          </p>
-        </div>
+        <PageHeader
+          title="Integrations"
+          description="Payroll sync, payouts, custom reports, webhooks, and SSO."
+        />
 
         <Tabs
           activeId={tab}
@@ -657,7 +654,7 @@ export default function IntegrationsPage() {
                         <span className="font-medium text-[14px]">{cr.name}</span>
                         <StatusBadge tone="info">{cr.base_report_code}</StatusBadge>
                         {cr.schedule_cadence && (
-                          <StatusBadge tone="success">{cr.schedule_cadence}</StatusBadge>
+                          <StatusBadge tone="success">{formatLabel(cr.schedule_cadence)}</StatusBadge>
                         )}
                       </div>
                       <div className="mt-0.5 text-[12px] text-[var(--karya-text-secondary)]">
@@ -745,7 +742,7 @@ export default function IntegrationsPage() {
                       )
                       .map((r) => (
                         <option key={r.id} value={r.id}>
-                          {r.pay_year}-{String(r.pay_month).padStart(2, "0")} ({r.status})
+                          {r.pay_year}-{String(r.pay_month).padStart(2, "0")} ({formatLabel(r.status)})
                         </option>
                       ))}
                   </select>

@@ -13,6 +13,8 @@ import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { formatLabel } from "@/lib/format-label";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface AssignedSow {
   sow_id: string;
@@ -272,7 +274,7 @@ export default function ProductionPage() {
 
   const dashCols: DataColumn<Dashboard["rows"][number]>[] = [
     { key: "name", header: "Employee", render: (r) => r.employee_name },
-    { key: "status", header: "Status", render: (r) => <StatusBadge tone={tone[r.status] ?? "neutral"}>{r.status}</StatusBadge> },
+    { key: "status", header: "Status", render: (r) => <StatusBadge tone={tone[r.status] ?? "neutral"}>{formatLabel(r.status)}</StatusBadge> },
     { key: "net", header: "Net hours", align: "right", render: (r) => hours(r.net_productive_mins) },
     { key: "eff", header: "Adj. efficiency", align: "right", render: (r) => pct(r.adjusted_efficiency_pct) },
     { key: "util", header: "Utilization", align: "right", render: (r) => pct(r.utilization_pct) },
@@ -299,12 +301,10 @@ export default function ProductionPage() {
   return (
     <AppShell>
       <div className="space-y-5">
-        <div>
-          <h1 className="text-[24px] font-semibold tracking-tight">RCM Production</h1>
-          <p className="text-[14px] text-[var(--karya-text-secondary)]">
-            Counts stay on the duty date from attendance. Do not enter patient names, member IDs, or SSNs.
-          </p>
-        </div>
+        <PageHeader
+          title="Production"
+          description="Counts stay on the duty date from attendance. Do not enter patient names, member IDs, or SSNs."
+        />
 
         <Tabs
           items={[
@@ -324,7 +324,7 @@ export default function ProductionPage() {
                   <p className="text-[13px] text-[var(--karya-text-secondary)]">Duty date {sheet.work_date}</p>
                   <p className="font-medium">{sheet.shift_name ?? "Unassigned shift"}</p>
                 </div>
-                <StatusBadge tone={tone[sheet.status] ?? "neutral"}>{sheet.status}</StatusBadge>
+                <StatusBadge tone={tone[sheet.status] ?? "neutral"}>{formatLabel(sheet.status)}</StatusBadge>
               </div>
               <p className="mt-3 text-[14px]">
                 Worked {hours(sheet.worked_mins)} − Breaks {hours(sheet.break_mins)} − Training {hours(sheet.training_mins)} −
@@ -342,7 +342,7 @@ export default function ProductionPage() {
               {sheet.unassigned_shift && (
                 <p className="mt-2 text-[13px]">No shift is assigned. A manager must review this sheet.</p>
               )}
-              {sheet.day_tag !== "NONE" && <p className="mt-2 text-[13px]">{sheet.day_tag.replaceAll("_", " ")}</p>}
+              {sheet.day_tag !== "NONE" && <p className="mt-2 text-[13px]">{formatLabel(sheet.day_tag)}</p>}
             </Card>
 
             <Card className="space-y-3 p-4">

@@ -385,7 +385,7 @@ export default function RecruitmentPage() {
       void queryClient.invalidateQueries({ queryKey: ["recruitment", "requisitions"] });
       pushToast({
         tone: updated.status === "approved" ? "success" : "warning",
-        title: `Requisition ${updated.req_code} marked ${updated.status}.`,
+        title: `Requisition ${updated.req_code} marked ${formatLabel(updated.status)}.`,
       });
     },
     onError: (err: unknown) => {
@@ -448,7 +448,7 @@ export default function RecruitmentPage() {
       }),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: ["recruitment", "jobs"] });
-      pushToast({ tone: "info", title: `${updated.title} is now ${updated.status}.` });
+      pushToast({ tone: "info", title: `${updated.title} is now ${formatLabel(updated.status)}.` });
     },
   });
 
@@ -511,7 +511,7 @@ export default function RecruitmentPage() {
       void queryClient.invalidateQueries({ queryKey: ["recruitment", "candidates"] });
       pushToast({
         tone: "success",
-        title: `${updated.full_name} moved to ${updated.stage}.`,
+        title: `${updated.full_name} moved to ${formatLabel(updated.stage)}.`,
       });
     },
     onError: (err: unknown) => {
@@ -690,7 +690,7 @@ export default function RecruitmentPage() {
       key: "status",
       header: "Status",
       render: (r) => (
-        <StatusBadge tone={statusTone[r.status] ?? "neutral"}>{r.status}</StatusBadge>
+        <StatusBadge tone={statusTone[r.status] ?? "neutral"}>{formatLabel(r.status)}</StatusBadge>
       ),
     },
     {
@@ -798,7 +798,7 @@ export default function RecruitmentPage() {
       key: "stage",
       header: "Pipeline Stage",
       render: (r) => (
-        <StatusBadge tone={statusTone[r.stage] ?? "neutral"}>{r.stage}</StatusBadge>
+        <StatusBadge tone={statusTone[r.stage] ?? "neutral"}>{formatLabel(r.stage)}</StatusBadge>
       ),
     },
   ];
@@ -1093,7 +1093,7 @@ export default function RecruitmentPage() {
                               {of.candidate_name} — {of.job_title}
                             </span>
                             <StatusBadge tone={statusTone[of.status] ?? "neutral"}>
-                              {of.status}
+                              {formatLabel(of.status)}
                             </StatusBadge>
                             {of.pre_joiner_id && (
                               <StatusBadge tone="success">Pre-Joiner Provisioned</StatusBadge>
@@ -1438,7 +1438,7 @@ export default function RecruitmentPage() {
               <div>
                 <span className="text-[var(--karya-text-secondary)]">Current Stage:</span>{" "}
                 <StatusBadge tone={statusTone[selectedCandidate.stage] ?? "neutral"}>
-                  {selectedCandidate.stage}
+                  {formatLabel(selectedCandidate.stage)}
                 </StatusBadge>
               </div>
               <div>
