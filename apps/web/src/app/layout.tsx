@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import localFont from "next/font/local";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import "./globals.css";
 import { AppProviders } from "@/lib/auth-context";
 import { ToastProvider } from "@/components/ui/toast";
@@ -32,11 +34,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="font-sans">
-        <MotionProvider>
-          <AppProviders>
-            <ToastProvider>{children}</ToastProvider>
-          </AppProviders>
-        </MotionProvider>
+        <Suspense fallback={null}>
+          <NuqsAdapter>
+            <MotionProvider>
+              <AppProviders>
+                <ToastProvider>{children}</ToastProvider>
+              </AppProviders>
+            </MotionProvider>
+          </NuqsAdapter>
+        </Suspense>
       </body>
     </html>
   );

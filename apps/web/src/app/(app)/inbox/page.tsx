@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, X } from "lucide-react";
+import { Check, X } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { generateId } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
@@ -17,6 +17,7 @@ import { useToast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader, PageShell } from "@/components/ui/page-header";
 import { formatLabel } from "@/lib/format-label";
+import { useUrlTab } from "@/lib/url-state";
 
 interface TaskInboxItem {
   task_id: string;
@@ -51,7 +52,7 @@ export default function InboxPage() {
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
 
-  const [tab, setTab] = React.useState("all");
+  const [tab, setTab] = useUrlTab("all");
   const [entityFilter, setEntityFilter] = React.useState<string | null>(null);
   const [selected, setSelected] = React.useState<Record<string, boolean>>({});
   const [rejectRemarks, setRejectRemarks] = React.useState<Record<string, string>>({});
@@ -63,7 +64,7 @@ export default function InboxPage() {
       setEntityFilter(type);
       setTab("approvals");
     }
-  }, []);
+  }, [setTab]);
 
   const inboxQ = useQuery({
     queryKey: ["inbox", me?.tenant_id],
@@ -288,7 +289,7 @@ export default function InboxPage() {
                           })
                         }
                       >
-                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        <X size={14} aria-hidden="true" />
                         Reject
                       </Button>
                       <Button
@@ -299,7 +300,7 @@ export default function InboxPage() {
                           })
                         }
                       >
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Check size={14} aria-hidden="true" />
                         Approve
                       </Button>
                     </div>

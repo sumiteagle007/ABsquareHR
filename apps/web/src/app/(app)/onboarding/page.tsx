@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Laptop, Plus, ShieldAlert, UserPlus } from "lucide-react";
+import { CheckCircle, Laptop, Plus, ShieldWarning, UserPlus } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
@@ -16,6 +16,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatLabel } from "@/lib/format-label";
+import { useUrlTab } from "@/lib/url-state";
 
 interface PreJoinerRow {
   id: string;
@@ -123,7 +124,7 @@ export default function OnboardingPage() {
   const canViewDisciplinary = Boolean(
     me?.role_codes.some((r) => r === "company_owner" || r === "hr_head")
   );
-  const [tab, setTab] = React.useState("tasks");
+  const [tab, setTab] = useUrlTab("tasks");
   const [inviteOpen, setInviteOpen] = React.useState(false);
   const [assetOpen, setAssetOpen] = React.useState(false);
 
@@ -146,7 +147,7 @@ export default function OnboardingPage() {
     if (canManagePreJoiners) {
       setTab("prejoiners");
     }
-  }, [canManagePreJoiners]);
+  }, [canManagePreJoiners, setTab]);
 
   const entitiesQ = useQuery({
     queryKey: ["org", "legal-entities", me?.tenant_id],
@@ -320,7 +321,7 @@ export default function OnboardingPage() {
             {canManageAssets && (
               <Button size="sm" variant="outline" onClick={() => setAssetOpen(true)}>
                 <span className="inline-flex items-center gap-1.5">
-                  <Laptop className="h-4 w-4 shrink-0" />
+                  <Laptop size={16} className="shrink-0" />
                   <span>Allocate Asset</span>
                 </span>
               </Button>
@@ -328,7 +329,7 @@ export default function OnboardingPage() {
             {canManagePreJoiners && (
               <Button size="sm" onClick={() => setInviteOpen(true)}>
                 <span className="inline-flex items-center gap-1.5">
-                  <Plus className="h-4 w-4 shrink-0" />
+                  <Plus size={16} className="shrink-0" />
                   <span>Invite Pre-Joiner</span>
                 </span>
               </Button>
@@ -420,7 +421,7 @@ export default function OnboardingPage() {
                         onClick={() => convertMut.mutate(p.id)}
                       >
                         <span className="inline-flex items-center gap-1.5">
-                          <UserPlus className="h-3.5 w-3.5 shrink-0" />
+                          <UserPlus size={14} className="shrink-0" />
                           <span>Convert to Employee</span>
                         </span>
                       </Button>
@@ -455,7 +456,7 @@ export default function OnboardingPage() {
                       variant="outline"
                       onClick={() => completeTaskMut.mutate(t.id)}
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <CheckCircle size={14} />
                       <span>Complete</span>
                     </Button>
                   ) : (
@@ -496,7 +497,7 @@ export default function OnboardingPage() {
         {tab === "disciplinary" && canViewDisciplinary && (
           <Card className="divide-y divide-[var(--absquare-border-default)]">
             <div className="flex items-center gap-2 bg-red-50/70 px-4 py-2.5 text-[12px] font-medium text-red-900">
-              <ShieldAlert className="h-4 w-4" />
+              <ShieldWarning size={16} />
               <span>Strictly Restricted Vault — Visible only to HR Head &amp; Company Owner.</span>
             </div>
             {(discQ.data ?? []).length === 0 ? (

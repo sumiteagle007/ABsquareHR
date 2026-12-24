@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clock, CloudOff, MapPin, RefreshCw } from "lucide-react";
+import { Clock, CloudSlash, MapPin, ArrowsClockwise } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { generateId } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
@@ -380,11 +380,11 @@ export default function AttendancePage() {
         {queued.length > 0 && (
           <div className="flex items-center justify-between rounded-[var(--absquare-radius-md)] border border-[var(--absquare-warning-border)] bg-[var(--absquare-warning-bg)] px-4 py-3 text-[13px] text-[var(--absquare-warning-fg)]">
             <span className="flex items-center gap-2 font-medium">
-              <CloudOff className="h-4 w-4" aria-hidden="true" />
+              <CloudSlash size={16} aria-hidden="true" />
               {queued.length} offline punch(es) pending sync
             </span>
             <Button size="sm" variant="outline" onClick={() => void syncOfflineQueue()}>
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowsClockwise size={14} aria-hidden="true" />
               Sync Now
             </Button>
           </div>
@@ -477,7 +477,7 @@ export default function AttendancePage() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
               <h2 className="flex items-center gap-2 text-[16px] font-semibold">
-                <Clock className="h-4 w-4 text-[var(--absquare-brand)]" aria-hidden="true" />
+                <Clock size={16} className="text-[var(--absquare-brand)]" aria-hidden="true" />
                 Active duty window
               </h2>
               <label className="inline-flex items-center gap-2 text-[13px] text-[var(--absquare-text-secondary)]">
@@ -495,7 +495,7 @@ export default function AttendancePage() {
                 loading={punchMutation.isPending}
                 onClick={() => punchMutation.mutate("in")}
               >
-                <MapPin className="h-4 w-4" aria-hidden="true" />
+                <MapPin size={16} aria-hidden="true" />
                 Punch In
               </Button>
               <Button
@@ -512,6 +512,8 @@ export default function AttendancePage() {
         )}
 
         <DataTable
+          urlKey="q"
+          exportName="attendance"
           columns={columns}
           rows={dailyQ.data ?? []}
           rowKey={(r) => r.id}

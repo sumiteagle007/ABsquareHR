@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import { ArrowRight, Building2, LockKeyhole, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, Buildings, LockKey, ShieldCheck, Users } from "@phosphor-icons/react";
 import { BrandLogo } from "@/components/brand/logo";
 
 const pillars = [
@@ -9,7 +11,7 @@ const pillars = [
     body: "Employee records, attendance, leave, ESS, and approvals stay connected to the same organization structure.",
   },
   {
-    icon: Building2,
+    icon: Buildings,
     title: "Built for Indian SMEs",
     body: "Branches, departments, India leave defaults, and payroll workflows designed around how growing companies actually run.",
   },
@@ -19,7 +21,7 @@ const pillars = [
     body: "Every workspace is tenant-isolated. Managers and employees see the records their role is allowed to see.",
   },
   {
-    icon: LockKeyhole,
+    icon: LockKey,
     title: "Session security",
     body: "Short-lived access tokens, rotating refresh sessions, and MFA for privileged roles protect payroll and people data.",
   },
@@ -71,7 +73,7 @@ export function LandingPage() {
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[#F04419] px-5 py-3 text-sm font-semibold text-white hover:bg-[#FF7448]"
               >
                 Create your workspace
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight size={16} aria-hidden="true" />
               </Link>
               <Link
                 href="/login"

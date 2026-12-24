@@ -55,7 +55,7 @@ function greetingForHour(hour: number): string {
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  return parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "KH";
+  return parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "AB";
 }
 
 function formatPunchTime(value: string | null, workDate?: string): string {

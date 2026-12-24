@@ -2,18 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Download,
-  Eye,
-  EyeOff,
-  FlaskConical,
-  Lock,
-  Play,
-  ShieldAlert,
-  Unlock,
-} from "lucide-react";
+import { Warning, CheckCircle, DownloadSimple, Eye, EyeSlash, Flask, Lock, Play, ShieldWarning, LockOpen } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
@@ -619,7 +608,7 @@ export default function PayrollPage() {
                 className="flex items-center justify-between rounded-[var(--absquare-radius-md)] border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] text-amber-950"
               >
                 <div className="flex items-center gap-2.5 font-medium">
-                  <FlaskConical className="h-4 w-4 shrink-0 text-amber-700" />
+                  <Flask size={16} className="shrink-0 text-amber-700" />
                   <span>
                     SANDBOX DRY-RUN MODE — Watermarked preview only. Bank NEFT exports, statutory locks,
                     loan deductions, and employee emails are strictly disabled.
@@ -675,7 +664,7 @@ export default function PayrollPage() {
                         : "border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] text-[var(--absquare-text-primary)]"
                     }`}
                   >
-                    <FlaskConical className="h-4 w-4" />
+                    <Flask size={16} />
                     <span>{isDryRunMode ? "Sandbox Dry-Run" : "Live Payroll Run"}</span>
                   </button>
                 </div>
@@ -686,7 +675,7 @@ export default function PayrollPage() {
                     onClick={() => computeRunMut.mutate()}
                     className="h-10"
                   >
-                    <Play className="h-4 w-4" />
+                    <Play size={16} />
                     <span>{isDryRunMode ? "Run Sandbox Preview" : "Compute / Recompute"}</span>
                   </Button>
                 )}
@@ -843,7 +832,7 @@ export default function PayrollPage() {
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <Card className="p-5">
                       <div className="flex items-center gap-2 text-[15px] font-semibold text-[var(--absquare-danger-fg)]">
-                        <ShieldAlert className="h-4 w-4" />
+                        <ShieldWarning size={16} />
                         <span>Critical Blockers ({blockers.length})</span>
                       </div>
                       <p className="mt-1 text-[12px] text-[var(--absquare-text-secondary)]">
@@ -852,7 +841,7 @@ export default function PayrollPage() {
                       <div className="mt-3 space-y-2">
                         {blockers.length === 0 ? (
                           <div className="flex items-center gap-2 text-[13px] text-emerald-700">
-                            <CheckCircle2 className="h-4 w-4" />
+                            <CheckCircle size={16} />
                             <span>All critical pre-payroll checks passed.</span>
                           </div>
                         ) : (
@@ -870,7 +859,7 @@ export default function PayrollPage() {
 
                     <Card className="p-5">
                       <div className="flex items-center gap-2 text-[15px] font-semibold text-amber-700">
-                        <AlertTriangle className="h-4 w-4" />
+                        <Warning size={16} />
                         <span>Advisory Warnings ({warnings.length})</span>
                       </div>
                       <p className="mt-1 text-[12px] text-[var(--absquare-text-secondary)]">
@@ -935,13 +924,13 @@ export default function PayrollPage() {
                             loading={transitionMut.isPending}
                             onClick={() => transitionMut.mutate("approve-stage1")}
                           >
-                            <Lock className="h-4 w-4" />
+                            <Lock size={16} />
                             <span>Approve Stage 1 (Pre-Disbursement)</span>
                           </Button>
                         )}
                         {canUnlockStage1 && activeRun.status === "approved_pre_disbursement" && (
                           <Button variant="outline" onClick={() => setUnlockOpen(true)}>
-                            <Unlock className="h-4 w-4" />
+                            <LockOpen size={16} />
                             <span>Owner + MFA Unlock Stage 1</span>
                           </Button>
                         )}
@@ -950,7 +939,7 @@ export default function PayrollPage() {
                             loading={transitionMut.isPending}
                             onClick={() => transitionMut.mutate("finalize-stage2")}
                           >
-                            <CheckCircle2 className="h-4 w-4" />
+                            <CheckCircle size={16} />
                             <span>Finalize Stage 2 (Immutable & Publish PDFs)</span>
                           </Button>
                         )}
@@ -995,7 +984,7 @@ export default function PayrollPage() {
                               )
                             }
                           >
-                            <Download className="h-4 w-4" />
+                            <DownloadSimple size={16} />
                             <span>NEFT CSV</span>
                           </Button>
                         )}
@@ -1077,7 +1066,7 @@ export default function PayrollPage() {
                   variant="ghost"
                   onClick={() => setShowEssAmounts((v) => !v)}
                 >
-                  {showEssAmounts ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showEssAmounts ? <EyeSlash size={16} /> : <Eye size={16} />}
                   <span>{showEssAmounts ? "Hide Pay" : "Show Pay"}</span>
                 </Button>
               </div>
@@ -1094,7 +1083,7 @@ export default function PayrollPage() {
                     )
                   }
                 >
-                  <Download className="h-3.5 w-3.5" />
+                  <DownloadSimple size={14} />
                   <span>Form 16 Part B PDF</span>
                 </Button>
               </div>
@@ -1133,7 +1122,7 @@ export default function PayrollPage() {
                             }
                           }}
                         >
-                          <Download className="h-3.5 w-3.5" />
+                          <DownloadSimple size={14} />
                           <span>PDF</span>
                         </Button>
                       </div>

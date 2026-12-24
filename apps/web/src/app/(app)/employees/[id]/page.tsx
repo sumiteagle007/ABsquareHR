@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { formatLabel } from "@/lib/format-label";
+import { useUrlTab } from "@/lib/url-state";
 import {
   assignableWorkspaceRoles,
   preservedAssignedRoles,
@@ -76,7 +77,7 @@ export default function Employee360Page() {
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
 
-  const [tab, setTab] = React.useState("overview");
+  const [tab, setTab] = useUrlTab("overview");
   const [revDrawer, setRevDrawer] = React.useState(false);
   const [revDate, setRevDate] = React.useState("");
   const [revCtc, setRevCtc] = React.useState("");
@@ -341,7 +342,7 @@ export default function Employee360Page() {
                 )}
                 <div className="flex justify-between">
                   <dt className="text-[var(--absquare-text-secondary)]">Employment Type</dt>
-                  <dd className="font-medium capitalize">{emp.employment_type.replace("_", " ")}</dd>
+                  <dd className="font-medium">{formatLabel(emp.employment_type)}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-[var(--absquare-text-secondary)]">Date of Joining</dt>
@@ -349,7 +350,7 @@ export default function Employee360Page() {
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-[var(--absquare-text-secondary)]">Probation Ends</dt>
-                  <dd className="tabular-nums font-medium">{emp.probation_end_date ?? "Confirmed / N/A"}</dd>
+                  <dd className="tabular-nums font-medium">{emp.probation_end_date ?? "Confirmed"}</dd>
                 </div>
               </dl>
             </Card>

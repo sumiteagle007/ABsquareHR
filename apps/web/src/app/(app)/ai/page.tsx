@@ -3,19 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  BarChart3,
-  BookMarked,
-  CheckCircle2,
-  FileDown,
-  FilePenLine,
-  MessageSquare,
-  Send,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  XCircle,
-} from "lucide-react";
+import { ChartBar, BookmarkSimple, CheckCircle, DownloadSimple, NotePencil, ChatCircle, PaperPlaneTilt, ShieldWarning, ShieldCheck, Sparkle, XCircle } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
@@ -27,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { formatLabel } from "@/lib/format-label";
+import { useUrlTab } from "@/lib/url-state";
 import { PageHeader } from "@/components/ui/page-header";
 
 interface PolicyCitation {
@@ -141,7 +130,7 @@ export default function AiWorkspacePage() {
       me?.sensitive_flags.includes("payroll.run.view")
   );
 
-  const [tab, setTab] = React.useState<string>("copilot");
+  const [tab, setTab] = useUrlTab("copilot");
   const [activeConvId, setActiveConvId] = React.useState<string | null>(null);
   const [promptInput, setPromptInput] = React.useState("");
   const [latestResponse, setLatestResponse] = React.useState<AskResponse | null>(null);
@@ -326,7 +315,7 @@ export default function AiWorkspacePage() {
             description="Ask operational questions and review analytics within your permissions."
           />
           <div className="flex items-center gap-2 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 py-1.5 text-[12px] text-[var(--absquare-text-secondary)]">
-            <ShieldCheck className="h-4 w-4 text-[var(--absquare-success-fg)]" />
+            <ShieldCheck size={16} className="text-[var(--absquare-success-fg)]" />
             <span>PII Masked • Zero Raw SQL • Immutable AI Audit Log</span>
           </div>
         </div>
@@ -390,7 +379,7 @@ export default function AiWorkspacePage() {
                           : "hover:bg-[var(--absquare-bg-subtle)]"
                       }`}
                     >
-                      <MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <ChatCircle size={14} className="mt-0.5 shrink-0" />
                       <span className="line-clamp-2">{c.title}</span>
                     </button>
                   ))
@@ -440,7 +429,7 @@ export default function AiWorkspacePage() {
                     loading={askMut.isPending}
                     disabled={promptInput.trim().length < 3}
                   >
-                    <Send className="h-3.5 w-3.5" />
+                    <PaperPlaneTilt size={14} />
                     <span>Ask Co-Pilot</span>
                   </Button>
                 </form>
@@ -451,7 +440,7 @@ export default function AiWorkspacePage() {
                 <Card className="space-y-3 border-amber-300 p-5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-[14px] font-semibold">
-                      <FilePenLine className="h-4 w-4 text-amber-600" />
+                      <NotePencil size={16} className="text-amber-600" />
                       <span>AI Draft — Review &amp; Confirm Before Publishing</span>
                     </div>
                     <StatusBadge tone="warning">Human Confirmation Required</StatusBadge>
@@ -483,7 +472,7 @@ export default function AiWorkspacePage() {
                         })
                       }
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <CheckCircle size={14} />
                       <span>Confirm &amp; Publish Announcement</span>
                     </Button>
                     <Button
@@ -497,7 +486,7 @@ export default function AiWorkspacePage() {
                         })
                       }
                     >
-                      <XCircle className="h-3.5 w-3.5" />
+                      <XCircle size={14} />
                       <span>Discard Draft</span>
                     </Button>
                   </div>
@@ -508,7 +497,7 @@ export default function AiWorkspacePage() {
               <Card className="divide-y divide-[var(--absquare-border-default)]">
                 {(msgsQ.data ?? []).length === 0 ? (
                   <div className="p-10 text-center text-[13px] text-[var(--absquare-text-muted)]">
-                    <Sparkles className="mx-auto mb-2 h-5 w-5 text-[var(--absquare-brand)]" />
+                    <Sparkle size={20} className="mx-auto mb-2 text-[var(--absquare-brand)]" />
                     Ask any policy, onboarding, attendance, leave, or payroll exception question.
                   </div>
                 ) : (
@@ -530,7 +519,7 @@ export default function AiWorkspacePage() {
 
                       {m.guardrail_status !== "allowed" && m.role === "assistant" && (
                         <div className="flex items-center gap-2 rounded bg-red-50/70 px-3 py-2 text-[12px] text-red-900">
-                          <ShieldAlert className="h-4 w-4 shrink-0" />
+                          <ShieldWarning size={16} className="shrink-0" />
                           <span>Intercepted by ABsquareHR AI Security / RBAC Policy.</span>
                         </div>
                       )}
@@ -540,7 +529,7 @@ export default function AiWorkspacePage() {
                       {(m.structured_payload?.citations ?? []).length > 0 && (
                         <div className="space-y-1.5 pt-1">
                           <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--absquare-text-secondary)]">
-                            <BookMarked className="h-3.5 w-3.5 text-[var(--absquare-brand)]" />
+                            <BookmarkSimple size={14} className="text-[var(--absquare-brand)]" />
                             <span>Policy Source Citations</span>
                           </div>
                           {(m.structured_payload.citations ?? []).map((c) => (
@@ -636,7 +625,7 @@ export default function AiWorkspacePage() {
                   loading={analyticsMut.isPending}
                   disabled={nlQuery.trim().length < 3}
                 >
-                  <BarChart3 className="h-3.5 w-3.5" />
+                  <ChartBar size={14} />
                   <span>Generate Report</span>
                 </Button>
               </form>
@@ -666,7 +655,7 @@ export default function AiWorkspacePage() {
                     variant="outline"
                     onClick={() => void downloadAnalyticsCsv(analyticsRes.report_code)}
                   >
-                    <FileDown className="h-3.5 w-3.5" />
+                    <DownloadSimple size={14} />
                     <span>Export Verified CSV</span>
                   </Button>
                 </Card>

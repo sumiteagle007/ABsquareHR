@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { generateId } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
@@ -202,7 +202,7 @@ export default function LeavePage() {
           description="Review balances, apply for time off, and inspect ledger history."
           actions={
             <Button onClick={() => setApplyOpen(true)}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <Plus size={16} aria-hidden="true" />
               Apply Leave
             </Button>
           }
@@ -246,6 +246,8 @@ export default function LeavePage() {
 
         {leaveView !== "summary" && (
         <DataTable
+          urlKey="q"
+          exportName="leave-requests"
           columns={cols}
           rows={requestsQ.data ?? []}
           rowKey={(r) => r.id}

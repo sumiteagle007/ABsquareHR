@@ -2,21 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Award,
-  Briefcase,
-  CalendarClock,
-  CheckCircle2,
-  ClipboardCheck,
-  Copy,
-  FileDown,
-  Globe,
-  Plus,
-  Send,
-  Star,
-  UserPlus,
-  XCircle,
-} from "lucide-react";
+import { Medal, Briefcase, CalendarDots, CheckCircle, ClipboardText, Copy, DownloadSimple, Globe, Plus, PaperPlaneTilt, Star, UserPlus, XCircle } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { copyToClipboard } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
@@ -30,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { formatLabel } from "@/lib/format-label";
+import { useUrlTab } from "@/lib/url-state";
 import { PageHeader } from "@/components/ui/page-header";
 
 interface BranchOption {
@@ -206,7 +193,7 @@ export default function RecruitmentPage() {
   const canViewComp = Boolean(me?.sensitive_flags.includes("emp.compensation.view"));
 
   const defaultTab = canViewAts || canReferral ? "jobs" : "interviews";
-  const [tab, setTab] = React.useState<string>(defaultTab);
+  const [tab, setTab] = useUrlTab(defaultTab);
   const [stageFilter, setStageFilter] = React.useState<string>("all");
 
   // Drawers
@@ -707,7 +694,7 @@ export default function RecruitmentPage() {
                 setCandidateDrawerJob(r);
               }}
             >
-              <UserPlus className="h-3.5 w-3.5" />
+              <UserPlus size={14} />
               <span>{canCreate ? "Add / Refer" : "Refer Candidate"}</span>
             </Button>
           )}
@@ -787,7 +774,7 @@ export default function RecruitmentPage() {
       render: (r) =>
         r.overall_score ? (
           <span className="inline-flex items-center gap-1 tabular-nums font-semibold text-amber-700">
-            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+            <Star size={14} className="fill-amber-400 text-amber-500" />
             {r.overall_score}
           </span>
         ) : (
@@ -868,7 +855,7 @@ export default function RecruitmentPage() {
               if (r.feedback) setScoreFeedback(r.feedback);
             }}
           >
-            <ClipboardCheck className="h-3.5 w-3.5" />
+            <ClipboardText size={14} />
             <span>{r.status === "completed" ? "Update Scorecard" : "Submit Scorecard"}</span>
           </Button>
         ) : null,
@@ -902,11 +889,11 @@ export default function RecruitmentPage() {
             {canCreate && (
               <>
                 <Button variant="outline" size="sm" onClick={() => setReqDrawerOpen(true)}>
-                  <Briefcase className="h-3.5 w-3.5" />
+                  <Briefcase size={14} />
                   <span>Raise Requisition</span>
                 </Button>
                 <Button size="sm" onClick={() => setJobDrawerOpen(true)}>
-                  <Plus className="h-3.5 w-3.5" />
+                  <Plus size={14} />
                   <span>New Job Opening</span>
                 </Button>
               </>
@@ -922,7 +909,7 @@ export default function RecruitmentPage() {
             {publicCareersPath && (
               <Card className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <div className="flex items-center gap-2.5 text-[13px]">
-                  <Globe className="h-4 w-4 text-[var(--absquare-brand)]" />
+                  <Globe size={16} className="text-[var(--absquare-brand)]" />
                   <div>
                     <span className="font-medium">Hosted Public Careers Feed:</span>{" "}
                     <code className="rounded bg-[var(--absquare-bg-subtle)] px-1.5 py-0.5 text-[12px]">
@@ -938,7 +925,7 @@ export default function RecruitmentPage() {
                     pushToast({ tone: "info", title: "Public Careers endpoint copied." });
                   }}
                 >
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy size={14} />
                   <span>Copy Feed Path</span>
                 </Button>
               </Card>
@@ -1047,7 +1034,7 @@ export default function RecruitmentPage() {
                               decideReqMut.mutate({ id: rq.id, decision: "reject" })
                             }
                           >
-                            <XCircle className="h-3.5 w-3.5" />
+                            <XCircle size={14} />
                             <span>Reject</span>
                           </Button>
                           <Button
@@ -1056,7 +1043,7 @@ export default function RecruitmentPage() {
                               decideReqMut.mutate({ id: rq.id, decision: "approve" })
                             }
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <CheckCircle size={14} />
                             <span>Approve</span>
                           </Button>
                         </div>
@@ -1113,7 +1100,7 @@ export default function RecruitmentPage() {
                             variant="outline"
                             onClick={() => void downloadOfferPdf(of.id, of.offer_number)}
                           >
-                            <FileDown className="h-3.5 w-3.5" />
+                            <DownloadSimple size={14} />
                             <span>Offer PDF</span>
                           </Button>
                         )}
@@ -1414,7 +1401,7 @@ export default function RecruitmentPage() {
             disabled={!candName || !candEmail}
             onClick={() => addCandidateMut.mutate()}
           >
-            <Send className="h-3.5 w-3.5" />
+            <PaperPlaneTilt size={14} />
             <span>{canCreate ? "Add Candidate" : "Submit Employee Referral"}</span>
           </Button>
         </div>
@@ -1491,7 +1478,7 @@ export default function RecruitmentPage() {
             {canEdit && selectedCandidate.stage !== "hired" && (
               <Card className="space-y-3 p-4">
                 <h3 className="flex items-center gap-2 text-[14px] font-semibold">
-                  <CalendarClock className="h-4 w-4 text-[var(--absquare-brand)]" />
+                  <CalendarDots size={16} className="text-[var(--absquare-brand)]" />
                   <span>2. Schedule Interview Round</span>
                 </h3>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1547,7 +1534,7 @@ export default function RecruitmentPage() {
             {canCreate && canViewComp && selectedCandidate.stage !== "hired" && (
               <Card className="space-y-3 p-4">
                 <h3 className="flex items-center gap-2 text-[14px] font-semibold">
-                  <Award className="h-4 w-4 text-[var(--absquare-brand)]" />
+                  <Medal size={16} className="text-[var(--absquare-brand)]" />
                   <span>3. Issue Job Offer &amp; Candidate Acceptance Link</span>
                 </h3>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

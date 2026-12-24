@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Megaphone, MessageSquarePlus, Plus, ShieldCheck } from "lucide-react";
+import { CheckCircle, Megaphone, ChatCircleDots, Plus, ShieldCheck } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { formatLabel } from "@/lib/format-label";
+import { useUrlTab } from "@/lib/url-state";
 import { PageHeader } from "@/components/ui/page-header";
 
 interface AnnouncementItem {
@@ -88,7 +89,7 @@ export default function EssPortalPage() {
   const canPublish = Boolean(me?.permissions.includes("org.edit"));
   const canManageHr = Boolean(me?.permissions.includes("emp.edit"));
 
-  const [tab, setTab] = React.useState("policies");
+  const [tab, setTab] = useUrlTab("policies");
   const [dirSearch, setDirSearch] = React.useState("");
 
   // Modals / Drawers
@@ -297,11 +298,11 @@ export default function EssPortalPage() {
           />
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => setProfOpen(true)}>
-              <ShieldCheck className="h-4 w-4" />
+              <ShieldCheck size={16} />
               <span>Request Bank/PAN Change</span>
             </Button>
             <Button size="sm" onClick={() => setQueryOpen(true)}>
-              <MessageSquarePlus className="h-4 w-4" />
+              <ChatCircleDots size={16} />
               <span>New HR Query</span>
             </Button>
           </div>
@@ -323,12 +324,12 @@ export default function EssPortalPage() {
             <Card className="space-y-4 p-5">
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-2 text-[16px] font-semibold">
-                  <Megaphone className="h-4 w-4 text-[var(--absquare-brand)]" />
+                  <Megaphone size={16} className="text-[var(--absquare-brand)]" />
                   <span>Announcements</span>
                 </h2>
                 {canPublish && (
                   <Button size="sm" variant="secondary" onClick={() => setAnnOpen(true)}>
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus size={14} />
                     <span>Publish</span>
                   </Button>
                 )}
@@ -359,7 +360,7 @@ export default function EssPortalPage() {
                 <h2 className="text-[16px] font-semibold">Policies & SOP Library</h2>
                 {canPublish && (
                   <Button size="sm" variant="secondary" onClick={() => setPolOpen(true)}>
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus size={14} />
                     <span>Add Policy</span>
                   </Button>
                 )}
@@ -395,7 +396,7 @@ export default function EssPortalPage() {
                             variant="outline"
                             onClick={() => ackPolicyMut.mutate(pol.id)}
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <CheckCircle size={14} />
                             <span>Acknowledge</span>
                           </Button>
                         ))}

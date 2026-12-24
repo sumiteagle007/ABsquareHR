@@ -11,7 +11,7 @@ import { formatLabel } from "@/lib/format-label";
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  return parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "KH";
+  return parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "AB";
 }
 
 export function MobileMenu({
@@ -42,7 +42,7 @@ export function MobileMenu({
   return (
     <div className="fixed inset-0 z-50 md:hidden">
       <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <aside className="absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col bg-[var(--absquare-bg-surface)] pb-[calc(4.5rem+env(safe-area-inset-bottom))] shadow-lg">
+      <aside className="absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col bg-[var(--absquare-bg-surface)] pb-[calc(5.5rem+env(safe-area-inset-bottom))] shadow-lg">
         <div className="border-b border-[var(--absquare-border-default)] px-4 pb-4 pt-5">
           <BrandLogo href="/dashboard" className="h-8" />
           <div className="mt-4 flex items-center gap-3">

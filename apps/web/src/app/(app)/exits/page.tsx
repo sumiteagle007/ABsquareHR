@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calculator, FileText, LogOut, Plus, RotateCcw, ShieldOff } from "lucide-react";
+import { Calculator, FileText, SignOut, Plus, ArrowCounterClockwise, ShieldSlash } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
@@ -245,13 +245,13 @@ export default function ExitsPage() {
           <div className="flex flex-wrap gap-2">
             {Boolean(me?.employee_id) && (
               <Button size="sm" variant="secondary" onClick={() => setSelfResignOpen(true)}>
-                <LogOut className="h-4 w-4" />
+                <SignOut size={16} />
                 <span>Submit My Resignation</span>
               </Button>
             )}
             {canCreate && (
               <Button size="sm" onClick={() => setCreateOpen(true)}>
-                <Plus className="h-4 w-4" />
+                <Plus size={16} />
                 <span>Initiate Separation</span>
               </Button>
             )}
@@ -416,7 +416,7 @@ export default function ExitsPage() {
                     loading={fnfMut.isPending}
                     onClick={() => fnfMut.mutate(selectedExit.id)}
                   >
-                    <Calculator className="h-4 w-4" />
+                    <Calculator size={16} />
                     <span>Compute F&amp;F Settlement</span>
                   </Button>
                 )}
@@ -426,7 +426,7 @@ export default function ExitsPage() {
                   loading={withdrawMut.isPending}
                   onClick={() => withdrawMut.mutate(selectedExit.id)}
                 >
-                  <RotateCcw className="h-4 w-4" />
+                  <ArrowCounterClockwise size={16} />
                   <span>Withdraw Resignation</span>
                 </Button>
               )}
@@ -436,7 +436,7 @@ export default function ExitsPage() {
                     loading={completeMut.isPending}
                     onClick={() => completeMut.mutate(selectedExit.id)}
                   >
-                    <ShieldOff className="h-4 w-4" />
+                    <ShieldSlash size={16} />
                     <span>Complete Exit &amp; Revoke Access</span>
                   </Button>
                 )}
@@ -446,14 +446,14 @@ export default function ExitsPage() {
                     variant="secondary"
                     onClick={() => void downloadExitLetter(selectedExit.id, "relieving")}
                   >
-                    <FileText className="h-4 w-4" />
+                    <FileText size={16} />
                     <span>Relieving Letter PDF</span>
                   </Button>
                   <Button
                     variant="secondary"
                     onClick={() => void downloadExitLetter(selectedExit.id, "experience")}
                   >
-                    <FileText className="h-4 w-4" />
+                    <FileText size={16} />
                     <span>Experience Letter PDF</span>
                   </Button>
                 </>

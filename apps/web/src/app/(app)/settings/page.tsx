@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, Play, Plus, Shield } from "lucide-react";
+import { Archive, Play, Plus, Shield } from "@phosphor-icons/react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
@@ -15,6 +15,7 @@ import { useToast } from "@/components/ui/toast";
 import { SupportAccessPanel } from "@/components/settings/support-access-panel";
 import { PageHeader, PageShell } from "@/components/ui/page-header";
 import { formatLabel } from "@/lib/format-label";
+import { useUrlTab } from "@/lib/url-state";
 
 interface RoleRow {
   id: string;
@@ -65,7 +66,7 @@ export default function SettingsBuildersPage() {
   const canViewWorkflows = Boolean(me?.permissions.includes("workflows.view"));
   const canManageSupport = Boolean(me?.permissions.includes("support_access.view"));
   const canOpenSettings = canViewRoles || canViewWorkflows || canManageSupport;
-  const [tab, setTab] = React.useState("workflows");
+  const [tab, setTab] = useUrlTab("workflows");
 
   // Workflow Simulator state
   const [simDays, setSimDays] = React.useState("5");
@@ -230,7 +231,7 @@ export default function SettingsBuildersPage() {
     if (canViewWorkflows) setTab("workflows");
     else if (canViewRoles) setTab("roles");
     else if (canManageSupport) setTab("security");
-  }, [canViewRoles, canViewWorkflows, canManageSupport]);
+  }, [canViewRoles, canViewWorkflows, canManageSupport, setTab]);
 
   if (!me) {
     return (
@@ -281,7 +282,7 @@ export default function SettingsBuildersPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-[16px] font-semibold">Configured Approval Workflows</h2>
                 <Button size="sm" variant="secondary" onClick={() => seedWfMut.mutate()}>
-                  <Plus className="h-3.5 w-3.5" />
+                  <Plus size={14} />
                   <span>Create Leave 2-Step Rule</span>
                 </Button>
               </div>
@@ -305,7 +306,7 @@ export default function SettingsBuildersPage() {
                         </div>
                       </div>
                       <Button size="sm" variant="outline" onClick={() => simMut.mutate(wf.id)}>
-                        <Play className="h-3.5 w-3.5" />
+                        <Play size={14} />
                         <span>Simulate</span>
                       </Button>
                     </div>
@@ -429,7 +430,7 @@ export default function SettingsBuildersPage() {
             {(rolesQ.data ?? []).map((r) => (
               <div key={r.id} className="flex items-center justify-between px-4 py-3 text-[13px]">
                 <div className="flex items-center gap-2.5">
-                  <Shield className="h-4 w-4 text-[var(--absquare-brand)]" />
+                  <Shield size={16} className="text-[var(--absquare-brand)]" />
                   <div>
                     <div className="font-semibold">{r.name}</div>
                     <div className="text-[12px] text-[var(--absquare-text-secondary)]">
@@ -537,7 +538,7 @@ export default function SettingsBuildersPage() {
                   URL.revokeObjectURL(url);
                 }}
               >
-                <Archive className="h-4 w-4" />
+                <Archive size={16} />
                 <span>Download Workspace ZIP</span>
               </Button>
             </div>
