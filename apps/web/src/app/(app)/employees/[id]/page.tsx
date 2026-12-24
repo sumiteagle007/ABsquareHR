@@ -434,7 +434,6 @@ export default function Employee360Page() {
           {canEditManager ? (
             <SearchableSelect
               label="Reporting Manager"
-              required={!emp.assigned_roles.includes("company_owner")}
               value={editManagerId}
               placeholder="Search employee"
               options={(managersQ.data ?? [])
