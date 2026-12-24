@@ -52,6 +52,30 @@ class RoleTemplate:
     sensitive_flags: tuple[str, ...] = ()
 
 
+# Company Admin and Department Head share this grant. Department Head is tenant-wide admin access.
+COMPANY_ADMIN_PERMISSIONS: tuple[str, ...] = (
+    "billing.view", "billing.edit", "billing.export",
+    "support_access.view", "support_access.create", "support_access.edit", "support_access.delete",
+    "statutory.view",
+    "org.view", "org.create", "org.edit", "org.delete",
+    "roles.view", "roles.create", "roles.edit", "roles.delete",
+    "workflows.view", "workflows.create", "workflows.edit", "workflows.delete",
+    "emp.view", "emp.create", "emp.edit", "emp.export", "emp.delete",
+    "attendance.view", "attendance.create", "attendance.edit", "attendance.export",
+    "leave.view", "leave.create", "leave.edit", "leave.export",
+    "expense.view", "expense.create", "expense.edit",
+    "exit.view", "exit.edit", "exit.export",
+    "recruitment.view", "recruitment.create", "recruitment.edit", "recruitment.export",
+    "performance.view", "performance.cycle.manage",
+    "ai.copilot.use", "ai.analytics.query", "ai.draft.confirm",
+    "integrations.manage",
+    "reports.view", "reports.export", "reports.custom.manage",
+    "audit.view", "audit.export",
+    "production.view", "production.create", "production.edit", "production.approve",
+    "production.assign", "production.catalog", "production.catalog.global",
+    "production.audit", "production.export",
+)
+
 # All 10 tenant role templates matching Deliverable 4 (Platform Super Admin is global is_platform_admin)
 DEFAULT_ROLE_TEMPLATES: tuple[RoleTemplate, ...] = (
     RoleTemplate(
@@ -103,28 +127,7 @@ DEFAULT_ROLE_TEMPLATES: tuple[RoleTemplate, ...] = (
         default_scope=DataScope.TENANT_ALL,
         requires_mfa=True,
         # Explicitly excludes Payroll & Compensation by default (BUG-008 / D-006)
-        permissions=(
-            "billing.view", "billing.edit", "billing.export",
-            "support_access.view", "support_access.create", "support_access.edit", "support_access.delete",
-            "statutory.view",
-            "org.view", "org.create", "org.edit", "org.delete",
-            "roles.view", "roles.create", "roles.edit", "roles.delete",
-            "workflows.view", "workflows.create", "workflows.edit", "workflows.delete",
-            "emp.view", "emp.create", "emp.edit", "emp.export", "emp.delete",
-            "attendance.view", "attendance.create", "attendance.edit", "attendance.export",
-            "leave.view", "leave.create", "leave.edit", "leave.export",
-            "expense.view", "expense.create", "expense.edit",
-            "exit.view", "exit.edit", "exit.export",
-            "recruitment.view", "recruitment.create", "recruitment.edit", "recruitment.export",
-            "performance.view", "performance.cycle.manage",
-            "ai.copilot.use", "ai.analytics.query", "ai.draft.confirm",
-            "integrations.manage",
-            "reports.view", "reports.export", "reports.custom.manage",
-            "audit.view", "audit.export",
-            "production.view", "production.create", "production.edit", "production.approve",
-            "production.assign", "production.catalog", "production.catalog.global",
-            "production.audit", "production.export",
-        ),
+        permissions=COMPANY_ADMIN_PERMISSIONS,
         sensitive_flags=(),
     ),
     RoleTemplate(
@@ -235,21 +238,9 @@ DEFAULT_ROLE_TEMPLATES: tuple[RoleTemplate, ...] = (
     RoleTemplate(
         code="dept_head",
         name="Department Head",
-        default_scope=DataScope.DEPT,
-        requires_mfa=False,
-        permissions=(
-            "org.view",
-            "emp.view", "emp.export",
-            "attendance.view", "attendance.approve", "attendance.export",
-            "leave.view", "leave.approve", "leave.export",
-            "expense.view", "expense.approve", "expense.export",
-            "exit.view", "exit.approve",
-            "recruitment.view", "recruitment.create", "recruitment.approve",
-            "performance.view", "performance.approve", "performance.export",
-            "ai.copilot.use", "ai.analytics.query",
-            "reports.view", "reports.export", "reports.custom.manage",
-            "production.view", "production.approve", "production.export",
-        ),
+        default_scope=DataScope.TENANT_ALL,
+        requires_mfa=True,
+        permissions=COMPANY_ADMIN_PERMISSIONS,
     ),
     RoleTemplate(
         code="reporting_manager",

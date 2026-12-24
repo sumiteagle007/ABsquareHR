@@ -505,11 +505,11 @@ export default function EmployeesPage() {
                     <option value="employee">Employee (ESS)</option>
                     <option value="team_leader">Team Leader</option>
                     <option value="reporting_manager">Reporting Manager</option>
-                    <option value="dept_head">Department Head</option>
                     <option value="hr_executive">HR Executive</option>
                     <option value="hr_head">HR Head</option>
                     {me?.role_codes.includes("company_owner") && (
                       <>
+                        <option value="dept_head">Department Head</option>
                         <option value="payroll_admin">Payroll Administrator</option>
                         <option value="finance_manager">Finance Manager</option>
                         <option value="company_admin">Company Admin</option>
