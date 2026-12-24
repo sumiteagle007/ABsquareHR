@@ -7,7 +7,8 @@
 - **Custom Role Builder (MVP 1B):** Company Owners/Admins can clone templates and customize `Module × Action` + `Data Scope`, strictly bound by the **No-Privilege-Escalation Rule**.  
 - **Sub-Second Revocation:** `auth_version` counter on `tenant_memberships` mirrored in Redis invalidates active JWTs in <1 second upon role revocation, suspension, or LWD deactivation.  
 - **Actions Legend:** `V` = View • `C` = Create • `E` = Edit • `A` = Approve • `X` = Export • `D` = Delete (Soft-Delete / Archive) • `—` = No Access  
-- **Department Head:** Same tenant-wide grant as Company Admin, including employee create and MFA. Payroll and compensation stay excluded unless Company Owner grants them.  
+- **Department Head:** Same tenant-wide grant as Company Admin, including employee create and MFA. Payroll and compensation stay excluded unless Company Owner grants them.
+- **Account selection:** If one email holds more than one elevated role, sign-in asks which account to use. The chosen account scopes that session. Linking an employee record keeps an existing Company Owner role.  
 
 ---
 

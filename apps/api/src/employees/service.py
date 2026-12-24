@@ -586,6 +586,26 @@ async def provision_employee_access(
             )
         ).scalars().all()
     }
+    owner_role = (
+        await session.execute(
+            select(Role).where(
+                Role.tenant_id == ctx.tenant_id,
+                Role.code == "company_owner",
+                Role.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    owner_assignment = existing_uras.get(owner_role.id) if owner_role is not None else None
+    if (
+        owner_role is not None
+        and owner_assignment is not None
+        and owner_assignment.deleted_at is None
+        and owner_role.id not in {role.id for role in roles}
+    ):
+        # Linking an employee record must not strip the Company Owner account.
+        roles = [*roles, owner_role]
+        requested_codes = sorted({*requested_codes, "company_owner"})
+
     target_role_ids = {r.id for r in roles}
     now = datetime.now(UTC)
 

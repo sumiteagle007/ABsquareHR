@@ -15,6 +15,11 @@ import {
 } from "@/lib/api-client";
 import { emitGlobalToast } from "@/components/ui/toast";
 
+export interface AccountChoice {
+  role_code: string;
+  label: string;
+}
+
 export interface WorkspaceSummary {
   tenant_id: string;
   tenant_slug: string;
@@ -43,6 +48,8 @@ export interface AuthMe {
   membership_id: string;
   employee_id: string | null;
   role_codes: string[];
+  active_role?: string | null;
+  accounts?: AccountChoice[];
   permissions: string[];
   sensitive_flags: string[];
   workspaces: WorkspaceSummary[];
@@ -56,6 +63,7 @@ interface AuthContextValue {
   isLoading: boolean;
   setToken: (token: string | null) => void;
   switchWorkspace: (tenantId: string) => Promise<void>;
+  switchAccount: (roleCode: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -201,6 +209,22 @@ function AuthStateProvider({ children }: { children: React.ReactNode }) {
     [token, setToken]
   );
 
+  const switchAccount = React.useCallback(
+    async (roleCode: string) => {
+      if (!token) return;
+      const res = await apiFetch<{ status: string; access_token?: string }>("/auth/switch-role", {
+        method: "POST",
+        token,
+        body: JSON.stringify({ role_code: roleCode }),
+      });
+      if (res.access_token) {
+        queryClient.clear();
+        setToken(res.access_token);
+      }
+    },
+    [token, setToken]
+  );
+
   const logout = React.useCallback(async () => {
     try {
       await apiFetch("/auth/logout", { method: "POST", token });
@@ -217,6 +241,7 @@ function AuthStateProvider({ children }: { children: React.ReactNode }) {
         isLoading: !hydrated || (Boolean(token) && meQuery.isLoading),
         setToken,
         switchWorkspace,
+        switchAccount,
         logout,
       }}
     >
