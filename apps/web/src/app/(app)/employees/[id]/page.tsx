@@ -87,7 +87,7 @@ export default function Employee360Page() {
 
   const canEditManager = Boolean(
     me?.role_codes.some((role) =>
-      ["company_owner", "company_admin", "hr_head", "hr_executive"].includes(role)
+      ["company_owner", "company_admin", "dept_head", "hr_head", "hr_executive"].includes(role)
     )
   );
   const managersQ = useQuery({
@@ -556,11 +556,11 @@ export default function Employee360Page() {
               <option value="employee">Employee (ESS)</option>
               <option value="team_leader">Team Leader (Direct Reports)</option>
               <option value="reporting_manager">Reporting Manager (Subtree)</option>
-              <option value="dept_head">Department Head</option>
               <option value="hr_executive">HR Executive (Scoped)</option>
               <option value="hr_head">HR Head</option>
               {me?.role_codes.includes("company_owner") && (
                 <>
+                  <option value="dept_head">Department Head</option>
                   <option value="payroll_admin">Payroll Administrator</option>
                   <option value="finance_manager">Finance Manager</option>
                   <option value="company_admin">Company Admin</option>
