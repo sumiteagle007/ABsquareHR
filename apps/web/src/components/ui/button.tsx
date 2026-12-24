@@ -14,13 +14,13 @@ const variantClasses: Record<NonNullable<ButtonProps["variant"]>, string> = {
   primary:
     "bg-[var(--karya-brand)] text-white hover:bg-[var(--karya-brand-hover)] shadow-xs border border-transparent",
   secondary:
-    "bg-[var(--karya-bg-subtle)] text-[var(--karya-text-primary)] hover:bg-[#e2e8f0] border border-[var(--karya-border-default)]",
+    "bg-[var(--karya-bg-subtle)] text-[var(--karya-text-primary)] hover:bg-[var(--karya-border-default)] border border-[var(--karya-border-default)]",
   outline:
     "bg-[var(--karya-bg-surface)] text-[var(--karya-text-primary)] hover:bg-[var(--karya-bg-subtle)] border border-[var(--karya-border-strong)] shadow-xs",
   ghost:
     "bg-transparent text-[var(--karya-text-secondary)] hover:bg-[var(--karya-bg-subtle)] hover:text-[var(--karya-text-primary)] border border-transparent",
   destructive:
-    "bg-[#DC2626] text-white hover:bg-[#B91C1C] shadow-xs border border-transparent",
+    "bg-[var(--karya-danger-fg)] text-white hover:opacity-90 shadow-xs border border-transparent",
 };
 
 const sizeClasses: Record<NonNullable<ButtonProps["size"]>, string> = {
@@ -51,7 +51,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={isDisabled}
         aria-busy={loading || undefined}
         className={cn(
-          "inline-flex items-center justify-center gap-2 rounded-[var(--karya-radius-sm)] font-medium transition-all duration-100 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50",
+          "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg font-medium transition-all duration-100 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-0",
           variantClasses[variant],
           sizeClasses[size],
           className

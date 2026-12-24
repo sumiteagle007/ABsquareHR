@@ -1,9 +1,21 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown, ArrowUp, Columns3 } from "lucide-react";
+import {
+  columnFilteringFeature,
+  columnVisibilityFeature,
+  createFilteredRowModel,
+  createSortedRowModel,
+  globalFilteringFeature,
+  rowSortingFeature,
+  tableFeatures,
+  useTable,
+  type RowData,
+} from "@tanstack/react-table";
+import { ArrowDown, ArrowUp, Columns3, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export interface DataColumn<T> {
@@ -14,6 +26,26 @@ export interface DataColumn<T> {
   defaultWidth?: number;
   render: (row: T) => React.ReactNode;
   sortValue?: (row: T) => string | number;
+  searchValue?: (row: T) => string;
+}
+
+const features = tableFeatures({
+  columnFilteringFeature,
+  columnVisibilityFeature,
+  rowSortingFeature,
+  globalFilteringFeature,
+  sortedRowModel: createSortedRowModel(),
+  filteredRowModel: createFilteredRowModel(),
+});
+
+function rowSearchText<T>(col: DataColumn<T>, row: T): string {
+  if (col.searchValue) return col.searchValue(row);
+  if (col.sortValue) return String(col.sortValue(row));
+  try {
+    return JSON.stringify(row);
+  } catch {
+    return "";
+  }
 }
 
 export function DataTable<T>({
@@ -29,6 +61,7 @@ export function DataTable<T>({
   pageSize = 25,
   total,
   onPageChange,
+  searchPlaceholder = "Search records",
 }: {
   columns: DataColumn<T>[];
   rows: T[];
@@ -42,32 +75,58 @@ export function DataTable<T>({
   pageSize?: number;
   total?: number;
   onPageChange?: (nextPage: number) => void;
+  searchPlaceholder?: string;
 }) {
   const [hiddenCols, setHiddenCols] = React.useState<Record<string, boolean>>({});
   const [colMenuOpen, setColMenuOpen] = React.useState(false);
-  const [sortState, setSortState] = React.useState<{ key: string; dir: "asc" | "desc" } | null>(
-    null
-  );
+  const [query, setQuery] = React.useState("");
+  const [density, setDensity] = React.useState<"comfortable" | "compact">("comfortable");
   const [widths, setWidths] = React.useState<Record<string, number>>({});
 
-  const visibleColumns = React.useMemo(
-    () => columns.filter((c) => !hiddenCols[c.key]),
-    [columns, hiddenCols]
+  const tableColumns = React.useMemo(
+    () =>
+      columns.map((col) => ({
+        id: col.key,
+        accessorFn: (row: RowData) => rowSearchText(col, row as T),
+        header: col.header,
+        enableSorting: Boolean(col.sortable && col.sortValue),
+        sortingFn: (rowA: { original: RowData }, rowB: { original: RowData }) => {
+          if (!col.sortValue) return 0;
+          const av = col.sortValue(rowA.original as T);
+          const bv = col.sortValue(rowB.original as T);
+          if (av < bv) return -1;
+          if (av > bv) return 1;
+          return 0;
+        },
+        cell: ({ row }: { row: { original: RowData } }) => col.render(row.original as T),
+      })),
+    [columns]
   );
 
-  const sortedRows = React.useMemo(() => {
-    if (!sortState) return rows;
-    const col = columns.find((c) => c.key === sortState.key);
-    if (!col || !col.sortValue) return rows;
-    const getter = col.sortValue;
-    return [...rows].sort((a, b) => {
-      const av = getter(a);
-      const bv = getter(b);
-      if (av < bv) return sortState.dir === "asc" ? -1 : 1;
-      if (av > bv) return sortState.dir === "asc" ? 1 : -1;
-      return 0;
-    });
-  }, [rows, columns, sortState]);
+  const columnVisibility = React.useMemo(() => {
+    const next: Record<string, boolean> = {};
+    for (const col of columns) next[col.key] = !hiddenCols[col.key];
+    return next;
+  }, [columns, hiddenCols]);
+
+  const table = useTable({
+    features,
+    columns: tableColumns,
+    data: rows as RowData[],
+    getRowId: (row) => rowKey(row as T),
+    state: {
+      columnVisibility,
+      globalFilter: query,
+    },
+  });
+
+  const visibleColumns = columns.filter((col) => !hiddenCols[col.key]);
+  const modelRows = table.getRowModel().rows;
+  const statusColumn = visibleColumns.find((col) => /status|state/i.test(col.header));
+  const titleColumn = visibleColumns[0];
+  const detailColumns = visibleColumns.filter(
+    (col) => col.key !== titleColumn?.key && col.key !== statusColumn?.key
+  );
 
   const startResize = (colKey: string, initialX: number, initialWidth: number) => {
     const onMove = (ev: MouseEvent) => {
@@ -84,42 +143,62 @@ export function DataTable<T>({
 
   const totalCount = total ?? rows.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const cellPad = density === "compact" ? "px-3 py-1.5" : "px-4 py-2.5";
 
   return (
-    <div className="overflow-hidden rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] shadow-xs">
-      <div className="flex items-center justify-between border-b border-[var(--karya-border-default)] px-4 py-2.5">
-        <span className="tabular-nums text-[12px] text-[var(--karya-text-secondary)]">
-          {totalCount} record{totalCount === 1 ? "" : "s"}
-        </span>
-        <div className="relative">
+    <div className="overflow-hidden rounded-xl border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] shadow-xs">
+      <div className="flex flex-col gap-2 border-b border-[var(--karya-border-default)] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">{searchPlaceholder}</span>
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--karya-text-muted)]" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={searchPlaceholder}
+            className="h-9 w-full rounded-lg border border-[var(--karya-border-default)] bg-[var(--karya-bg-canvas)] pl-8 pr-3 text-[13px] sm:max-w-xs"
+          />
+        </label>
+        <div className="flex items-center justify-between gap-2 sm:justify-end">
+          <span className="tabular-nums text-[12px] text-[var(--karya-text-secondary)]">
+            {totalCount} record{totalCount === 1 ? "" : "s"}
+          </span>
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setColMenuOpen((v) => !v)}
-            aria-expanded={colMenuOpen}
+            onClick={() => setDensity((value) => (value === "compact" ? "comfortable" : "compact"))}
           >
-            <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Columns</span>
+            {density === "compact" ? "Comfortable" : "Compact"}
           </Button>
-          {colMenuOpen && (
-            <div className="absolute right-0 z-20 mt-1 w-48 rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-2 shadow-md">
-              {columns.map((col) => (
-                <label
-                  key={col.key}
-                  className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-[13px] hover:bg-[var(--karya-bg-subtle)]"
-                >
-                  <input
-                    type="checkbox"
-                    checked={!hiddenCols[col.key]}
-                    onChange={() =>
-                      setHiddenCols((prev) => ({ ...prev, [col.key]: !prev[col.key] }))
-                    }
-                  />
-                  <span>{col.header}</span>
-                </label>
-              ))}
-            </div>
-          )}
+          <div className="relative">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setColMenuOpen((value) => !value)}
+              aria-expanded={colMenuOpen}
+            >
+              <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Columns</span>
+            </Button>
+            {colMenuOpen && (
+              <div className="absolute right-0 z-20 mt-1 w-48 rounded-lg border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-2 shadow-md">
+                {columns.map((col) => (
+                  <label
+                    key={col.key}
+                    className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-[13px] hover:bg-[var(--karya-bg-subtle)]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={!hiddenCols[col.key]}
+                      onChange={() =>
+                        setHiddenCols((prev) => ({ ...prev, [col.key]: !prev[col.key] }))
+                      }
+                    />
+                    <span>{col.header}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -129,91 +208,114 @@ export function DataTable<T>({
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />
         </div>
-      ) : sortedRows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-          <p className="text-[15px] font-semibold text-[var(--karya-text-primary)]">{emptyTitle}</p>
-          <p className="mt-1 max-w-md text-[13px] text-[var(--karya-text-secondary)]">
-            {emptyDescription}
-          </p>
-          {emptyAction && <div className="mt-4">{emptyAction}</div>}
-        </div>
+      ) : modelRows.length === 0 ? (
+        <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} className="rounded-none border-0" />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-[13px]">
-            <thead className="sticky top-0 bg-[var(--karya-bg-subtle)] text-[11px] font-semibold uppercase tracking-wider text-[var(--karya-text-secondary)]">
-              <tr className="border-b border-[var(--karya-border-default)]">
-                {visibleColumns.map((col) => {
-                  const isSorted = sortState?.key === col.key;
-                  const width = widths[col.key] ?? col.defaultWidth;
-                  return (
-                    <th
-                      key={col.key}
-                      style={width ? { width: `${width}px`, minWidth: `${width}px` } : undefined}
-                      className={cn(
-                        "relative select-none px-4 py-2.5",
-                        col.align === "right" && "text-right"
-                      )}
-                    >
-                      {col.sortable && col.sortValue ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSortState((prev) =>
-                              prev?.key === col.key
-                                ? { key: col.key, dir: prev.dir === "asc" ? "desc" : "asc" }
-                                : { key: col.key, dir: "asc" }
-                            )
-                          }
-                          className="inline-flex items-center gap-1 hover:text-[var(--karya-text-primary)]"
+        <>
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full border-collapse text-left text-[13px]">
+              <thead className="sticky top-0 bg-[var(--karya-bg-subtle)] text-[11px] font-semibold uppercase tracking-wider text-[var(--karya-text-secondary)]">
+                {table.getHeaderGroups().map((group) => (
+                  <tr key={group.id} className="border-b border-[var(--karya-border-default)]">
+                    {group.headers.map((header) => {
+                      const col = columns.find((item) => item.key === header.column.id);
+                      if (!col || hiddenCols[col.key]) return null;
+                      const width = widths[col.key] ?? col.defaultWidth;
+                      const sorted = header.column.getIsSorted();
+                      return (
+                        <th
+                          key={header.id}
+                          style={width ? { width: `${width}px`, minWidth: `${width}px` } : undefined}
+                          className={cn("relative select-none", cellPad, col.align === "right" && "text-right")}
                         >
-                          <span>{col.header}</span>
-                          {isSorted &&
-                            (sortState.dir === "asc" ? (
-                              <ArrowUp className="h-3 w-3" />
-                            ) : (
-                              <ArrowDown className="h-3 w-3" />
-                            ))}
-                        </button>
-                      ) : (
-                        col.header
-                      )}
-                      <span
-                        role="separator"
-                        aria-orientation="vertical"
-                        onMouseDown={(e) => startResize(col.key, e.clientX, width ?? 150)}
-                        className="absolute right-0 top-1 bottom-1 w-1.5 cursor-col-resize hover:bg-[var(--karya-border-strong)]"
-                      />
-                    </th>
-                  );
-                })}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--karya-border-default)]">
-              {sortedRows.map((row) => (
-                <tr
-                  key={rowKey(row)}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={cn(
-                    "transition-colors",
-                    onRowClick && "cursor-pointer hover:bg-[var(--karya-bg-subtle)]"
-                  )}
+                          {col.sortable && col.sortValue ? (
+                            <button
+                              type="button"
+                              onClick={header.column.getToggleSortingHandler()}
+                              className="inline-flex items-center gap-1 hover:text-[var(--karya-text-primary)]"
+                            >
+                              <span>{col.header}</span>
+                              {sorted === "asc" ? (
+                                <ArrowUp className="h-3 w-3" />
+                              ) : sorted === "desc" ? (
+                                <ArrowDown className="h-3 w-3" />
+                              ) : null}
+                            </button>
+                          ) : (
+                            col.header
+                          )}
+                          <span
+                            role="separator"
+                            aria-orientation="vertical"
+                            onMouseDown={(event) => startResize(col.key, event.clientX, width ?? 150)}
+                            className="absolute bottom-1 right-0 top-1 w-1.5 cursor-col-resize hover:bg-[var(--karya-border-strong)]"
+                          />
+                        </th>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </thead>
+              <tbody className="divide-y divide-[var(--karya-border-default)]">
+                {modelRows.map((row) => (
+                  <tr
+                    key={row.id}
+                    onClick={onRowClick ? () => onRowClick(row.original as T) : undefined}
+                    className={cn(
+                      "transition-colors hover:bg-[var(--karya-bg-subtle)]",
+                      onRowClick && "cursor-pointer"
+                    )}
+                  >
+                    {row.getVisibleCells().map((cell) => {
+                      const col = columns.find((item) => item.key === cell.column.id);
+                      return (
+                        <td
+                          key={cell.id}
+                          className={cn(
+                            cellPad,
+                            "text-[var(--karya-text-primary)]",
+                            col?.align === "right" && "tabular-nums text-right"
+                          )}
+                        >
+                          <table.FlexRender cell={cell} />
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <ul className="divide-y divide-[var(--karya-border-default)] md:hidden">
+            {modelRows.map((row) => (
+              <li key={row.id}>
+                <button
+                  type="button"
+                  onClick={onRowClick ? () => onRowClick(row.original as T) : undefined}
+                  className="flex min-h-[44px] w-full flex-col gap-2 px-4 py-3 text-left"
                 >
-                  {visibleColumns.map((col) => (
-                    <td
-                      key={col.key}
-                      className={cn(
-                        "px-4 py-2.5 text-[var(--karya-text-primary)]",
-                        col.align === "right" && "tabular-nums text-right"
-                      )}
-                    >
-                      {col.render(row)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 text-[14px] font-medium text-[var(--karya-text-primary)]">
+                      {titleColumn?.render(row.original as T)}
+                    </div>
+                    {statusColumn && <div className="shrink-0">{statusColumn.render(row.original as T)}</div>}
+                  </div>
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
+                    {detailColumns.slice(0, 3).map((col) => (
+                      <div key={col.key} className="min-w-0">
+                        <dt className="text-[11px] text-[var(--karya-text-muted)]">{col.header}</dt>
+                        <dd className="truncate text-[13px] text-[var(--karya-text-secondary)]">
+                          {col.render(row.original as T)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {onPageChange && totalPages > 1 && (
@@ -222,12 +324,7 @@ export function DataTable<T>({
             Page {page} of {totalPages}
           </span>
           <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => onPageChange(page - 1)}
-            >
+            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
               Previous
             </Button>
             <Button
@@ -244,3 +341,5 @@ export function DataTable<T>({
     </div>
   );
 }
+
+export { DataTable as ResponsiveDataTable };

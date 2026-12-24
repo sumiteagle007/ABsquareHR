@@ -4,7 +4,7 @@
 
 :root {
   /* Surfaces & Borders */
-  --karya-bg-canvas: #f8fafc;
+  --karya-bg-canvas: #f6f7fb;
   --karya-bg-surface: #ffffff;
   --karya-bg-subtle: #f1f5f9;
   --karya-border-default: #e2e8f0;
@@ -41,6 +41,19 @@
   --karya-radius-sm: 6px;
   --karya-radius-md: 8px;
   --karya-radius-lg: 12px;
+  --karya-radius-xl: 16px;
+
+  /* Domain tints for icon squircles */
+  --karya-domain-core-bg: #eef2ff;
+  --karya-domain-core-fg: #3730a3;
+  --karya-domain-talent-bg: #ecfeff;
+  --karya-domain-talent-fg: #0f766e;
+  --karya-domain-time-bg: #eff6ff;
+  --karya-domain-time-fg: #1d4ed8;
+  --karya-domain-absence-bg: #fffbeb;
+  --karya-domain-absence-fg: #92400e;
+  --karya-domain-ops-bg: #eef2ff;
+  --karya-domain-ops-fg: #312e81;
   --karya-ease-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
   --karya-ease-panel: 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -57,6 +70,16 @@
   --karya-brand: #6366f1;
   --karya-brand-hover: #818cf8;
   --karya-brand-soft: rgba(99, 102, 241, 0.16);
+  --karya-domain-core-bg: rgba(99, 102, 241, 0.16);
+  --karya-domain-core-fg: #c7d2fe;
+  --karya-domain-talent-bg: rgba(45, 212, 191, 0.14);
+  --karya-domain-talent-fg: #5eead4;
+  --karya-domain-time-bg: rgba(96, 165, 250, 0.16);
+  --karya-domain-time-fg: #93c5fd;
+  --karya-domain-absence-bg: rgba(251, 191, 36, 0.14);
+  --karya-domain-absence-fg: #fcd34d;
+  --karya-domain-ops-bg: rgba(129, 140, 248, 0.16);
+  --karya-domain-ops-fg: #c7d2fe;
 }
 
 body {
@@ -66,8 +89,30 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.tabular-nums {
+.tabular-nums,
+.karya-numeric {
   font-variant-numeric: tabular-nums;
+}
+
+.karya-page-title {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.karya-section-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.karya-kpi-value {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
 }
 
 :focus-visible {

@@ -25,7 +25,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         >
           {label}
           {required && (
-            <span className="ml-1 text-[#DC2626]" aria-hidden="true">
+            <span className="ml-1 text-[var(--karya-danger-fg)]" aria-hidden="true">
               *
             </span>
           )}
@@ -40,7 +40,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           className={cn(
             "h-10 w-full rounded-[var(--karya-radius-sm)] border bg-[var(--karya-bg-surface)] px-3 text-[14px] text-[var(--karya-text-primary)] placeholder:text-[var(--karya-text-muted)] transition-colors",
             error
-              ? "border-[#DC2626]"
+              ? "border-[var(--karya-danger-fg)]"
               : "border-[var(--karya-border-default)] hover:border-[var(--karya-border-strong)]",
             "disabled:cursor-not-allowed disabled:bg-[var(--karya-bg-subtle)] disabled:opacity-60",
             readOnly && "bg-[var(--karya-bg-subtle)] text-[var(--karya-text-secondary)]",

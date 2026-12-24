@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { AppProviders } from "@/lib/auth-context";
 import { ToastProvider } from "@/components/ui/toast";
+import { MotionProvider } from "@/components/providers/motion-provider";
 
 const inter = localFont({
   src: "./fonts/inter-latin-wght-normal.woff2",
@@ -27,9 +28,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="font-sans">
-        <AppProviders>
-          <ToastProvider>{children}</ToastProvider>
-        </AppProviders>
+        <MotionProvider>
+          <AppProviders>
+            <ToastProvider>{children}</ToastProvider>
+          </AppProviders>
+        </MotionProvider>
       </body>
     </html>
   );
