@@ -21,6 +21,8 @@ import { Tabs } from "@/components/ui/tabs";
 import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { formatLabel } from "@/lib/format-label";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface DailyItem {
   id: string;
@@ -350,7 +352,7 @@ export default function AttendancePage() {
     {
       key: "status",
       header: "Status",
-      render: (r) => <StatusBadge tone={attTone[r.status] ?? "neutral"}>{r.status}</StatusBadge>,
+      render: (r) => <StatusBadge tone={attTone[r.status] ?? "neutral"}>{formatLabel(r.status)}</StatusBadge>,
     },
     {
       key: "worked",
@@ -388,25 +390,25 @@ export default function AttendancePage() {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-[24px] font-semibold tracking-tight">
-              {scope === "team"
-                ? "Team Attendance"
-                : view === "history"
-                  ? "Attendance History"
-                  : "Attendance Summary"}
-            </h1>
-            <p className="text-[14px] text-[var(--karya-text-secondary)]">
-              {scope === "team"
-                ? "Attendance for the employees you are allowed to view."
-                : "Your own attendance for this month."}
-            </p>
-          </div>
-          <Button variant="outline" onClick={() => setRegOpen(true)}>
-            Request Regularization
-          </Button>
-        </div>
+        <PageHeader
+          title={
+            scope === "team"
+              ? "Team Attendance"
+              : view === "history"
+                ? "Attendance History"
+                : "Attendance"
+          }
+          description={
+            scope === "team"
+              ? "Attendance for the employees you are allowed to view."
+              : "Punch in and out, then review this month’s duty window."
+          }
+          actions={
+            <Button variant="outline" onClick={() => setRegOpen(true)}>
+              Request Regularization
+            </Button>
+          }
+        />
 
         {canViewTeam && (
           <Tabs
@@ -462,13 +464,21 @@ export default function AttendancePage() {
           </Card>
         )}
 
-        {view === "summary" && scope === "self" && (
+        {view === "summary" && scope === "self" && !me?.employee_id && (
+          <Card>
+            <p className="text-[14px] text-[var(--karya-text-secondary)]">
+              Punch In and Punch Out appear after this login is linked to an employee profile.
+            </p>
+          </Card>
+        )}
+
+        {view === "summary" && scope === "self" && me?.employee_id && (
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
               <h2 className="flex items-center gap-2 text-[16px] font-semibold">
                 <Clock className="h-4 w-4 text-[var(--karya-brand)]" aria-hidden="true" />
-                Quick Punch (Web / Mobile PWA)
+                Active duty window
               </h2>
               <label className="inline-flex items-center gap-2 text-[13px] text-[var(--karya-text-secondary)]">
                 <input

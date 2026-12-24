@@ -15,6 +15,7 @@ import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface Branch {
   id: string;
@@ -363,12 +364,10 @@ export default function OrganizationPage() {
     <AppShell>
       <div className="min-w-0 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-[24px] font-semibold tracking-tight">Organization Structure</h1>
-            <p className="text-[14px] text-[var(--karya-text-secondary)]">
-              Branches (state-mapped for PT/LWF), departments, designations, pay groups, and progressive toggles.
-            </p>
-          </div>
+          <PageHeader
+            title="Organization"
+            description="Branches, departments, designations, and pay groups for this workspace."
+          />
           {tab !== "settings" && canCreate && (
             <Button onClick={() => setDrawerOpen(true)}>
               <Plus className="h-4 w-4" aria-hidden="true" />

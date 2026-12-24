@@ -2,12 +2,23 @@
 
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Search } from "lucide-react";
+import {
+  Background,
+  Controls,
+  ReactFlow,
+  type Edge,
+  type Node,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import { CaretDown, CaretRight, MagnifyingGlass } from "@phosphor-icons/react";
 import { apiFetch } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
 
 interface OrgNode {
   id: string;
@@ -29,6 +40,64 @@ function subtreeMatches(node: OrgNode, query: string): boolean {
   return nodeMatches(node, query) || node.children.some((child) => subtreeMatches(child, query));
 }
 
+function flatten(
+  nodes: OrgNode[],
+  collapsed: Set<string>,
+  query: string,
+  depth = 0,
+  parentId: string | null = null,
+  xOffset = { value: 0 }
+): { nodes: Node[]; edges: Edge[] } {
+  const flowNodes: Node[] = [];
+  const edges: Edge[] = [];
+  for (const node of nodes) {
+    if (query && !subtreeMatches(node, query)) continue;
+    const x = xOffset.value * 240;
+    const y = depth * 150;
+    xOffset.value += 1;
+    const highlighted = nodeMatches(node, query);
+    flowNodes.push({
+      id: node.id,
+      position: { x, y },
+      data: {
+        label: (
+          <div className="min-w-[180px] text-left">
+            <p className="text-[13px] font-semibold text-[var(--karya-text-primary)]">{node.name}</p>
+            <p className="font-mono text-[11px] text-[var(--karya-text-muted)]">{node.emp_code}</p>
+            <p className="text-[11px] text-[var(--karya-text-secondary)]">
+              {node.designation} · {node.department}
+            </p>
+            <p className="mt-1 text-[11px] text-[var(--karya-text-muted)]">
+              {node.children.length} direct report{node.children.length === 1 ? "" : "s"}
+            </p>
+          </div>
+        ),
+      },
+      style: {
+        border: highlighted ? "1px solid var(--karya-brand)" : "1px solid var(--karya-border-default)",
+        borderRadius: 12,
+        background: highlighted ? "var(--karya-brand-soft)" : "var(--karya-bg-surface)",
+        padding: 10,
+        width: 210,
+      },
+    });
+    if (parentId) {
+      edges.push({
+        id: `${parentId}-${node.id}`,
+        source: parentId,
+        target: node.id,
+        style: { stroke: "var(--karya-border-strong)" },
+      });
+    }
+    if (!collapsed.has(node.id)) {
+      const child = flatten(node.children, collapsed, query, depth + 1, node.id, xOffset);
+      flowNodes.push(...child.nodes);
+      edges.push(...child.edges);
+    }
+  }
+  return { nodes: flowNodes, edges };
+}
+
 function OrgTreeNode({
   node,
   query,
@@ -47,7 +116,7 @@ function OrgTreeNode({
   return (
     <li className="ml-3 border-l border-[var(--karya-border-default)] pl-3">
       <div
-        className={`my-1 flex items-start gap-2 rounded-[var(--karya-radius-sm)] px-2 py-2 ${
+        className={`my-1 flex items-start gap-2 rounded-lg px-2 py-2 ${
           highlighted ? "bg-[var(--karya-brand-soft)]" : ""
         }`}
       >
@@ -56,12 +125,12 @@ function OrgTreeNode({
             type="button"
             aria-label={isOpen ? `Collapse ${node.name}` : `Expand ${node.name}`}
             onClick={() => onToggle(node.id)}
-            className="mt-0.5 rounded p-0.5 text-[var(--karya-text-muted)] hover:bg-[var(--karya-bg-subtle)]"
+            className="mt-0.5 inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--karya-text-muted)] hover:bg-[var(--karya-bg-subtle)] md:h-8 md:w-8"
           >
-            {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            {isOpen ? <CaretDown size={16} /> : <CaretRight size={16} />}
           </button>
         ) : (
-          <span className="inline-block w-5" />
+          <span className="inline-block w-8" />
         )}
         <div className="min-w-0">
           <p className="text-[14px] font-medium">
@@ -69,7 +138,7 @@ function OrgTreeNode({
             <span className="font-mono text-[12px] text-[var(--karya-text-muted)]">{node.emp_code}</span>
           </p>
           <p className="text-[12px] text-[var(--karya-text-secondary)]">
-            {node.designation} • {node.department}
+            {node.designation} · {node.department}
           </p>
           {node.manager_inactive && (
             <p className="text-[12px] text-[var(--karya-warning-fg)]">
@@ -99,6 +168,7 @@ export default function OrgChartPage() {
   const { token, me } = useAuth();
   const [query, setQuery] = React.useState("");
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
+  const [collapsed, setCollapsed] = React.useState<Set<string>>(new Set());
 
   const chartQ = useQuery({
     queryKey: ["employees", "org-chart", me?.tenant_id],
@@ -114,76 +184,114 @@ export default function OrgChartPage() {
   }, [chartQ.data]);
 
   const normalized = query.trim().toLowerCase();
+  const graph = React.useMemo(
+    () => flatten(chartQ.data ?? [], collapsed, normalized),
+    [chartQ.data, collapsed, normalized]
+  );
+
+  const collectIds = () => {
+    const ids = new Set<string>();
+    const walk = (nodes: OrgNode[]) => {
+      for (const node of nodes) {
+        ids.add(node.id);
+        walk(node.children);
+      }
+    };
+    walk(chartQ.data ?? []);
+    return ids;
+  };
 
   return (
     <AppShell>
-      <div className="space-y-5">
-        <div>
-          <h1 className="text-[24px] font-semibold tracking-tight">Org Chart</h1>
-          <p className="text-[14px] text-[var(--karya-text-secondary)]">
-            Who reports to whom, starting from employees with no manager.
-          </p>
-        </div>
+      <PageShell>
+        <PageHeader
+          title="Org Chart"
+          description="Reporting lines for this workspace. Search to highlight a person."
+        />
         <div className="flex flex-wrap gap-2">
-          <div className="relative min-w-[220px] flex-1 max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[var(--karya-text-muted)]" />
+          <div className="relative min-w-[220px] max-w-md flex-1">
+            <MagnifyingGlass className="pointer-events-none absolute left-3 top-3 text-[var(--karya-text-muted)]" size={16} />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search name, code, designation, or department"
               aria-label="Search org chart"
-              className="h-10 w-full rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] pl-9 pr-3 text-[14px]"
+              className="h-10 w-full rounded-lg border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] pl-9 pr-3 text-[14px]"
             />
           </div>
           <Button
             variant="outline"
             onClick={() => {
-              const ids = new Set<string>();
-              const walk = (nodes: OrgNode[]) => {
-                for (const node of nodes) {
-                  ids.add(node.id);
-                  walk(node.children);
-                }
-              };
-              walk(chartQ.data ?? []);
-              setExpanded(ids);
+              setExpanded(collectIds());
+              setCollapsed(new Set());
             }}
           >
             Expand all
           </Button>
-          <Button variant="outline" onClick={() => setExpanded(new Set())}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setExpanded(new Set());
+              setCollapsed(collectIds());
+            }}
+          >
             Collapse all
           </Button>
         </div>
-        <Card className="p-3">
-          {chartQ.isLoading ? (
-            <p className="p-6 text-center text-[13px] text-[var(--karya-text-muted)]">Loading hierarchy…</p>
-          ) : (chartQ.data ?? []).length === 0 ? (
-            <p className="p-6 text-center text-[13px] text-[var(--karya-text-muted)]">
-              No employees are available to show in the org chart.
-            </p>
-          ) : (
-            <ul>
-              {(chartQ.data ?? []).map((node) => (
-                <OrgTreeNode
-                  key={node.id}
-                  node={node}
-                  query={normalized}
-                  expanded={expanded}
-                  onToggle={(id) => {
-                    setExpanded((current) => {
-                      const next = new Set(current);
-                      if (next.has(id)) next.delete(id);
-                      else next.add(id);
-                      return next;
-                    });
-                  }}
-                />
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
+
+        {chartQ.isLoading ? (
+          <LoadingSkeleton rows={3} />
+        ) : (chartQ.data ?? []).length === 0 ? (
+          <EmptyState
+            title="No hierarchy yet"
+            description="Add employees and reporting managers to build the org chart."
+          />
+        ) : (
+          <>
+            <Card className="hidden h-[640px] overflow-hidden p-0 md:block">
+              <ReactFlow
+                nodes={graph.nodes}
+                edges={graph.edges}
+                fitView
+                nodesDraggable={false}
+                nodesConnectable={false}
+                onNodeClick={(_, node) => {
+                  setCollapsed((current) => {
+                    const next = new Set(current);
+                    if (next.has(node.id)) next.delete(node.id);
+                    else next.add(node.id);
+                    return next;
+                  });
+                }}
+                proOptions={{ hideAttribution: true }}
+              >
+                <Background color="var(--karya-border-default)" />
+                <Controls showInteractive={false} />
+              </ReactFlow>
+            </Card>
+            <Card className="p-3 md:hidden">
+              <ul>
+                {(chartQ.data ?? []).map((node) => (
+                  <OrgTreeNode
+                    key={node.id}
+                    node={node}
+                    query={normalized}
+                    expanded={expanded}
+                    onToggle={(id) => {
+                      setExpanded((current) => {
+                        const next = new Set(current);
+                        if (next.has(id)) next.delete(id);
+                        else next.add(id);
+                        return next;
+                      });
+                    }}
+                  />
+                ))}
+              </ul>
+            </Card>
+          </>
+        )}
+      </PageShell>
     </AppShell>
   );
 }

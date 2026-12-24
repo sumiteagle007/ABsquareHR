@@ -29,6 +29,8 @@ import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { formatLabel } from "@/lib/format-label";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface BranchOption {
   id: string;
@@ -656,7 +658,7 @@ export default function RecruitmentPage() {
         <div>
           <div className="font-medium text-[13.5px]">{r.title}</div>
           <div className="text-[12px] text-[var(--karya-text-secondary)]">
-            {r.employment_type.replace(/_/g, " ")} • {r.work_mode} • {r.experience_min_years}
+            {formatLabel(r.employment_type)} • {formatLabel(r.work_mode)} • {r.experience_min_years}
             {r.experience_max_years ? `–${r.experience_max_years}` : "+"} yrs
           </div>
         </div>
@@ -755,7 +757,7 @@ export default function RecruitmentPage() {
       header: "Source",
       render: (r) => (
         <StatusBadge tone={r.source === "referral" ? "info" : "neutral"}>
-          {r.source.replace(/_/g, " ")}
+          {formatLabel(r.source)}
         </StatusBadge>
       ),
     },
@@ -819,7 +821,7 @@ export default function RecruitmentPage() {
         <div>
           <div className="font-medium">{r.round_name}</div>
           <div className="text-[12px] text-[var(--karya-text-secondary)]">
-            {r.mode.replace(/_/g, " ")} • {r.duration_mins} mins
+            {formatLabel(r.mode)} • {r.duration_mins} mins
           </div>
         </div>
       ),
@@ -842,7 +844,7 @@ export default function RecruitmentPage() {
             <span className="tabular-nums font-semibold">{r.rating} ★</span>
             {r.recommendation && (
               <StatusBadge tone={statusTone[r.recommendation] ?? "neutral"}>
-                {r.recommendation.replace(/_/g, " ")}
+                {formatLabel(r.recommendation)}
               </StatusBadge>
             )}
           </div>
@@ -892,15 +894,10 @@ export default function RecruitmentPage() {
     <AppShell>
       <div className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-[22px] font-semibold tracking-tight">
-              Recruitment &amp; Applicant Tracking (ATS)
-            </h1>
-            <p className="text-[13px] text-[var(--karya-text-secondary)]">
-              Manpower requisitions, hosted careers portal, employee referrals, structured
-              scorecards &amp; 1-click offer-to-Pre-Joiner handoff.
-            </p>
-          </div>
+          <PageHeader
+            title="Recruitment & ATS"
+            description="Requisitions, candidates, interviews, and offer handoff."
+          />
           <div className="flex items-center gap-2">
             {canCreate && (
               <>
@@ -1029,7 +1026,7 @@ export default function RecruitmentPage() {
                           </span>
                           <span className="font-medium text-[14px]">{rq.title}</span>
                           <StatusBadge tone={statusTone[rq.status] ?? "neutral"}>
-                            {rq.status.replace(/_/g, " ")}
+                            {formatLabel(rq.status)}
                           </StatusBadge>
                         </div>
                         <div className="mt-0.5 text-[12px] text-[var(--karya-text-secondary)]">

@@ -15,6 +15,8 @@ import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useToast } from "@/components/ui/toast";
+import { formatLabel } from "@/lib/format-label";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface EmployeeItem {
   id: string;
@@ -281,7 +283,7 @@ export default function EmployeesPage() {
       key: "status",
       header: "Status",
       render: (r) => (
-        <StatusBadge tone={statusTone[r.status] ?? "neutral"}>{r.status}</StatusBadge>
+        <StatusBadge tone={statusTone[r.status] ?? "neutral"}>{formatLabel(r.status)}</StatusBadge>
       ),
     },
     {
@@ -300,12 +302,10 @@ export default function EmployeesPage() {
     <AppShell>
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-[24px] font-semibold tracking-tight">Employees</h1>
-            <p className="text-[14px] text-[var(--karya-text-secondary)]">
-              Role-scoped employee directory with effective-dated history and bulk Excel import.
-            </p>
-          </div>
+          <PageHeader
+            title="Employees"
+            description="Directory, reporting lines, and employment status for this workspace."
+          />
           {canCreate && (
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => setImportOpen(true)}>

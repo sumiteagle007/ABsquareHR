@@ -12,6 +12,8 @@ import { Card } from "@/components/ui/card";
 import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface HolidayItem {
   id: string;
@@ -190,14 +192,10 @@ export default function HolidaysPage() {
     <AppShell>
       <div className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-[24px] font-semibold tracking-tight">
-              {optionalOnly ? "Optional Holiday" : "Holiday List"}
-            </h1>
-            <p className="text-[14px] text-[var(--karya-text-secondary)]">
-              Company and branch holidays for {year}.
-            </p>
-          </div>
+          <PageHeader
+            title={optionalOnly ? "Optional Holiday" : "Holiday List"}
+            description={`Company and branch holidays for ${year}.`}
+          />
           <div className="flex flex-wrap items-center gap-2">
             <label className="text-[13px] font-medium" htmlFor="holiday-year">
               Year
@@ -239,25 +237,51 @@ export default function HolidaysPage() {
               {holidaysQ.error instanceof ApiError ? holidaysQ.error.message : "Could not load holidays."}
             </p>
           ) : holidays.length === 0 ? (
-            <p className="py-6 text-center text-[13px] text-[var(--karya-text-muted)]">
-              No holidays have been added for {year} yet.
-            </p>
+            <EmptyState
+              title="No holidays yet"
+              description={`No holidays have been added for ${year}.`}
+            />
           ) : (
-            <ul className="divide-y divide-[var(--karya-border-default)]">
-              {holidays.map((holiday) => (
-                <li key={holiday.id} className="flex items-center justify-between gap-3 py-3">
-                  <div>
-                    <p className="text-[14px] font-medium">{holiday.name}</p>
-                    <p className="text-[12px] text-[var(--karya-text-secondary)]">
-                      {holiday.holiday_date}
-                      {" · "}
-                      {holiday.branch_name ?? "All branches"}
-                    </p>
-                  </div>
-                  {holiday.is_optional && <StatusBadge tone="info">Optional</StatusBadge>}
-                </li>
+            <div className="space-y-5">
+              {Object.entries(
+                holidays.reduce<Record<string, typeof holidays>>((groups, holiday) => {
+                  const month = new Intl.DateTimeFormat("en-IN", {
+                    month: "long",
+                    year: "numeric",
+                    timeZone: "Asia/Kolkata",
+                  }).format(new Date(`${holiday.holiday_date}T00:00:00+05:30`));
+                  groups[month] = [...(groups[month] ?? []), holiday];
+                  return groups;
+                }, {})
+              ).map(([month, items]) => (
+                <section key={month}>
+                  <h2 className="karya-section-title">{month}</h2>
+                  <ul className="mt-2 divide-y divide-[var(--karya-border-default)]">
+                    {items.map((holiday) => {
+                      const upcoming = holiday.holiday_date >= new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+                      return (
+                        <li key={holiday.id} className="flex items-center justify-between gap-3 py-3">
+                          <div>
+                            <p className="text-[14px] font-medium">{holiday.name}</p>
+                            <p className="text-[12px] text-[var(--karya-text-secondary)]">
+                              {holiday.holiday_date}
+                              {" · "}
+                              {holiday.branch_name ?? "All branches"}
+                            </p>
+                          </div>
+                          <div className="flex gap-2">
+                            {upcoming && <StatusBadge tone="info">Upcoming</StatusBadge>}
+                            <StatusBadge tone={holiday.is_optional ? "warning" : "neutral"}>
+                              {holiday.is_optional ? "Optional" : "Mandatory"}
+                            </StatusBadge>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
               ))}
-            </ul>
+            </div>
           )}
         </Card>
       </div>
