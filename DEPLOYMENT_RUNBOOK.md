@@ -24,15 +24,27 @@ Queried through Google Public DNS on 24 Dec 2026:
 | DMARC | `v=DMARC1; p=none` |
 | CAA | No CAA record published |
 
-`hrms.joinabsquare.com` is not currently served by the KaryaHR AWS account. That account has no Route 53 zone and no Elastic IP for this name.
+`hrms.joinabsquare.com` is not currently served by the KaryaHR AWS account. That account has no Route 53 zone.
 
-## Records to add later
+## ABsquareHR host
 
-Do not add these until an isolated ABsquareHR host exists and its public address is known.
+Created on 24 Dec 2026, separate from `karyahr-uat-server`:
+
+| Item | Value |
+|---|---|
+| Name | `absquarehr-uat-server` |
+| Region | `ap-south-1` |
+| Elastic IP | `3.7.43.67` |
+| Current URL | `http://3.7.43.67` |
+| Health | `http://3.7.43.67/health` |
+
+The stack is running over HTTP on that address. HTTPS waits until the Squarespace `hrms` record points at `3.7.43.67`. After that record resolves, set `UAT_SITE_ADDRESS=hrms.joinabsquare.com` and `COOKIE_SECURE=true`, then restart the stack.
+
+## Records to add
 
 | Type | Name | Value | Purpose |
 |---|---|---|---|
-| A or CNAME | `hrms` | Isolated ABsquareHR host | HRMS site |
+| A | `hrms` | `3.7.43.67` | HRMS site |
 | TXT | `@` | Add `include:amazonses.com` to the existing SPF record, keeping `-all` | Allow the automated sender |
 | CNAME | SES DKIM tokens | Values issued by SES for `joinabsquare.com` | Sign mail from `rcm.inquiry@joinabsquare.com` |
 
