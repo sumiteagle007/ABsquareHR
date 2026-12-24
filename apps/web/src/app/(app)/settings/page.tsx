@@ -216,7 +216,7 @@ export default function SettingsBuildersPage() {
         {tab === "workflows" && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card className="space-y-4 p-5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-[16px] font-semibold">Configured Approval Workflows</h2>
                 <Button size="sm" variant="secondary" onClick={() => seedWfMut.mutate()}>
                   <Plus className="h-3.5 w-3.5" />

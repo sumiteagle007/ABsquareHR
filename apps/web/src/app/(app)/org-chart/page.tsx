@@ -70,13 +70,13 @@ function flatten(
       position: { x, y },
       data: {
         label: (
-          <div className="min-w-[180px] text-left">
-            <p className="text-[13px] font-semibold text-[var(--karya-text-primary)]">{node.name}</p>
-            <p className="font-mono text-[11px] text-[var(--karya-text-muted)]">{node.emp_code}</p>
-            <p className="text-[11px] text-[var(--karya-text-secondary)]">
+          <div className="min-w-[200px] text-left">
+            <p className="text-[14px] font-semibold text-[var(--karya-text-primary)]">{node.name}</p>
+            <p className="font-mono text-[12px] text-[var(--karya-text-muted)]">{node.emp_code}</p>
+            <p className="text-[12px] text-[var(--karya-text-secondary)]">
               {node.designation} · {node.department}
             </p>
-            <p className="mt-1 text-[11px] text-[var(--karya-text-muted)]">
+            <p className="mt-1 text-[12px] text-[var(--karya-text-muted)]">
               {node.children.length} direct report{node.children.length === 1 ? "" : "s"}
             </p>
           </div>
@@ -87,7 +87,7 @@ function flatten(
         borderRadius: 12,
         background: highlighted ? "var(--karya-brand-soft)" : "var(--karya-bg-surface)",
         padding: 10,
-        width: 220,
+        width: 240,
       },
     });
     if (parentId) {
@@ -123,7 +123,7 @@ function OrgTreeNode({
   const highlighted = nodeMatches(node, query);
 
   return (
-    <li className="ml-3 border-l border-[var(--karya-border-default)] pl-3">
+    <li className="border-l border-[var(--karya-border-default)] pl-2">
       <div
         className={`my-1 flex items-start gap-2 rounded-lg px-2 py-2 ${
           highlighted ? "bg-[var(--karya-brand-soft)]" : ""
@@ -134,12 +134,12 @@ function OrgTreeNode({
             type="button"
             aria-label={isOpen ? `Collapse ${node.name}` : `Expand ${node.name}`}
             onClick={() => onToggle(node.id)}
-            className="mt-0.5 inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--karya-text-muted)] hover:bg-[var(--karya-bg-subtle)] md:h-8 md:w-8"
+            className="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-[var(--karya-text-muted)] hover:bg-[var(--karya-bg-subtle)] md:h-8 md:w-8"
           >
             {isOpen ? <CaretDown size={16} /> : <CaretRight size={16} />}
           </button>
         ) : (
-          <span className="inline-block w-8" />
+          <span className="inline-block h-11 w-11 shrink-0 md:h-8 md:w-8" />
         )}
         <div className="min-w-0">
           <p className="text-[14px] font-medium">
@@ -217,13 +217,13 @@ export default function OrgChartPage() {
           title="Org Chart"
           description="Reporting lines for this workspace. Search to highlight a person."
         />
-        <div className="flex flex-wrap gap-2">
-          <div className="relative min-w-[220px] max-w-md flex-1">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <div className="relative w-full sm:min-w-[220px] sm:max-w-md sm:flex-1">
             <MagnifyingGlass className="pointer-events-none absolute left-3 top-3 text-[var(--karya-text-muted)]" size={16} />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search name, code, designation, or department"
+              placeholder="Search people"
               aria-label="Search org chart"
               className="h-10 w-full rounded-lg border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] pl-9 pr-3 text-[14px]"
             />
@@ -262,8 +262,8 @@ export default function OrgChartPage() {
                 nodes={graph.nodes}
                 edges={graph.edges}
                 fitView
-                fitViewOptions={{ padding: 0.2 }}
-                minZoom={0.4}
+                fitViewOptions={{ padding: 0.18, maxZoom: 1 }}
+                minZoom={0.35}
                 nodesDraggable={false}
                 nodesConnectable={false}
                 onNodeClick={(_, node) => {
@@ -274,14 +274,14 @@ export default function OrgChartPage() {
                     return next;
                   });
                 }}
-                proOptions={{ hideAttribution: true }}
+                proOptions={{ hideAttribution: false }}
               >
                 <Background color="var(--karya-border-default)" />
                 <Controls showInteractive={false} />
               </ReactFlow>
             </Card>
             <Card className="p-3 md:hidden">
-              <ul>
+              <ul className="space-y-1">
                 {(chartQ.data ?? []).map((node) => (
                   <OrgTreeNode
                     key={node.id}

@@ -38,6 +38,18 @@ export function CommandPalette({
     if (open) setQuery("");
   }, [open]);
 
+  React.useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   const trimmed = query.trim();
   const searchQ = useQuery({
     queryKey: ["global-search", me?.tenant_id, trimmed],
