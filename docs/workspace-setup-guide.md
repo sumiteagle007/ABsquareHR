@@ -92,7 +92,7 @@ An admin can delete a branch only when no employee is assigned to it. A branch t
 
 Each department needs a name and a short code, for example Engineering and `ENG`. A parent department is optional.
 
-**Why.** Every employee must be placed in a department. Department Head has the same company-wide admin access as Company Admin. Leave and attendance reporting also group people this way.
+**Why.** Every employee must be placed in a department. Department Head has company-wide admin access, and cannot add employees. Leave and attendance reporting also group people this way.
 
 **If skipped.** The employee form and the Excel import reject the row, because the department name will not match a department in this workspace.
 

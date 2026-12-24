@@ -174,11 +174,12 @@ def test_department_head_matches_company_admin_access() -> None:
     admin_tpl = templates["company_admin"]
     dept_tpl = templates["dept_head"]
 
-    assert dept_tpl.permissions == admin_tpl.permissions
+    assert set(dept_tpl.permissions) == set(admin_tpl.permissions) - {"emp.create"}
     assert dept_tpl.sensitive_flags == admin_tpl.sensitive_flags
     assert dept_tpl.default_scope == DataScope.TENANT_ALL
     assert dept_tpl.requires_mfa is True
-    assert "emp.create" in dept_tpl.permissions
+    assert "emp.create" not in dept_tpl.permissions
+    assert "emp.edit" in dept_tpl.permissions
     assert "payroll.run.view" not in dept_tpl.permissions
     assert "emp.compensation.view" not in dept_tpl.sensitive_flags
 
