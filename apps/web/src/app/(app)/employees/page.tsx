@@ -17,6 +17,11 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useToast } from "@/components/ui/toast";
 import { formatLabel } from "@/lib/format-label";
 import { PageHeader } from "@/components/ui/page-header";
+import {
+  assignableWorkspaceRoles,
+  WorkspaceRoleChecklist,
+  type AssignableRole,
+} from "@/components/employees/workspace-role-checklist";
 
 interface EmployeeItem {
   id: string;
@@ -109,7 +114,7 @@ export default function EmployeesPage() {
   const [annualCtc, setAnnualCtc] = React.useState("0");
   const [provisionLogin, setProvisionLogin] = React.useState(false);
   const [initialPassword, setInitialPassword] = React.useState("");
-  const [roleCode, setRoleCode] = React.useState("employee");
+  const [selectedRoles, setSelectedRoles] = React.useState<string[]>(["employee"]);
   const [shiftId, setShiftId] = React.useState("");
 
   const listQ = useQuery({
@@ -143,6 +148,12 @@ export default function EmployeesPage() {
     enabled: Boolean(token && addOpen),
     queryFn: () => apiFetch<{ id: string; name: string }[]>("/attendance/shifts", { token }),
   });
+  const rolesQ = useQuery({
+    queryKey: ["builders", "roles", me?.tenant_id],
+    enabled: Boolean(token && addOpen && me?.permissions.includes("roles.view")),
+    queryFn: () => apiFetch<AssignableRole[]>("/builders/roles", { token }),
+  });
+  const assignableRoles = assignableWorkspaceRoles(rolesQ.data, me?.role_codes);
   const managersQ = useQuery({
     queryKey: ["employees", "picker", me?.tenant_id],
     enabled: Boolean(token && addOpen),
@@ -172,7 +183,7 @@ export default function EmployeesPage() {
           annual_ctc: annualCtc,
           provision_login: provisionLogin,
           initial_password: provisionLogin ? initialPassword : null,
-          role_codes: provisionLogin ? [roleCode] : ["employee"],
+          role_codes: provisionLogin ? Array.from(new Set(["employee", ...selectedRoles])) : ["employee"],
           shift_id: shiftId || null,
         }),
       }),
@@ -185,7 +196,7 @@ export default function EmployeesPage() {
       setWorkEmail("");
       setInitialPassword("");
       setProvisionLogin(false);
-      setRoleCode("employee");
+      setSelectedRoles(["employee"]);
       setShiftId("");
       void queryClient.invalidateQueries({ queryKey: ["employees"] });
       pushToast({
@@ -494,29 +505,11 @@ export default function EmployeesPage() {
                   value={initialPassword}
                   onChange={(e) => setInitialPassword(e.target.value)}
                 />
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[13px] font-medium">Workspace Role</label>
-                  <select
-                    aria-label="Workspace Role"
-                    value={roleCode}
-                    onChange={(e) => setRoleCode(e.target.value)}
-                    className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 text-[13px]"
-                  >
-                    <option value="employee">Employee (ESS)</option>
-                    <option value="team_leader">Team Leader</option>
-                    <option value="reporting_manager">Reporting Manager</option>
-                    <option value="hr_executive">HR Executive</option>
-                    <option value="hr_head">HR Head</option>
-                    {me?.role_codes.includes("company_owner") && (
-                      <>
-                        <option value="dept_head">Department Head</option>
-                        <option value="payroll_admin">Payroll Administrator</option>
-                        <option value="finance_manager">Finance Manager</option>
-                        <option value="company_admin">Company Admin</option>
-                      </>
-                    )}
-                  </select>
-                </div>
+                <WorkspaceRoleChecklist
+                  roles={assignableRoles}
+                  selected={selectedRoles}
+                  onChange={setSelectedRoles}
+                />
               </div>
             )}
           </div>

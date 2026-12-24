@@ -140,6 +140,7 @@ DEFAULT_ROLE_TEMPLATES: tuple[RoleTemplate, ...] = (
         requires_mfa=False,
         permissions=(
             "org.view", "org.create", "org.edit",
+            "roles.view", "roles.create",
             "workflows.view", "workflows.create", "workflows.edit",
             "emp.view", "emp.create", "emp.edit", "emp.approve", "emp.export", "emp.delete",
             "emp.compensation.view", "emp.compensation.create", "emp.compensation.edit", "emp.compensation.export",
@@ -167,6 +168,7 @@ DEFAULT_ROLE_TEMPLATES: tuple[RoleTemplate, ...] = (
         requires_mfa=False,
         permissions=(
             "org.view",
+            "roles.view", "roles.create",
             "emp.view", "emp.create", "emp.edit", "emp.export",
             "attendance.view", "attendance.create", "attendance.edit", "attendance.export",
             "leave.view", "leave.create", "leave.edit", "leave.export",
@@ -423,3 +425,72 @@ def assert_no_privilege_escalation(
             f"You cannot grant permissions you do not hold: {', '.join(sorted(unheld))}.",
             code="PRIVILEGE_ESCALATION_BLOCKED",
         )
+
+
+# Membership role assignment. Department Head keeps the access already used to manage logins.
+WORKSPACE_ROLE_ASSIGNERS: frozenset[str] = frozenset(
+    {
+        "company_owner",
+        "company_admin",
+        "hr_head",
+        "hr_executive",
+        "dept_head",
+    }
+)
+OWNER_ONLY_ASSIGNABLE_ROLES: frozenset[str] = frozenset(
+    {
+        "company_admin",
+        "dept_head",
+        "payroll_admin",
+        "finance_manager",
+    }
+)
+SYSTEM_ROLE_CODES: frozenset[str] = frozenset(template.code for template in DEFAULT_ROLE_TEMPLATES)
+
+
+def assert_can_assign_workspace_roles(
+    *,
+    actor_role_codes: set[str],
+    actor_permissions: set[str],
+    target_role_code: str,
+    target_permissions: set[str],
+    target_is_system_template: bool,
+) -> None:
+    """Allow designated assigners to add or remove workspace roles, never Company Owner."""
+    if not (actor_role_codes & WORKSPACE_ROLE_ASSIGNERS):
+        raise ForbiddenError(
+            "You do not have permission to assign workspace roles.",
+            code="ROLE_ASSIGNMENT_FORBIDDEN",
+        )
+
+    code = target_role_code.strip().lower()
+    if code == "employee":
+        return
+    if code == "company_owner":
+        raise ForbiddenError(
+            "Company Owner cannot be assigned as an additional workspace role.",
+            code="OWNER_ROLE_ASSIGNMENT_BLOCKED",
+        )
+    if code in OWNER_ONLY_ASSIGNABLE_ROLES and "company_owner" not in actor_role_codes:
+        raise ForbiddenError(
+            "Only a Company Owner may assign that workspace role.",
+            code="PRIVILEGE_ESCALATION_BLOCKED",
+        )
+
+    if target_is_system_template or code in SYSTEM_ROLE_CODES:
+        is_owner = "company_owner" in actor_role_codes
+        if not is_owner:
+            owner_only = target_permissions & OWNER_RESTRICTED_PERMISSIONS
+            if owner_only:
+                raise ForbiddenError(
+                    "Only a Company Owner may grant restricted payroll/compensation permissions: "
+                    f"{', '.join(sorted(owner_only))}.",
+                    code="PRIVILEGE_ESCALATION_BLOCKED",
+                )
+        return
+
+    assert_no_privilege_escalation(
+        actor_role_codes=actor_role_codes,
+        actor_permissions=actor_permissions,
+        target_permissions=target_permissions,
+    )
