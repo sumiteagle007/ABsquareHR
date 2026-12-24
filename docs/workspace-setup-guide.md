@@ -19,7 +19,7 @@ Creating a workspace at `/signup` provisions the isolated company. These items a
 Signup also creates, without asking:
 
 - A default legal entity named after the company. PAN, TAN, PF establishment code, and ESI code are left empty.
-- Ten role templates: Company Owner, Company Admin, HR Head, HR Executive, Payroll Administrator, Finance Manager, Department Head, Reporting Manager, Team Leader, and Employee.
+- Ten role templates: Company Owner, Company Admin, HR Head, HR Executive, Payroll Administrator, Finance Manager, Department Head, Reporting Manager, Team Leader, and Employee. Company Owner, Company Admin, HR Head, and HR Executive can later add extra roles on a person and create custom roles such as Team Coach, Quality, Manager, or Developer.
 - The owner membership, with Company Owner across the whole workspace and Employee for the owner's own record.
 - India as the country, and multi-entity turned off.
 

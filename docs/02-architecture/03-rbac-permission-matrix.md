@@ -8,7 +8,8 @@
 - **Sub-Second Revocation:** `auth_version` counter on `tenant_memberships` mirrored in Redis invalidates active JWTs in <1 second upon role revocation, suspension, or LWD deactivation.  
 - **Actions Legend:** `V` = View • `C` = Create • `E` = Edit • `A` = Approve • `X` = Export • `D` = Delete (Soft-Delete / Archive) • `—` = No Access  
 - **Department Head:** Same tenant-wide grant as Company Admin, with MFA, except Department Head cannot add employees. Payroll and compensation stay excluded unless Company Owner grants them.
-- **Account selection:** If one email holds more than one elevated role, sign-in asks which account to use. The chosen account scopes that session. Linking an employee record keeps an existing Company Owner role.  
+- **Account selection:** If one email holds more than one elevated role, sign-in asks which account to use. The chosen account scopes that session. Linking an employee record keeps an existing Company Owner role.
+- **Workspace role assignment:** Company Owner, Company Admin, HR Head, HR Executive, and Department Head can add or remove extra workspace roles on a person. Company Owner cannot be assigned here. HR Head and HR Executive can view and create custom roles such as Team Coach, Quality, Manager, or Developer.
 
 ---
 
@@ -35,7 +36,7 @@
 | **Support Access Grant** | V *(only if granted)* | V,C,E,D | V,C,E,D | — | — | — | — | V,C,E,D | — | — | — |
 | **Statutory Rule Packs** | V,C,E,A *(global)* | V *(tenant override)* | V | V | — | V,E *(tenant opt-ins)* | V | V | — | — | — |
 | **Org Structure & Policies** | — | V,C,E,D | V,C,E,D | V,C,E | V | V | V | V,C,E,D | V *(directory)* | V *(directory)* | V *(directory)* |
-| **Roles & Workflow Builder** | — | V,C,E,D | V,C,E,D | V,C,E *(workflows)* | — | — | — | V,C,E,D | — | — | — |
+| **Roles & Workflow Builder** | — | V,C,E,D | V,C,E,D | V,C *(roles)*; V,C,E *(workflows)* | V,C *(roles)* | — | — | V,C,E,D | — | — | — |
 | **Employee Master (Non-Comp)** | — | V,C,E,X,D | V,C,E,X,D | V,C,E,A,X,D | V,C,E,X | V,X | V *(bank/PAN)* | V,E,X,D | V *(team)* | V *(basic)* | V,E *(permitted)* |
 | **Employee Compensation / CTC** | — | V,C,E,A,X | V *(if granted)* | V,C,E,X | — *(hidden)* | V,C,E,X | V,A,X | V *(if granted)* | — *(hidden)* | — *(hidden)* | V *(self)* |
 | **Onboarding & Assets** | — | V,C,E,A,X | V,C,E,X | V,C,E,A,X,D | V,C,E,X | V *(bank/KYC)* | V *(assets)* | V,C,E,X | V,E *(checklist)* | V *(checklist)* | V *(self)* |
