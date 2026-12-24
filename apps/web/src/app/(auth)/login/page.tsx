@@ -32,8 +32,14 @@ interface LoginResponse {
 
 export default function LoginPage() {
   const router = useRouter();
-  const { setToken } = useAuth();
+  const { token, isLoading, setToken } = useAuth();
   const { pushToast } = useToast();
+
+  React.useEffect(() => {
+    if (!isLoading && token) {
+      router.replace("/dashboard");
+    }
+  }, [isLoading, token, router]);
 
   const [step, setStep] = React.useState<
     "credentials" | "workspace" | "mfa" | "enroll_mfa" | "forgot_password" | "reset_password"
