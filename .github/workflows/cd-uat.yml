@@ -1,7 +1,22 @@
 name: ABsquareHR CD — UAT
 
 on:
+  workflow_run:
+    workflows: ["ABsquareHR CI Quality, Migration, Type & Security Gates"]
+    types: [completed]
+    branches:
+      - main
+      - cursor/absquarehr-rebrand-3f8c
   workflow_dispatch:
+    inputs:
+      target_ref:
+        description: "Git commit SHA or branch to deploy"
+        required: false
+        default: "main"
+
+concurrency:
+  group: absquarehr-cd-uat
+  cancel-in-progress: false
 
 permissions:
   id-token: write
@@ -10,6 +25,7 @@ permissions:
 jobs:
   deploy:
     name: Deploy absquarehr-uat-server
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: aws-actions/configure-aws-credentials@v4
@@ -17,16 +33,55 @@ jobs:
           role-to-assume: arn:aws:iam::717958780642:role/absquarehr-github-actions-role
           aws-region: ap-south-1
       - name: Deploy the ABsquareHR host
+        env:
+          TARGET_REF: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || inputs.target_ref || 'main' }}
         run: |
+          set -euo pipefail
+          TARGET_SHA="$TARGET_REF"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            RESOLVED=$(git ls-remote "https://github.com/${{ github.repository }}.git" "$TARGET_REF" | awk 'NR==1{print $1}')
+            if [ -n "$RESOLVED" ]; then
+              TARGET_SHA="$RESOLVED"
+            fi
+          fi
+          echo "Deploying $TARGET_SHA"
+          REMOTE=$(cat <<EOF
+          bash -lc 'set -euo pipefail
+          cd /opt/absquarehr
+          PREV=\$(git rev-parse HEAD)
+          cp infra/docker/init-db.sql /tmp/absquarehr-init-db.sql.keep
+          git fetch origin ${TARGET_SHA}
+          git checkout -f --detach ${TARGET_SHA}
+          cp /tmp/absquarehr-init-db.sql.keep infra/docker/init-db.sql
+          docker compose -f docker-compose.uat.yml --env-file .env up -d --build
+          docker compose -f docker-compose.uat.yml --env-file .env up -d --force-recreate caddy
+          ok=0
+          for i in \$(seq 1 45); do
+            if curl -fsS https://hrms.joinabsquare.com/health | grep -q "\"status\":\"ok\""; then ok=1; break; fi
+            sleep 2
+          done
+          if [ "\$ok" -ne 1 ]; then
+            echo health check failed
+            git checkout -f --detach \$PREV
+            cp /tmp/absquarehr-init-db.sql.keep infra/docker/init-db.sql
+            docker compose -f docker-compose.uat.yml --env-file .env up -d --build
+            exit 1
+          fi
+          echo deployed \$(git rev-parse HEAD)
+          '
+          EOF
+          )
+          PARAMS=$(jq -nc --arg cmd "$REMOTE" '{commands: [$cmd]}')
           COMMAND_ID=$(aws ssm send-command \
             --instance-ids i-0e4015801d6f8a939 \
             --document-name AWS-RunShellScript \
-            --comment "Deploy ABsquareHR UAT" \
-            --parameters commands='["set -euo pipefail","cd /opt/absquarehr","git fetch origin cursor/absquarehr-rebrand-3f8c","git checkout cursor/absquarehr-rebrand-3f8c","git pull --ff-only origin cursor/absquarehr-rebrand-3f8c","docker compose -f docker-compose.uat.yml --env-file .env up -d --build","curl -fsS https://hrms.joinabsquare.com/health"]' \
+            --comment "Deploy ABsquareHR UAT $TARGET_SHA" \
+            --parameters "$PARAMS" \
+            --timeout-seconds 900 \
             --query 'Command.CommandId' \
             --output text)
           echo "command $COMMAND_ID"
-          for i in $(seq 1 60); do
+          for i in $(seq 1 90); do
             STATUS=$(aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id i-0e4015801d6f8a939 --query Status --output text || true)
             echo "$STATUS"
             if [ "$STATUS" = "Success" ]; then
@@ -35,9 +90,16 @@ jobs:
             fi
             if [ "$STATUS" = "Failed" ] || [ "$STATUS" = "Cancelled" ] || [ "$STATUS" = "TimedOut" ]; then
               aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id i-0e4015801d6f8a939 --query StandardErrorContent --output text
+              aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id i-0e4015801d6f8a939 --query StandardOutputContent --output text
               exit 1
             fi
             sleep 10
           done
           echo "Deploy did not finish in time."
           exit 1
+      - name: Check the public site
+        run: |
+          curl -fsS https://hrms.joinabsquare.com/health | grep -q '"status":"ok"'
+          curl -fsS https://hrms.joinabsquare.com/login | grep -q 'Sign in to ABsquareHR'
+          curl -fsS https://hrms.joinabsquare.com/robots.txt | grep -q 'Disallow: /'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' https://hrms.joinabsquare.com/openapi.json)" = "404"

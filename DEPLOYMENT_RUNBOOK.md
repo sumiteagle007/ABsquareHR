@@ -40,4 +40,4 @@ Google MX records were left unchanged. The sender is `rcm.inquiry@joinabsquare.c
 
 ## GitHub Actions
 
-CI runs on the ABsquareHR repository. The UAT deploy workflow is manual and targets only `absquarehr-uat-server` through `absquarehr-github-actions-role`.
+CI runs on the ABsquareHR repository. After CI succeeds on `main` or `cursor/absquarehr-rebrand-3f8c`, the UAT deploy workflow updates only `absquarehr-uat-server` through `absquarehr-github-actions-role`. GitHub starts that automatic deploy after the workflow file is on `main`. A manual `workflow_dispatch` remains available.
