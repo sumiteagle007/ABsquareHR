@@ -24,6 +24,7 @@ import {
   ShieldCheck,
   Sparkles,
   Target,
+  ClipboardList,
   UserCheck,
   UserMinus,
   Users,
@@ -155,6 +156,14 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/leave",
     icon: CalendarDays,
     requiredPermissions: ["leave.view"],
+    availableInSprint1: true,
+  },
+  {
+    id: "production",
+    label: "Production",
+    href: "/production",
+    icon: ClipboardList,
+    requiredPermissions: ["production.view"],
     availableInSprint1: true,
   },
   {

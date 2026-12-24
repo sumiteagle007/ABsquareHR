@@ -31,6 +31,7 @@ import src.org.models  # noqa: F401
 import src.payroll.models  # noqa: F401
 import src.performance.models  # noqa: F401
 import src.platform.models  # noqa: F401
+import src.production.models  # noqa: F401
 import src.recruitment.models  # noqa: F401
 import src.workflows.models  # noqa: F401
 from src.core.config import settings

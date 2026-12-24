@@ -18,6 +18,138 @@ class LeaveCalculationResult:
     month_split: dict[str, Decimal]
 
 
+LEAVE_SESSIONS = frozenset({"FULL", "FIRST_HALF", "SECOND_HALF"})
+
+
+def normalize_leave_sessions(
+    *,
+    start_date: date,
+    end_date: date,
+    is_half_day: bool,
+    start_session: str | None,
+    end_session: str | None,
+    require_session: bool = False,
+) -> tuple[str, str, bool]:
+    """Resolve first-half / second-half sessions. Legacy half-day rows stay first half."""
+    start = (start_session or "FULL").upper()
+    end = (end_session or "FULL").upper()
+    if start not in LEAVE_SESSIONS or end not in LEAVE_SESSIONS:
+        raise ConflictError(
+            "Leave session must be full day, first half, or second half.", code="INVALID_LEAVE_SESSION"
+        )
+    if is_half_day and start == "FULL" and end == "FULL":
+        if require_session:
+            raise ConflictError(
+                "Choose first half or second half for half-day leave.",
+                code="LEAVE_SESSION_REQUIRED",
+            )
+        start = "FIRST_HALF"
+        end = "FIRST_HALF"
+    if start_date == end_date and start != end:
+        raise ConflictError(
+            "Single-day leave must use the same session on start and end.", code="INVALID_LEAVE_SESSION"
+        )
+    if start_date != end_date and start == "FIRST_HALF":
+        raise ConflictError(
+            "Multi-day leave can start on a second half, not a first half.",
+            code="INVALID_LEAVE_SESSION",
+        )
+    if start_date != end_date and end == "SECOND_HALF":
+        raise ConflictError(
+            "Multi-day leave can end on a first half, not a second half.",
+            code="INVALID_LEAVE_SESSION",
+        )
+    half = start != "FULL" or end != "FULL"
+    return start, end, half
+
+
+def occupied_halves(session: str) -> frozenset[str]:
+    if session == "FIRST_HALF":
+        return frozenset({"FIRST_HALF"})
+    if session == "SECOND_HALF":
+        return frozenset({"SECOND_HALF"})
+    return frozenset({"FIRST_HALF", "SECOND_HALF"})
+
+
+def leave_fraction_on_date(
+    *,
+    work_date: date,
+    start_date: date,
+    end_date: date,
+    start_session: str,
+    end_session: str,
+    is_half_day: bool = False,
+) -> Decimal:
+    if work_date < start_date or work_date > end_date:
+        return Decimal("0.00")
+    start, end, _half = normalize_leave_sessions(
+        start_date=start_date,
+        end_date=end_date,
+        is_half_day=is_half_day,
+        start_session=start_session,
+        end_session=end_session,
+    )
+    if start_date == end_date:
+        session = start
+    elif work_date == start_date:
+        session = start
+    elif work_date == end_date:
+        session = end
+    else:
+        session = "FULL"
+    return Decimal("0.50") if session != "FULL" else Decimal("1.00")
+
+
+def leave_sessions_overlap(
+    *,
+    left_start: date,
+    left_end: date,
+    left_start_session: str,
+    left_end_session: str,
+    left_half: bool,
+    right_start: date,
+    right_end: date,
+    right_start_session: str,
+    right_end_session: str,
+    right_half: bool,
+) -> bool:
+    cursor = max(left_start, right_start)
+    last = min(left_end, right_end)
+    while cursor <= last:
+        left = occupied_halves(
+            _session_on_date(cursor, left_start, left_end, left_start_session, left_end_session, left_half)
+        )
+        right = occupied_halves(
+            _session_on_date(cursor, right_start, right_end, right_start_session, right_end_session, right_half)
+        )
+        if left & right:
+            return True
+        cursor += timedelta(days=1)
+    return False
+
+
+def _session_on_date(
+    work_date: date,
+    start_date: date,
+    end_date: date,
+    start_session: str,
+    end_session: str,
+    is_half_day: bool,
+) -> str:
+    start, end, _half = normalize_leave_sessions(
+        start_date=start_date,
+        end_date=end_date,
+        is_half_day=is_half_day,
+        start_session=start_session,
+        end_session=end_session,
+    )
+    if start_date == end_date or work_date == start_date:
+        return start
+    if work_date == end_date:
+        return end
+    return "FULL"
+
+
 def calculate_leave_chargeable_days(
     *,
     start_date: date,
@@ -26,14 +158,22 @@ def calculate_leave_chargeable_days(
     sandwich_enabled: bool,
     holidays: set[date],
     weekly_off_config: dict[str, Any],
+    start_session: str | None = None,
+    end_session: str | None = None,
 ) -> LeaveCalculationResult:
     """Calculate net chargeable days, sandwich days, and YYYY-MM cross-month split (BUG-011)."""
     if end_date < start_date:
         raise ConflictError("Leave end date cannot precede start date.", code="INVALID_DATE_RANGE")
 
-    if is_half_day:
-        if start_date != end_date:
-            raise ConflictError("Half-day leave must start and end on the same date.", code="INVALID_HALF_DAY")
+    start_session, end_session, half = normalize_leave_sessions(
+        start_date=start_date,
+        end_date=end_date,
+        is_half_day=is_half_day,
+        start_session=start_session,
+        end_session=end_session,
+    )
+
+    if half and start_date == end_date:
         ym = start_date.strftime("%Y-%m")
         return LeaveCalculationResult(
             chargeable_days=Decimal("0.50"),
@@ -49,10 +189,17 @@ def calculate_leave_chargeable_days(
     while cursor <= end_date:
         is_off = (cursor in holidays) or is_weekly_off(cursor, weekly_off_config)
         ym = cursor.strftime("%Y-%m")
+        day_value = leave_fraction_on_date(
+            work_date=cursor,
+            start_date=start_date,
+            end_date=end_date,
+            start_session=start_session,
+            end_session=end_session,
+        )
 
         if not is_off:
-            total_chargeable += Decimal("1.00")
-            month_split[ym] = month_split.get(ym, Decimal("0.00")) + Decimal("1.00")
+            total_chargeable += day_value
+            month_split[ym] = month_split.get(ym, Decimal("0.00")) + day_value
         elif sandwich_enabled:
             # Intervening off-days between working leave start and end count as sandwich days
             total_chargeable += Decimal("1.00")

@@ -76,6 +76,7 @@ module = [
     "src.performance.*",
     "src.ai.*",
     "src.integrations.*",
+    "src.production.*",
 ]
 disallow_untyped_defs = true
 check_untyped_defs = true

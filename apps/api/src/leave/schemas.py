@@ -60,11 +60,16 @@ class LeaveLedgerEntryResponse(BaseModel):
     created_at: datetime
 
 
+LeaveSession = Literal["FULL", "FIRST_HALF", "SECOND_HALF"]
+
+
 class LeavePreviewRequest(BaseModel):
     leave_type_id: uuid.UUID
     start_date: date
     end_date: date
     is_half_day: bool = False
+    start_session: LeaveSession = "FULL"
+    end_session: LeaveSession = "FULL"
 
 
 class LeavePreviewResponse(BaseModel):
@@ -81,6 +86,8 @@ class LeaveRequestCreate(BaseModel):
     start_date: date
     end_date: date
     is_half_day: bool = False
+    start_session: LeaveSession = "FULL"
+    end_session: LeaveSession = "FULL"
     attachment_s3_key: str | None = None
     reason: str = Field(min_length=3, max_length=500)
 
@@ -92,6 +99,8 @@ class LeaveRequestResponse(BaseModel):
     start_date: date
     end_date: date
     is_half_day: bool
+    start_session: str = "FULL"
+    end_session: str = "FULL"
     chargeable_days: Decimal
     sandwich_days: Decimal
     month_split: dict[str, str]

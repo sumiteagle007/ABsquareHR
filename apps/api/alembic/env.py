@@ -27,6 +27,7 @@ from src.org import models as _org_models  # noqa: F401
 from src.payroll import models as _payroll_models  # noqa: F401
 from src.performance import models as _performance_models  # noqa: F401
 from src.platform import models as _platform_models  # noqa: F401
+from src.production import models as _production_models  # noqa: F401
 from src.recruitment import models as _recruitment_models  # noqa: F401
 from src.workflows import models as _workflows_models  # noqa: F401
 

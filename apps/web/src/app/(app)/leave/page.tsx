@@ -77,7 +77,8 @@ export default function LeavePage() {
   const [leaveTypeId, setLeaveTypeId] = React.useState("");
   const [startDate, setStartDate] = React.useState("");
   const [endDate, setEndDate] = React.useState("");
-  const [isHalfDay, setIsHalfDay] = React.useState(false);
+  const [startSession, setStartSession] = React.useState("FULL");
+  const [endSession, setEndSession] = React.useState("FULL");
   const [reason, setReason] = React.useState("");
   const [preview, setPreview] = React.useState<LeavePreview | null>(null);
 
@@ -112,12 +113,14 @@ export default function LeavePage() {
         leave_type_id: leaveTypeId,
         start_date: startDate,
         end_date: endDate,
-        is_half_day: isHalfDay,
+        is_half_day: startSession !== "FULL" || endSession !== "FULL",
+        start_session: startSession,
+        end_session: startDate === endDate ? startSession : endSession,
       }),
     })
       .then(setPreview)
       .catch(() => setPreview(null));
-  }, [token, leaveTypeId, startDate, endDate, isHalfDay]);
+  }, [token, leaveTypeId, startDate, endDate, startSession, endSession]);
 
   const applyMutation = useMutation({
     mutationFn: () =>
@@ -129,7 +132,9 @@ export default function LeavePage() {
           leave_type_id: leaveTypeId,
           start_date: startDate,
           end_date: endDate,
-          is_half_day: isHalfDay,
+          is_half_day: startSession !== "FULL" || endSession !== "FULL",
+          start_session: startSession,
+          end_session: startDate === endDate ? startSession : endSession,
           reason,
         }),
       }),
@@ -271,14 +276,40 @@ export default function LeavePage() {
             <Input label="End Date" type="date" required value={endDate} onChange={(e) => setEndDate(e.target.value)} />
           </div>
 
-          <label className="inline-flex items-center gap-2 text-[13px]">
-            <input
-              type="checkbox"
-              checked={isHalfDay}
-              onChange={(e) => setIsHalfDay(e.target.checked)}
-            />
-            <span>Half-day leave</span>
-          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-[13px] font-medium">
+              Start session
+              <select
+                className="mt-1 h-10 w-full rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-3 text-[14px]"
+                value={startSession}
+                onChange={(e) => {
+                  setStartSession(e.target.value);
+                  if (startDate === endDate) setEndSession(e.target.value);
+                }}
+              >
+                <option value="FULL">Full day</option>
+                <option value="FIRST_HALF">First half</option>
+                <option value="SECOND_HALF">Second half</option>
+              </select>
+            </label>
+            {startDate !== endDate && (
+              <label className="text-[13px] font-medium">
+                End session
+                <select
+                  className="mt-1 h-10 w-full rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-3 text-[14px]"
+                  value={endSession}
+                  onChange={(e) => setEndSession(e.target.value)}
+                >
+                  <option value="FULL">Full day</option>
+                  <option value="FIRST_HALF">First half</option>
+                  <option value="SECOND_HALF">Second half</option>
+                </select>
+              </label>
+            )}
+          </div>
+          <p className="text-[12px] text-[var(--karya-text-muted)]">
+            Night-shift leave is filed on the shift start date. Complementary halves on the same date are allowed.
+          </p>
 
           {preview && (
             <Card className="bg-[var(--karya-bg-subtle)] p-3.5 text-[13px]">

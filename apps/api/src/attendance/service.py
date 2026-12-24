@@ -228,6 +228,11 @@ async def _recompute_daily_for_date(
         daily.late_mins = computed.late_mins
         daily.ot_mins = computed.ot_mins
     await session.flush()
+    from src.production.service import recompute_sheet_if_exists
+
+    await recompute_sheet_if_exists(
+        session, tenant_id=tenant_id, employee=employee, work_date=work_date
+    )
     return daily
 
 
@@ -248,6 +253,7 @@ def _shift_response(shift: Shift) -> ShiftResponse:
         early_in_mins=shift.early_in_mins,
         late_out_mins=shift.late_out_mins,
         punch_debounce_mins=shift.punch_debounce_mins,
+        standard_break_mins=shift.standard_break_mins,
     )
 
 
@@ -285,6 +291,7 @@ async def create_shift(
         early_in_mins=payload.early_in_mins,
         late_out_mins=payload.late_out_mins,
         punch_debounce_mins=payload.punch_debounce_mins,
+        standard_break_mins=payload.standard_break_mins,
         created_by=ctx.identity_id,
         updated_by=ctx.identity_id,
     )
@@ -1863,6 +1870,12 @@ async def finalize_od_decision(
     row.updated_by = ctx.identity_id
     if not approved:
         return
+
+    from src.production.service import require_sheet_for_od
+
+    await require_sheet_for_od(
+        session, tenant_id=ctx.tenant_id, employee_id=row.employee_id, work_date=row.work_date
+    )
 
     emp = (
         await session.execute(

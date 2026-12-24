@@ -24,6 +24,7 @@ class ShiftCreateRequest(BaseModel):
     early_in_mins: int = Field(default=120, ge=0, le=360)
     late_out_mins: int = Field(default=240, ge=0, le=480)
     punch_debounce_mins: int = Field(default=2, ge=0, le=15)
+    standard_break_mins: int = Field(default=60, ge=0, le=180)
 
 
 class ShiftResponse(BaseModel):
@@ -42,6 +43,7 @@ class ShiftResponse(BaseModel):
     early_in_mins: int = 120
     late_out_mins: int = 240
     punch_debounce_mins: int = 2
+    standard_break_mins: int = 60
 
 
 class AttendancePolicyCreateRequest(BaseModel):

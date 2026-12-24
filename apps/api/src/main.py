@@ -26,6 +26,7 @@ from src.org.router import router as org_router
 from src.payroll.router import router as payroll_router
 from src.performance.router import router as performance_router
 from src.platform.router import router as platform_router
+from src.production.router import router as production_router
 from src.recruitment.router import router as recruitment_router
 from src.reports.router import router as reports_router
 from src.workflows.router import router as workflows_router
@@ -87,6 +88,7 @@ def create_app() -> FastAPI:
     app.include_router(integrations_router, prefix=settings.api_v1_prefix)
     app.include_router(notifications_router, prefix=settings.api_v1_prefix)
     app.include_router(reports_router, prefix=settings.api_v1_prefix)
+    app.include_router(production_router, prefix=settings.api_v1_prefix)
     return app
 
 

@@ -145,6 +145,11 @@ async def start_break(session: AsyncSession, ctx: TenantContext) -> BreakSession
     )
     session.add(row)
     await session.flush()
+    from src.production.service import recompute_sheet_if_exists
+
+    await recompute_sheet_if_exists(
+        session, tenant_id=ctx.tenant_id, employee=emp, work_date=work_date
+    )
     await write_audit_log(
         session=session,
         tenant_id=ctx.tenant_id,
@@ -180,6 +185,11 @@ async def end_break(session: AsyncSession, ctx: TenantContext) -> BreakSessionRe
     row.close_reason = "manual"
     row.updated_by = ctx.identity_id
     await session.flush()
+    from src.production.service import recompute_sheet_if_exists
+
+    await recompute_sheet_if_exists(
+        session, tenant_id=ctx.tenant_id, employee=emp, work_date=row.work_date
+    )
     await write_audit_log(
         session=session,
         tenant_id=ctx.tenant_id,
