@@ -209,9 +209,9 @@ export default function Employee360Page() {
           : "Could not load this employee";
     return (
       <AppShell>
-        <div className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] p-6">
+        <div className="rounded-[var(--absquare-radius-md)] border border-[var(--absquare-border-default)] p-6">
           <h1 className="text-[20px] font-semibold">{title}</h1>
-          <p className="mt-2 text-[13px] text-[var(--karya-text-secondary)]">
+          <p className="mt-2 text-[13px] text-[var(--absquare-text-secondary)]">
             {detailQ.error instanceof ApiError
               ? detailQ.error.message
               : "The employee profile could not be loaded."}
@@ -244,14 +244,14 @@ export default function Employee360Page() {
               <h1 className="text-[24px] font-semibold tracking-tight">
                 {emp.first_name} {emp.last_name}
               </h1>
-              <span className="rounded bg-[var(--karya-bg-subtle)] px-2 py-0.5 font-mono text-[12px]">
+              <span className="rounded bg-[var(--absquare-bg-subtle)] px-2 py-0.5 font-mono text-[12px]">
                 {emp.emp_code}
               </span>
               <StatusBadge tone={emp.status === "active" ? "success" : "warning"}>
                 {formatLabel(emp.status)}
               </StatusBadge>
             </div>
-            <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">
+            <p className="mt-1 text-[13px] text-[var(--absquare-text-secondary)]">
               {emp.work_email} • Joined {emp.doj} •{" "}
               {emp.membership_id
                 ? `Roles: ${(emp.assigned_roles || []).map((role) => formatLabel(role)).join(", ") || "Employee"}`
@@ -302,32 +302,32 @@ export default function Employee360Page() {
               <h2 className="text-[16px] font-semibold">Employment Details</h2>
               <dl className="mt-3 space-y-2 text-[13px]">
                 <div className="flex justify-between">
-                  <dt className="text-[var(--karya-text-secondary)]">Employee Code</dt>
+                  <dt className="text-[var(--absquare-text-secondary)]">Employee Code</dt>
                   <dd className="font-mono font-medium">{emp.emp_code}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-[var(--karya-text-secondary)]">Reporting Manager</dt>
+                  <dt className="text-[var(--absquare-text-secondary)]">Reporting Manager</dt>
                   <dd className="text-right font-medium">{emp.manager_name ?? "Not assigned"}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-[var(--karya-text-secondary)]">Default Shift</dt>
+                  <dt className="text-[var(--absquare-text-secondary)]">Default Shift</dt>
                   <dd className="text-right font-medium">{emp.shift_name ?? "Policy / unassigned"}</dd>
                 </div>
                 {emp.manager_needs_reassignment && (
-                  <p className="rounded bg-[var(--karya-warning-bg)] px-2 py-1 text-[12px] text-[var(--karya-warning-fg)]">
+                  <p className="rounded bg-[var(--absquare-warning-bg)] px-2 py-1 text-[12px] text-[var(--absquare-warning-fg)]">
                     Reporting manager is inactive. Reassign this employee.
                   </p>
                 )}
                 <div className="flex justify-between">
-                  <dt className="text-[var(--karya-text-secondary)]">Employment Type</dt>
+                  <dt className="text-[var(--absquare-text-secondary)]">Employment Type</dt>
                   <dd className="font-medium capitalize">{emp.employment_type.replace("_", " ")}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-[var(--karya-text-secondary)]">Date of Joining</dt>
+                  <dt className="text-[var(--absquare-text-secondary)]">Date of Joining</dt>
                   <dd className="tabular-nums font-medium">{emp.doj}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-[var(--karya-text-secondary)]">Probation Ends</dt>
+                  <dt className="text-[var(--absquare-text-secondary)]">Probation Ends</dt>
                   <dd className="tabular-nums font-medium">{emp.probation_end_date ?? "Confirmed / N/A"}</dd>
                 </div>
               </dl>
@@ -338,11 +338,11 @@ export default function Employee360Page() {
                 <h2 className="text-[16px] font-semibold">Statutory &amp; Bank Vault</h2>
                 <dl className="mt-3 space-y-2 text-[13px]">
                   <div className="flex justify-between">
-                    <dt className="text-[var(--karya-text-secondary)]">PAN</dt>
+                    <dt className="text-[var(--absquare-text-secondary)]">PAN</dt>
                     <dd className="font-mono">{emp.sensitive_data.pan ?? "—"}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-[var(--karya-text-secondary)]">Aadhaar (Masked)</dt>
+                    <dt className="text-[var(--absquare-text-secondary)]">Aadhaar (Masked)</dt>
                     <dd className="font-mono">
                       {emp.sensitive_data.aadhaar_last4
                         ? `XXXX-XXXX-${emp.sensitive_data.aadhaar_last4}`
@@ -350,7 +350,7 @@ export default function Employee360Page() {
                     </dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-[var(--karya-text-secondary)]">Bank Account</dt>
+                    <dt className="text-[var(--absquare-text-secondary)]">Bank Account</dt>
                     <dd className="font-mono">{emp.sensitive_data.bank_account_masked ?? "—"}</dd>
                   </div>
                 </dl>
@@ -362,18 +362,18 @@ export default function Employee360Page() {
         {tab === "compensation" && emp.compensation_history && (
           <Card>
             <h2 className="text-[16px] font-semibold">Effective-Dated Compensation Timeline</h2>
-            <ul className="mt-4 divide-y divide-[var(--karya-border-default)] text-[13px]">
+            <ul className="mt-4 divide-y divide-[var(--absquare-border-default)] text-[13px]">
               {emp.compensation_history.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                   <div>
                     <p className="font-medium">{c.revision_reason}</p>
-                    <p className="text-[12px] text-[var(--karya-text-secondary)]">
+                    <p className="text-[12px] text-[var(--absquare-text-secondary)]">
                       {c.effective_from} → {c.effective_to ?? "Present"}
                     </p>
                   </div>
                   <div className="text-right tabular-nums">
                     <p className="font-semibold">₹{c.annual_ctc} / yr</p>
-                    <p className="text-[12px] text-[var(--karya-text-muted)]">
+                    <p className="text-[12px] text-[var(--absquare-text-muted)]">
                       Gross ₹{c.monthly_gross} / mo
                     </p>
                   </div>
@@ -387,11 +387,11 @@ export default function Employee360Page() {
           <Card>
             <h2 className="text-[16px] font-semibold">Document Vault (RBAC Scoped)</h2>
             {emp.documents.length === 0 ? (
-              <p className="mt-3 text-[13px] text-[var(--karya-text-muted)]">
+              <p className="mt-3 text-[13px] text-[var(--absquare-text-muted)]">
                 No accessible documents on record.
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-[var(--karya-border-default)] text-[13px]">
+              <ul className="mt-3 divide-y divide-[var(--absquare-border-default)] text-[13px]">
                 {emp.documents.map((d) => (
                   <li key={d.id} className="flex items-center justify-between py-2.5">
                     <span>{d.file_name}</span>
@@ -408,11 +408,11 @@ export default function Employee360Page() {
         {tab === "history" && (
           <Card>
             <h2 className="text-[16px] font-semibold">Job History</h2>
-            <ul className="mt-3 divide-y divide-[var(--karya-border-default)] text-[13px]">
+            <ul className="mt-3 divide-y divide-[var(--absquare-border-default)] text-[13px]">
               {emp.job_history.map((j) => (
                 <li key={j.id} className="flex justify-between py-2.5">
                   <span className="capitalize font-medium">{j.change_reason.replace("_", " ")}</span>
-                  <span className="tabular-nums text-[var(--karya-text-secondary)]">
+                  <span className="tabular-nums text-[var(--absquare-text-secondary)]">
                     {j.effective_from} → {j.effective_to ?? "Present"}
                   </span>
                 </li>
@@ -446,7 +446,7 @@ export default function Employee360Page() {
               onChange={setEditManagerId}
             />
           ) : (
-            <p className="text-[13px] text-[var(--karya-text-secondary)]">
+            <p className="text-[13px] text-[var(--absquare-text-secondary)]">
               Reporting manager: {emp.manager_name ?? "Not assigned"}
             </p>
           )}
@@ -460,7 +460,7 @@ export default function Employee360Page() {
                   id="edit-shift"
                   value={editShiftId}
                   onChange={(e) => setEditShiftId(e.target.value)}
-                  className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-2 text-[13px]"
+                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
                 >
                   <option value="">Keep current / policy shift</option>
                   {(shiftsQ.data ?? []).map((shift) => (
@@ -552,7 +552,7 @@ export default function Employee360Page() {
               aria-label="Primary Workspace Role"
               value={selectedRole}
               onChange={(e) => setSelectedRole(e.target.value)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
             >
               <option value="employee">Employee (ESS)</option>
               <option value="team_leader">Team Leader (Direct Reports)</option>
@@ -568,7 +568,7 @@ export default function Employee360Page() {
                 </>
               )}
             </select>
-            <p className="text-[12px] text-[var(--karya-text-muted)]">
+            <p className="text-[12px] text-[var(--absquare-text-muted)]">
               Baseline Employee (ESS) access is automatically retained alongside elevated roles.
             </p>
           </div>

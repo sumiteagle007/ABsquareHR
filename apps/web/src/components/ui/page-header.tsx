@@ -18,11 +18,11 @@ export function PageHeader({
     <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between", className)}>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="karya-page-title text-[var(--karya-text-primary)]">{title}</h1>
+          <h1 className="absquare-page-title text-[var(--absquare-text-primary)]">{title}</h1>
           {status}
         </div>
         {description && (
-          <p className="mt-1 max-w-3xl text-[14px] text-[var(--karya-text-secondary)]">{description}</p>
+          <p className="mt-1 max-w-3xl text-[14px] text-[var(--absquare-text-secondary)]">{description}</p>
         )}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}

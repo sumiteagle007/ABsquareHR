@@ -129,20 +129,20 @@ export default function ReportsPage() {
                   key={rep.code}
                   type="button"
                   onClick={() => setSelectedCode(rep.code)}
-                  className={`w-full rounded-[var(--karya-radius-md)] border p-3.5 text-left transition-colors ${
+                  className={`w-full rounded-[var(--absquare-radius-md)] border p-3.5 text-left transition-colors ${
                     rep.code === selectedCode
-                      ? "border-[var(--karya-brand)] bg-[var(--karya-brand-soft)]/40"
-                      : "border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] hover:bg-[var(--karya-bg-subtle)]"
+                      ? "border-[var(--absquare-brand)] bg-[var(--absquare-brand-soft)]/40"
+                      : "border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] hover:bg-[var(--absquare-bg-subtle)]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2 font-medium text-[14px]">
-                      <FileBarChart2 className="h-4 w-4 text-[var(--karya-brand)]" />
+                      <FileBarChart2 className="h-4 w-4 text-[var(--absquare-brand)]" />
                       <span>{rep.name}</span>
                     </span>
                     <StatusBadge tone="neutral">{formatLabel(rep.category)}</StatusBadge>
                   </div>
-                  <p className="mt-1 text-[12px] text-[var(--karya-text-secondary)]">
+                  <p className="mt-1 text-[12px] text-[var(--absquare-text-secondary)]">
                     {rep.description}
                   </p>
                 </button>
@@ -178,17 +178,17 @@ export default function ReportsPage() {
               </Card>
 
               <Card className="overflow-x-auto">
-                <div className="flex items-center justify-between border-b border-[var(--karya-border-default)] px-4 py-3">
+                <div className="flex items-center justify-between border-b border-[var(--absquare-border-default)] px-4 py-3">
                   <span className="font-semibold text-[14px]">
                     {previewQ.data?.name ?? "Report Preview"}
                   </span>
-                  <span className="tabular-nums text-[12px] text-[var(--karya-text-muted)]">
+                  <span className="tabular-nums text-[12px] text-[var(--absquare-text-muted)]">
                     {previewQ.data?.total_rows ?? 0} row(s)
                   </span>
                 </div>
                 {previewQ.data && previewQ.data.rows.length > 0 ? (
                   <table className="w-full text-left text-[13px]">
-                    <thead className="border-b border-[var(--karya-border-default)] bg-[var(--karya-bg-subtle)] text-[12px] text-[var(--karya-text-secondary)]">
+                    <thead className="border-b border-[var(--absquare-border-default)] bg-[var(--absquare-bg-subtle)] text-[12px] text-[var(--absquare-text-secondary)]">
                       <tr>
                         {previewQ.data.columns.map((c) => (
                           <th key={c} className="px-3.5 py-2.5 font-medium">
@@ -197,9 +197,9 @@ export default function ReportsPage() {
                         ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[var(--karya-border-default)]">
+                    <tbody className="divide-y divide-[var(--absquare-border-default)]">
                       {previewQ.data.rows.map((row, idx) => (
-                        <tr key={idx} className="hover:bg-[var(--karya-bg-subtle)]/60">
+                        <tr key={idx} className="hover:bg-[var(--absquare-bg-subtle)]/60">
                           {previewQ.data.columns.map((c) => (
                             <td key={c} className="whitespace-nowrap px-3.5 py-2.5 tabular-nums">
                               {String(row[c] ?? "")}
@@ -210,7 +210,7 @@ export default function ReportsPage() {
                     </tbody>
                   </table>
                 ) : (
-                  <div className="p-8 text-center text-[13px] text-[var(--karya-text-muted)]">
+                  <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
                     No records match the selected filters.
                   </div>
                 )}
@@ -220,24 +220,24 @@ export default function ReportsPage() {
         )}
 
         {tab === "activity" && canViewAudit && (
-          <Card className="divide-y divide-[var(--karya-border-default)]">
+          <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(activityQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--karya-text-muted)]">
+              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
                 No audit activity recorded yet.
               </div>
             ) : (
               (activityQ.data ?? []).map((ev) => (
                 <div key={ev.id} className="flex items-center justify-between px-4 py-3 text-[13px]">
                   <div className="flex items-center gap-2.5">
-                    <History className="h-4 w-4 text-[var(--karya-text-muted)]" />
+                    <History className="h-4 w-4 text-[var(--absquare-text-muted)]" />
                     <div>
                       <span className="font-mono text-[12px] font-medium">{ev.action}</span>
-                      <span className="ml-2 text-[12px] text-[var(--karya-text-secondary)]">
+                      <span className="ml-2 text-[12px] text-[var(--absquare-text-secondary)]">
                         ({ev.entity_type})
                       </span>
                     </div>
                   </div>
-                  <span className="tabular-nums text-[12px] text-[var(--karya-text-muted)]">
+                  <span className="tabular-nums text-[12px] text-[var(--absquare-text-muted)]">
                     {new Date(ev.created_at).toLocaleString()}
                   </span>
                 </div>

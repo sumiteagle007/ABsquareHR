@@ -1,10 +1,10 @@
 # ABsquareHR — Multi-Tenant SaaS HRMS & India Payroll Platform
 
-ABsquareHR is the HRMS for ABsquare Solutions Pvt Ltd. It is a standalone clone of the KaryaHR application, rebranded for `https://hrms.joinabsquare.com`.
+ABsquareHR is the HRMS for ABsquare Solutions Pvt Ltd, served at `https://hrms.joinabsquare.com`.
 
-The runtime database role is `absquarehr_app` and the migrator role is `absquarehr_migrator`. Internal CSS tokens still use the `--karya-*` prefix. Those names are not shown in the product UI.
+The runtime database role is `absquarehr_app` and the migrator role is `absquarehr_migrator`. Interface tokens use the `--absquare-*` prefix.
 
-Deploy notes are in `DEPLOYMENT_RUNBOOK.md`. KaryaHR hosts, databases, and DNS must not be reused.
+Deploy notes are in `DEPLOYMENT_RUNBOOK.md`.
 
 ---
 
@@ -74,7 +74,7 @@ npm install
 NEXT_PUBLIC_API_URL=http://localhost:8001/api/v1 npm run dev -- --port 3001
 ```
 
-Open `http://localhost:3001` for the public landing page, then sign in at `/login` (API Swagger UI: `http://localhost:8001/docs`). These ports stay separate from a local KaryaHR stack on `3000` and `8000`.
+Open `http://localhost:3001` for the public landing page, then sign in at `/login` (API Swagger UI: `http://localhost:8001/docs`).
 
 To set up a new company workspace, follow [docs/workspace-setup-guide.md](docs/workspace-setup-guide.md).
 

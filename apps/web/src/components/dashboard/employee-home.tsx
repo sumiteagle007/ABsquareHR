@@ -190,14 +190,14 @@ export function EmployeeHome() {
   return (
     <div className="space-y-4 md:space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--karya-brand)] text-[15px] font-semibold text-white">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--absquare-brand)] text-[15px] font-semibold text-white">
           {initials(me?.full_name ?? "")}
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="karya-page-title break-words">
+          <h1 className="absquare-page-title break-words">
             {greetingForHour(hour)}, {me?.full_name}
           </h1>
-          <p className="mt-0.5 text-[14px] text-[var(--karya-text-secondary)]">{me?.tenant_name}</p>
+          <p className="mt-0.5 text-[14px] text-[var(--absquare-text-secondary)]">{me?.tenant_name}</p>
         </div>
         {role && <StatusBadge tone="info">{formatLabel(role)}</StatusBadge>}
         {me && me.role_codes.length > 1 && (
@@ -205,11 +205,11 @@ export function EmployeeHome() {
         )}
       </div>
 
-      <section className="rounded-xl border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4 shadow-xs md:p-5">
+      <section className="rounded-xl border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-4 shadow-xs md:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="karya-section-title">Today’s attendance</h2>
-            <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">
+            <h2 className="absquare-section-title">Today’s attendance</h2>
+            <p className="mt-1 text-[13px] text-[var(--absquare-text-secondary)]">
               {linked
                 ? `${today?.shift_name ?? "No shift assigned"} · ${formatLabel(today?.status ?? "not_punched")}`
                 : "Punch and break controls appear after this login is linked to an employee profile."}
@@ -226,13 +226,13 @@ export function EmployeeHome() {
           <div className="mt-4 grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
             <div className="grid grid-cols-2 gap-3 text-[13px]">
               <p>
-                <span className="text-[var(--karya-text-muted)]">Punch in</span>
+                <span className="text-[var(--absquare-text-muted)]">Punch in</span>
                 <span className="mt-1 block font-semibold tabular-nums">
                   {formatPunchTime(today?.first_in_utc ?? null, today?.work_date)}
                 </span>
               </p>
               <p>
-                <span className="text-[var(--karya-text-muted)]">Punch out</span>
+                <span className="text-[var(--absquare-text-muted)]">Punch out</span>
                 <span className="mt-1 block font-semibold tabular-nums">
                   {formatPunchTime(today?.last_punch_type === "out" ? today.last_out_utc : null, today?.work_date)}
                 </span>
@@ -260,14 +260,14 @@ export function EmployeeHome() {
         ) : null}
 
         {linked && breaksQ.data && (
-          <p className="mt-3 text-[13px] text-[var(--karya-text-secondary)]">
+          <p className="mt-3 text-[13px] text-[var(--absquare-text-secondary)]">
             {breaksQ.data.break_count} break{breaksQ.data.break_count === 1 ? "" : "s"} ·{" "}
             {formatDuration(breaksQ.data.total_seconds)} total
             {breaksQ.data.active_break ? " · break in progress" : ""}
           </p>
         )}
         {todayQ.isError && (
-          <p className="mt-2 text-[12px] text-[var(--karya-danger-fg)]">
+          <p className="mt-2 text-[12px] text-[var(--absquare-danger-fg)]">
             {todayQ.error instanceof ApiError ? todayQ.error.message : "Could not load today's attendance."}
           </p>
         )}
@@ -275,7 +275,7 @@ export function EmployeeHome() {
 
       {quickAccess.length > 0 && (
         <section>
-          <h2 className="karya-section-title">Quick access</h2>
+          <h2 className="absquare-section-title">Quick access</h2>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {quickAccess.map((item) => {
               const Icon = item.icon;
@@ -283,7 +283,7 @@ export function EmployeeHome() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="flex min-h-[72px] items-center gap-3 rounded-xl border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 py-3 shadow-xs hover:border-[var(--karya-brand)]"
+                  className="flex min-h-[72px] items-center gap-3 rounded-xl border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 py-3 shadow-xs hover:border-[var(--absquare-brand)]"
                 >
                   <IconBadge domain={item.domain} size="nav">
                     <Icon size={18} weight="duotone" aria-hidden="true" />

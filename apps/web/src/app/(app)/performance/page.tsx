@@ -588,7 +588,7 @@ export default function PerformancePage() {
       render: (r) => (
         <div>
           <div className="font-medium text-[13.5px]">{r.title}</div>
-          <div className="text-[12px] text-[var(--karya-text-secondary)]">
+          <div className="text-[12px] text-[var(--absquare-text-secondary)]">
             {r.emp_name} ({r.emp_code}) • {formatLabel(r.category)}
           </div>
         </div>
@@ -611,9 +611,9 @@ export default function PerformancePage() {
             </span>
             <span className="font-medium">{r.progress_pct}%</span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--karya-bg-subtle)]">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--absquare-bg-subtle)]">
             <div
-              className="h-full bg-[var(--karya-brand)]"
+              className="h-full bg-[var(--absquare-brand)]"
               style={{ width: `${Math.min(100, Number(r.progress_pct))}%` }}
             />
           </div>
@@ -668,7 +668,7 @@ export default function PerformancePage() {
       render: (r) => (
         <div>
           <div className="font-medium">{r.emp_name}</div>
-          <div className="font-mono text-[11.5px] text-[var(--karya-text-secondary)]">
+          <div className="font-mono text-[11.5px] text-[var(--absquare-text-secondary)]">
             {r.emp_code} • {r.cycle_code}
           </div>
         </div>
@@ -709,7 +709,7 @@ export default function PerformancePage() {
             )}
           </div>
         ) : (
-          <span className="text-[var(--karya-text-muted)]">—</span>
+          <span className="text-[var(--absquare-text-muted)]">—</span>
         ),
     },
     {
@@ -723,7 +723,7 @@ export default function PerformancePage() {
           ) : null}
           {r.comp_revision_applied && <StatusBadge tone="success">CTC Synced</StatusBadge>}
           {!r.promotion_recommended && !r.increment_pct && !r.comp_revision_applied && (
-            <span className="text-[var(--karya-text-muted)]">—</span>
+            <span className="text-[var(--absquare-text-muted)]">—</span>
           )}
         </div>
       ),
@@ -758,7 +758,7 @@ export default function PerformancePage() {
                 aria-label="Active Review Cycle"
                 value={selectedCycleId}
                 onChange={(e) => setSelectedCycleId(e.target.value)}
-                className="h-9 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px] font-medium"
+                className="h-9 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px] font-medium"
               >
                 {(cyclesQ.data ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
@@ -798,7 +798,7 @@ export default function PerformancePage() {
             {myOwnWeightTotal !== null && (
               <Card className="flex items-center justify-between px-4 py-3 text-[13px]">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-[var(--karya-brand)]" />
+                  <Sparkles className="h-4 w-4 text-[var(--absquare-brand)]" />
                   <span>My Active Goal Weightage Allocation in Selected Cycle:</span>
                 </div>
                 <span className="tabular-nums font-semibold">{myOwnWeightTotal}% / 100.00%</span>
@@ -839,9 +839,9 @@ export default function PerformancePage() {
 
         {/* TAB 3: REVIEW CYCLES */}
         {tab === "cycles" && (
-          <Card className="divide-y divide-[var(--karya-border-default)]">
+          <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(cyclesQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--karya-text-muted)]">
+              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
                 No performance review cycles configured yet.
               </div>
             ) : (
@@ -854,7 +854,7 @@ export default function PerformancePage() {
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-[12px] text-[var(--karya-text-secondary)]">
+                        <span className="font-mono text-[12px] text-[var(--absquare-text-secondary)]">
                           {c.code}
                         </span>
                         <span className="font-medium text-[14px]">{c.name}</span>
@@ -862,7 +862,7 @@ export default function PerformancePage() {
                           {formatLabel(c.status)}
                         </StatusBadge>
                       </div>
-                      <div className="mt-0.5 text-[12px] text-[var(--karya-text-secondary)]">
+                      <div className="mt-0.5 text-[12px] text-[var(--absquare-text-secondary)]">
                         {formatLabel(c.cycle_type)} • {c.period_start} → {c.period_end} •
                         Scale: 1–{c.rating_scale_max} • Enrolled:{" "}
                         <span className="tabular-nums font-medium">{c.enrolled_count}</span>
@@ -907,7 +907,7 @@ export default function PerformancePage() {
                 onChange={(e) =>
                   setCycleType(e.target.value as "quarterly" | "half_yearly" | "annual")
                 }
-                className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
               >
                 <option value="annual">Annual</option>
                 <option value="half_yearly">Half-Yearly</option>
@@ -940,7 +940,7 @@ export default function PerformancePage() {
             <select
               value={ratingScale}
               onChange={(e) => setRatingScale(Number(e.target.value) as 5 | 10)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
             >
               <option value={5}>5-Point Scale (1.00 – 5.00)</option>
               <option value={10}>10-Point Scale (1.00 – 10.00)</option>
@@ -987,7 +987,7 @@ export default function PerformancePage() {
                 onChange={(e) =>
                   setGoalCategory(e.target.value as "individual" | "department" | "company")
                 }
-                className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
               >
                 <option value="individual">Individual KPI</option>
                 <option value="department">Department Objective</option>
@@ -1001,7 +1001,7 @@ export default function PerformancePage() {
                 onChange={(e) =>
                   setGoalUnit(e.target.value as "percentage" | "number" | "currency")
                 }
-                className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
               >
                 <option value="percentage">Percentage (%)</option>
                 <option value="number">Numeric Count</option>
@@ -1099,15 +1099,15 @@ export default function PerformancePage() {
       >
         {selectedReview && (
           <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--karya-radius-md)] bg-[var(--karya-bg-subtle)] px-4 py-3 text-[13px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--absquare-radius-md)] bg-[var(--absquare-bg-subtle)] px-4 py-3 text-[13px]">
               <div className="flex items-center gap-2">
-                <span className="text-[var(--karya-text-secondary)]">Status:</span>
+                <span className="text-[var(--absquare-text-secondary)]">Status:</span>
                 <StatusBadge tone={pmsTone[selectedReview.status] ?? "neutral"}>
                   {formatLabel(selectedReview.status)}
                 </StatusBadge>
               </div>
               <div>
-                <span className="text-[var(--karya-text-secondary)]">Weighted Goal Score:</span>{" "}
+                <span className="text-[var(--absquare-text-secondary)]">Weighted Goal Score:</span>{" "}
                 <span className="tabular-nums font-semibold">
                   {selectedReview.weighted_goal_score ?? "—"}
                 </span>
@@ -1146,7 +1146,7 @@ export default function PerformancePage() {
                       rows={3}
                       value={selfAchievements}
                       onChange={(e) => setSelfAchievements(e.target.value)}
-                      className="rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-3 text-[13px]"
+                      className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-3 text-[13px]"
                     />
                   </div>
                   <Input
@@ -1183,7 +1183,7 @@ export default function PerformancePage() {
                     </Button>
                   )}
                 </div>
-                <p className="text-[13px] text-[var(--karya-text-secondary)]">
+                <p className="text-[13px] text-[var(--absquare-text-secondary)]">
                   Calibrated Score: <strong>{selectedReview.calibrated_rating}</strong> (
                   {formatLabel(selectedReview.final_band_code)})
                   {selectedReview.proposed_annual_ctc
@@ -1191,7 +1191,7 @@ export default function PerformancePage() {
                     : ""}
                 </p>
                 {selectedReview.manager_feedback && (
-                  <p className="rounded bg-[var(--karya-bg-subtle)] p-3 text-[12.5px]">
+                  <p className="rounded bg-[var(--absquare-bg-subtle)] p-3 text-[12.5px]">
                     {selectedReview.manager_feedback}
                   </p>
                 )}
@@ -1205,11 +1205,11 @@ export default function PerformancePage() {
                 <Card className="space-y-3 p-4">
                   <h3 className="text-[14px] font-semibold">1. Reporting Manager Evaluation</h3>
                   {selectedReview.self_achievements && (
-                    <div className="rounded bg-[var(--karya-bg-subtle)] p-3 text-[12.5px]">
+                    <div className="rounded bg-[var(--absquare-bg-subtle)] p-3 text-[12.5px]">
                       <div className="font-medium">
                         Employee Self-Review ({selectedReview.self_rating ?? "—"}):
                       </div>
-                      <p className="mt-0.5 text-[var(--karya-text-secondary)]">
+                      <p className="mt-0.5 text-[var(--absquare-text-secondary)]">
                         {selectedReview.self_achievements}
                       </p>
                     </div>
@@ -1240,7 +1240,7 @@ export default function PerformancePage() {
                       <select
                         value={mgrDesigId}
                         onChange={(e) => setMgrDesigId(e.target.value)}
-                        className="h-9 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-2.5 text-[12.5px]"
+                        className="h-9 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2.5 text-[12.5px]"
                       >
                         <option value="">Select New Designation</option>
                         {(desigsQ.data ?? []).map((d) => (
@@ -1257,7 +1257,7 @@ export default function PerformancePage() {
                       rows={3}
                       value={mgrFeedback}
                       onChange={(e) => setMgrFeedback(e.target.value)}
-                      className="rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-3 text-[13px]"
+                      className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-3 text-[13px]"
                     />
                   </div>
                   <Button
@@ -1276,19 +1276,19 @@ export default function PerformancePage() {
             {!isSelectedOwnReview && canFeedback && (
               <Card className="space-y-3 p-4">
                 <h3 className="flex items-center gap-2 text-[14px] font-semibold">
-                  <MessageSquarePlus className="h-4 w-4 text-[var(--karya-brand)]" />
+                  <MessageSquarePlus className="h-4 w-4 text-[var(--absquare-brand)]" />
                   <span>Team-Lead / Peer Feedback Notes ({selectedReview.feedback_notes.length})</span>
                 </h3>
                 {selectedReview.feedback_notes.map((n) => (
                   <div
                     key={n.id}
-                    className="rounded border border-[var(--karya-border-default)] p-2.5 text-[12px]"
+                    className="rounded border border-[var(--absquare-border-default)] p-2.5 text-[12px]"
                   >
                     <div className="font-medium">
                       {formatLabel(n.feedback_type).toUpperCase()}{" "}
                       {n.rating ? `• ${n.rating} ★` : ""}
                     </div>
-                    <p className="mt-0.5 text-[var(--karya-text-secondary)]">{n.strengths}</p>
+                    <p className="mt-0.5 text-[var(--absquare-text-secondary)]">{n.strengths}</p>
                   </div>
                 ))}
                 <div className="grid grid-cols-2 gap-3">
@@ -1299,7 +1299,7 @@ export default function PerformancePage() {
                       onChange={(e) =>
                         setFbType(e.target.value as "team_lead" | "peer" | "skip_level")
                       }
-                      className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+                      className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
                     >
                       <option value="team_lead">Team Leader</option>
                       <option value="peer">Peer Review</option>
@@ -1338,7 +1338,7 @@ export default function PerformancePage() {
             {!isSelectedOwnReview && canCalibrate && (
               <Card className="space-y-3 p-4">
                 <h3 className="flex items-center gap-2 text-[14px] font-semibold">
-                  <Award className="h-4 w-4 text-[var(--karya-brand)]" />
+                  <Award className="h-4 w-4 text-[var(--absquare-brand)]" />
                   <span>2. Dept / HR Calibration &amp; Merit Handoff</span>
                 </h3>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -1377,7 +1377,7 @@ export default function PerformancePage() {
                     <select
                       value={calDesigId}
                       onChange={(e) => setCalDesigId(e.target.value)}
-                      className="h-9 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-2.5 text-[12.5px]"
+                      className="h-9 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2.5 text-[12.5px]"
                     >
                       <option value="">Select Promoted Designation</option>
                       {(desigsQ.data ?? []).map((d) => (

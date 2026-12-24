@@ -199,14 +199,14 @@ export default function BreaksPage() {
 
         {!me?.employee_id ? (
           <Card>
-            <p className="text-[14px] text-[var(--karya-text-secondary)]">
+            <p className="text-[14px] text-[var(--absquare-text-secondary)]">
               Start Break appears after this login is linked to an employee profile. Team break reports remain available for your role.
             </p>
           </Card>
         ) : todayQ.data?.active_break ? (
           <Card>
-            <p className="text-[13px] text-[var(--karya-text-secondary)]">Break in progress</p>
-            <p className="karya-kpi-value mt-1">
+            <p className="text-[13px] text-[var(--absquare-text-secondary)]">Break in progress</p>
+            <p className="absquare-kpi-value mt-1">
               {formatDuration(
                 Math.max(
                   0,
@@ -237,7 +237,7 @@ export default function BreaksPage() {
                   aria-label="Filter by employee"
                   value={employeeId}
                   onChange={(e) => setEmployeeId(e.target.value)}
-                  className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-2 text-[13px]"
+                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
                 >
                   <option value="">All visible employees</option>
                   {(pickerQ.data ?? []).map((emp) => (
@@ -253,7 +253,7 @@ export default function BreaksPage() {
                   aria-label="Filter by reporting manager"
                   value={managerId}
                   onChange={(e) => setManagerId(e.target.value)}
-                  className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-2 text-[13px]"
+                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
                 >
                   <option value="">All managers</option>
                   {(pickerQ.data ?? []).map((emp) => (

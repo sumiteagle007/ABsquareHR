@@ -73,16 +73,16 @@ export default function SignupPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--karya-bg-canvas)] px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-[var(--absquare-bg-canvas)] px-4 py-12">
       <div className="w-full max-w-lg space-y-6">
         <div className="text-center">
           <div className="mb-4 flex justify-center">
             <BrandLogo href="/" priority className="h-12" />
           </div>
-          <h1 className="text-[24px] font-semibold tracking-tight text-[var(--karya-text-primary)]">
+          <h1 className="text-[24px] font-semibold tracking-tight text-[var(--absquare-text-primary)]">
             Create your ABsquareHR workspace
           </h1>
-          <p className="mt-1 text-[14px] text-[var(--karya-text-secondary)]">
+          <p className="mt-1 text-[14px] text-[var(--absquare-text-secondary)]">
             14-day trial • Multi-tenant PostgreSQL RLS isolation • India-hosted (Mumbai ap-south-1)
           </p>
         </div>
@@ -91,7 +91,7 @@ export default function SignupPage() {
           {serverError && (
             <div
               role="alert"
-              className="mb-4 flex items-start gap-2 rounded-[var(--karya-radius-sm)] border border-[var(--karya-danger-border)] bg-[var(--karya-danger-bg)] p-3 text-[13px] text-[var(--karya-danger-fg)]"
+              className="mb-4 flex items-start gap-2 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-danger-border)] bg-[var(--absquare-danger-bg)] p-3 text-[13px] text-[var(--absquare-danger-fg)]"
             >
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{serverError}</span>
@@ -147,13 +147,13 @@ export default function SignupPage() {
               <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="plan_code"
-                  className="text-[13px] font-medium text-[var(--karya-text-primary)]"
+                  className="text-[13px] font-medium text-[var(--absquare-text-primary)]"
                 >
                   Subscription Plan
                 </label>
                 <select
                   id="plan_code"
-                  className="h-10 w-full truncate rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+                  className="h-10 w-full truncate rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
                   {...register("plan_code")}
                 >
                   <option value="starter">Starter — ₹1,999/mo (+₹69/emp)</option>
@@ -170,9 +170,9 @@ export default function SignupPage() {
           </form>
         </Card>
 
-        <p className="text-center text-[13px] text-[var(--karya-text-secondary)]">
+        <p className="text-center text-[13px] text-[var(--absquare-text-secondary)]">
           Already have a workspace?{" "}
-          <Link href="/login" className="font-medium text-[var(--karya-brand)] hover:underline">
+          <Link href="/login" className="font-medium text-[var(--absquare-brand)] hover:underline">
             Sign in
           </Link>
         </p>

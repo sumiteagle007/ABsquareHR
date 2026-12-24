@@ -24,7 +24,7 @@ export function BrandLogo({
         className={cn("object-contain", compact ? "h-8 w-8" : "h-9 w-9")}
       />
       {compact ? null : (
-        <span className="text-base font-semibold tracking-tight text-[var(--karya-text-primary)]">
+        <span className="text-base font-semibold tracking-tight text-[var(--absquare-text-primary)]">
           ABsquareHR
         </span>
       )}

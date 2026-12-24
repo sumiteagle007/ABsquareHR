@@ -12,15 +12,15 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const variantClasses: Record<NonNullable<ButtonProps["variant"]>, string> = {
   primary:
-    "bg-[var(--karya-brand)] text-white hover:bg-[var(--karya-brand-hover)] shadow-xs border border-transparent",
+    "bg-[var(--absquare-brand)] text-white hover:bg-[var(--absquare-brand-hover)] shadow-xs border border-transparent",
   secondary:
-    "bg-[var(--karya-bg-subtle)] text-[var(--karya-text-primary)] hover:bg-[var(--karya-border-default)] border border-[var(--karya-border-default)]",
+    "bg-[var(--absquare-bg-subtle)] text-[var(--absquare-text-primary)] hover:bg-[var(--absquare-border-default)] border border-[var(--absquare-border-default)]",
   outline:
-    "bg-[var(--karya-bg-surface)] text-[var(--karya-text-primary)] hover:bg-[var(--karya-bg-subtle)] border border-[var(--karya-border-strong)] shadow-xs",
+    "bg-[var(--absquare-bg-surface)] text-[var(--absquare-text-primary)] hover:bg-[var(--absquare-bg-subtle)] border border-[var(--absquare-border-strong)] shadow-xs",
   ghost:
-    "bg-transparent text-[var(--karya-text-secondary)] hover:bg-[var(--karya-bg-subtle)] hover:text-[var(--karya-text-primary)] border border-transparent",
+    "bg-transparent text-[var(--absquare-text-secondary)] hover:bg-[var(--absquare-bg-subtle)] hover:text-[var(--absquare-text-primary)] border border-transparent",
   destructive:
-    "bg-[var(--karya-danger-fg)] text-white hover:opacity-90 shadow-xs border border-transparent",
+    "bg-[var(--absquare-danger-fg)] text-white hover:opacity-90 shadow-xs border border-transparent",
 };
 
 const sizeClasses: Record<NonNullable<ButtonProps["size"]>, string> = {

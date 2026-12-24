@@ -287,7 +287,7 @@ export default function ShiftsPage() {
                       required
                       value={assignShiftId}
                       onChange={(e) => setAssignShiftId(e.target.value)}
-                      className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-2 text-[13px]"
+                      className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
                     >
                       <option value="">Select shift</option>
                       {(shiftsQ.data ?? []).map((shift) => (
@@ -371,7 +371,7 @@ export default function ShiftsPage() {
                       required
                       value={rosterShiftId}
                       onChange={(e) => setRosterShiftId(e.target.value)}
-                      className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-2 text-[13px]"
+                      className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
                     >
                       <option value="">Select shift</option>
                       {(shiftsQ.data ?? []).map((shift) => (
@@ -450,7 +450,7 @@ export default function ShiftsPage() {
             <input type="checkbox" checked={nightLabel} onChange={(e) => setNightLabel(e.target.checked)} />
             Label as night shift for payroll
           </label>
-          <p className="text-[12px] text-[var(--karya-text-muted)]">
+          <p className="text-[12px] text-[var(--absquare-text-muted)]">
             A shift that ends at or before its start time crosses midnight, including Evening 15:00–00:00.
           </p>
           <div className="flex justify-end gap-2 pt-3">

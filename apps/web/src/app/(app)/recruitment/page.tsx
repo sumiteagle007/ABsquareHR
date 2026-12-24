@@ -657,7 +657,7 @@ export default function RecruitmentPage() {
       render: (r) => (
         <div>
           <div className="font-medium text-[13.5px]">{r.title}</div>
-          <div className="text-[12px] text-[var(--karya-text-secondary)]">
+          <div className="text-[12px] text-[var(--absquare-text-secondary)]">
             {formatLabel(r.employment_type)} • {formatLabel(r.work_mode)} • {r.experience_min_years}
             {r.experience_max_years ? `–${r.experience_max_years}` : "+"} yrs
           </div>
@@ -678,7 +678,7 @@ export default function RecruitmentPage() {
           {r.skills.slice(0, 3).map((s) => (
             <span
               key={s}
-              className="rounded bg-[var(--karya-bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--karya-text-secondary)]"
+              className="rounded bg-[var(--absquare-bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--absquare-text-secondary)]"
             >
               {s}
             </span>
@@ -743,7 +743,7 @@ export default function RecruitmentPage() {
       render: (r) => (
         <div>
           <div className="font-medium">{r.full_name}</div>
-          <div className="text-[12px] text-[var(--karya-text-secondary)]">{r.email}</div>
+          <div className="text-[12px] text-[var(--absquare-text-secondary)]">{r.email}</div>
         </div>
       ),
     },
@@ -791,7 +791,7 @@ export default function RecruitmentPage() {
             {r.overall_score}
           </span>
         ) : (
-          <span className="text-[var(--karya-text-muted)]">—</span>
+          <span className="text-[var(--absquare-text-muted)]">—</span>
         ),
     },
     {
@@ -810,7 +810,7 @@ export default function RecruitmentPage() {
       render: (r) => (
         <div>
           <div className="font-medium">{r.candidate_name}</div>
-          <div className="text-[12px] text-[var(--karya-text-secondary)]">{r.job_title}</div>
+          <div className="text-[12px] text-[var(--absquare-text-secondary)]">{r.job_title}</div>
         </div>
       ),
     },
@@ -820,7 +820,7 @@ export default function RecruitmentPage() {
       render: (r) => (
         <div>
           <div className="font-medium">{r.round_name}</div>
-          <div className="text-[12px] text-[var(--karya-text-secondary)]">
+          <div className="text-[12px] text-[var(--absquare-text-secondary)]">
             {formatLabel(r.mode)} • {r.duration_mins} mins
           </div>
         </div>
@@ -922,10 +922,10 @@ export default function RecruitmentPage() {
             {publicCareersPath && (
               <Card className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <div className="flex items-center gap-2.5 text-[13px]">
-                  <Globe className="h-4 w-4 text-[var(--karya-brand)]" />
+                  <Globe className="h-4 w-4 text-[var(--absquare-brand)]" />
                   <div>
                     <span className="font-medium">Hosted Public Careers Feed:</span>{" "}
-                    <code className="rounded bg-[var(--karya-bg-subtle)] px-1.5 py-0.5 text-[12px]">
+                    <code className="rounded bg-[var(--absquare-bg-subtle)] px-1.5 py-0.5 text-[12px]">
                       {publicCareersPath}
                     </code>
                   </div>
@@ -966,8 +966,8 @@ export default function RecruitmentPage() {
                   onClick={() => setStageFilter(st)}
                   className={`rounded-full border px-3 py-1 text-[12px] font-medium capitalize transition-colors ${
                     stageFilter === st
-                      ? "border-[var(--karya-brand)] bg-[var(--karya-brand-soft)] text-[var(--karya-brand)]"
-                      : "border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] text-[var(--karya-text-secondary)] hover:bg-[var(--karya-bg-subtle)]"
+                      ? "border-[var(--absquare-brand)] bg-[var(--absquare-brand-soft)] text-[var(--absquare-brand)]"
+                      : "border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] text-[var(--absquare-text-secondary)] hover:bg-[var(--absquare-bg-subtle)]"
                   }`}
                 >
                   {st}
@@ -1008,9 +1008,9 @@ export default function RecruitmentPage() {
           <div className="space-y-6">
             <div className="space-y-2.5">
               <h2 className="text-[15px] font-semibold">Manpower Requisitions</h2>
-              <Card className="divide-y divide-[var(--karya-border-default)]">
+              <Card className="divide-y divide-[var(--absquare-border-default)]">
                 {(requisitionsQ.data ?? []).length === 0 ? (
-                  <div className="p-8 text-center text-[13px] text-[var(--karya-text-muted)]">
+                  <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
                     No manpower requisitions raised yet.
                   </div>
                 ) : (
@@ -1021,7 +1021,7 @@ export default function RecruitmentPage() {
                     >
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[12px] text-[var(--karya-text-secondary)]">
+                          <span className="font-mono text-[12px] text-[var(--absquare-text-secondary)]">
                             {rq.req_code}
                           </span>
                           <span className="font-medium text-[14px]">{rq.title}</span>
@@ -1029,7 +1029,7 @@ export default function RecruitmentPage() {
                             {formatLabel(rq.status)}
                           </StatusBadge>
                         </div>
-                        <div className="mt-0.5 text-[12px] text-[var(--karya-text-secondary)]">
+                        <div className="mt-0.5 text-[12px] text-[var(--absquare-text-secondary)]">
                           Headcount: <span className="tabular-nums">{rq.hired_count}</span> /{" "}
                           <span className="tabular-nums">{rq.headcount}</span> hired
                           {canViewComp && (rq.budget_min_ctc || rq.budget_max_ctc)
@@ -1072,9 +1072,9 @@ export default function RecruitmentPage() {
                 <h2 className="text-[15px] font-semibold">
                   Job Offers &amp; Automatic Pre-Joiner Handoff
                 </h2>
-                <Card className="divide-y divide-[var(--karya-border-default)]">
+                <Card className="divide-y divide-[var(--absquare-border-default)]">
                   {(offersQ.data ?? []).length === 0 ? (
-                    <div className="p-8 text-center text-[13px] text-[var(--karya-text-muted)]">
+                    <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
                       No job offers issued yet. Select a candidate in the ATS pipeline to generate
                       an offer letter.
                     </div>
@@ -1086,7 +1086,7 @@ export default function RecruitmentPage() {
                       >
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-[12px] text-[var(--karya-text-secondary)]">
+                            <span className="font-mono text-[12px] text-[var(--absquare-text-secondary)]">
                               {of.offer_number}
                             </span>
                             <span className="font-medium text-[14px]">
@@ -1099,7 +1099,7 @@ export default function RecruitmentPage() {
                               <StatusBadge tone="success">Pre-Joiner Provisioned</StatusBadge>
                             )}
                           </div>
-                          <div className="mt-0.5 text-[12px] text-[var(--karya-text-secondary)]">
+                          <div className="mt-0.5 text-[12px] text-[var(--absquare-text-secondary)]">
                             Proposed DOJ: <span className="tabular-nums">{of.proposed_doj}</span>
                             {canViewComp && of.offered_annual_ctc
                               ? ` • Annual CTC: ₹${of.offered_annual_ctc}`
@@ -1148,7 +1148,7 @@ export default function RecruitmentPage() {
               <select
                 value={branchId}
                 onChange={(e) => setBranchId(e.target.value)}
-                className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
               >
                 {(branchesQ.data ?? []).map((b) => (
                   <option key={b.id} value={b.id}>
@@ -1162,7 +1162,7 @@ export default function RecruitmentPage() {
               <select
                 value={deptId}
                 onChange={(e) => setDeptId(e.target.value)}
-                className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
               >
                 {(deptsQ.data ?? []).map((d) => (
                   <option key={d.id} value={d.id}>
@@ -1176,7 +1176,7 @@ export default function RecruitmentPage() {
               <select
                 value={desigId}
                 onChange={(e) => setDesigId(e.target.value)}
-                className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
               >
                 {(desigsQ.data ?? []).map((d) => (
                   <option key={d.id} value={d.id}>
@@ -1241,7 +1241,7 @@ export default function RecruitmentPage() {
             <select
               value={jobReqId}
               onChange={(e) => setJobReqId(e.target.value)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
             >
               <option value="">— Standalone Job Opening —</option>
               {(requisitionsQ.data ?? [])
@@ -1268,7 +1268,7 @@ export default function RecruitmentPage() {
               <select
                 value={workMode}
                 onChange={(e) => setWorkMode(e.target.value as "onsite" | "hybrid" | "remote")}
-                className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
               >
                 <option value="onsite">Onsite</option>
                 <option value="hybrid">Hybrid</option>
@@ -1289,7 +1289,7 @@ export default function RecruitmentPage() {
                       | "consultant"
                   )
                 }
-                className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
               >
                 <option value="full_time">Full Time</option>
                 <option value="contract">Contract</option>
@@ -1337,7 +1337,7 @@ export default function RecruitmentPage() {
               value={jobDesc}
               onChange={(e) => setJobDesc(e.target.value)}
               placeholder="Responsibilities, must-have skills, and team impact..."
-              className="rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-3 text-[13px]"
+              className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-3 text-[13px]"
             />
           </div>
 
@@ -1434,15 +1434,15 @@ export default function RecruitmentPage() {
       >
         {selectedCandidate && (
           <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--karya-radius-md)] bg-[var(--karya-bg-subtle)] px-4 py-3 text-[13px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--absquare-radius-md)] bg-[var(--absquare-bg-subtle)] px-4 py-3 text-[13px]">
               <div>
-                <span className="text-[var(--karya-text-secondary)]">Current Stage:</span>{" "}
+                <span className="text-[var(--absquare-text-secondary)]">Current Stage:</span>{" "}
                 <StatusBadge tone={statusTone[selectedCandidate.stage] ?? "neutral"}>
                   {formatLabel(selectedCandidate.stage)}
                 </StatusBadge>
               </div>
               <div>
-                <span className="text-[var(--karya-text-secondary)]">Overall Rating:</span>{" "}
+                <span className="text-[var(--absquare-text-secondary)]">Overall Rating:</span>{" "}
                 <span className="tabular-nums font-semibold">
                   {selectedCandidate.overall_score ? `${selectedCandidate.overall_score} ★` : "—"}
                 </span>
@@ -1458,7 +1458,7 @@ export default function RecruitmentPage() {
                     <select
                       value={nextStage}
                       onChange={(e) => setNextStage(e.target.value)}
-                      className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+                      className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
                     >
                       {PIPELINE_STAGES.filter((s) => s !== "all" && s !== "hired").map((s) => (
                         <option key={s} value={s}>
@@ -1491,7 +1491,7 @@ export default function RecruitmentPage() {
             {canEdit && selectedCandidate.stage !== "hired" && (
               <Card className="space-y-3 p-4">
                 <h3 className="flex items-center gap-2 text-[14px] font-semibold">
-                  <CalendarClock className="h-4 w-4 text-[var(--karya-brand)]" />
+                  <CalendarClock className="h-4 w-4 text-[var(--absquare-brand)]" />
                   <span>2. Schedule Interview Round</span>
                 </h3>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1518,7 +1518,7 @@ export default function RecruitmentPage() {
                       onChange={(e) =>
                         setInterviewMode(e.target.value as "video" | "in_person" | "phone")
                       }
-                      className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+                      className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
                     >
                       <option value="video">Video Meet</option>
                       <option value="in_person">In Person</option>
@@ -1547,7 +1547,7 @@ export default function RecruitmentPage() {
             {canCreate && canViewComp && selectedCandidate.stage !== "hired" && (
               <Card className="space-y-3 p-4">
                 <h3 className="flex items-center gap-2 text-[14px] font-semibold">
-                  <Award className="h-4 w-4 text-[var(--karya-brand)]" />
+                  <Award className="h-4 w-4 text-[var(--absquare-brand)]" />
                   <span>3. Issue Job Offer &amp; Candidate Acceptance Link</span>
                 </h3>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -1580,7 +1580,7 @@ export default function RecruitmentPage() {
                 </Button>
 
                 {latestIssuedToken && (
-                  <div className="rounded-[var(--karya-radius-sm)] border border-emerald-200 bg-emerald-50/70 p-3 text-[12px] text-emerald-950">
+                  <div className="rounded-[var(--absquare-radius-sm)] border border-emerald-200 bg-emerald-50/70 p-3 text-[12px] text-emerald-950">
                     <div className="font-semibold">
                       Offer {latestIssuedToken.offerNumber} generated!
                     </div>
@@ -1640,7 +1640,7 @@ export default function RecruitmentPage() {
               onChange={(e) =>
                 setScoreRec(e.target.value as "strong_hire" | "hire" | "hold" | "no_hire")
               }
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
             >
               <option value="strong_hire">Strong Hire</option>
               <option value="hire">Hire</option>
@@ -1656,7 +1656,7 @@ export default function RecruitmentPage() {
               value={scoreFeedback}
               onChange={(e) => setScoreFeedback(e.target.value)}
               placeholder="Strengths observed, areas of concern, and role level fit..."
-              className="rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-3 text-[13px]"
+              className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-3 text-[13px]"
             />
           </div>
 

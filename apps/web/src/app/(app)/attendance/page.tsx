@@ -321,7 +321,7 @@ export default function AttendancePage() {
             render: (r: DailyItem) => (
               <span>
                 {r.employee_name}
-                <span className="ml-2 whitespace-nowrap font-mono text-[12px] text-[var(--karya-text-muted)]">{r.emp_code}</span>
+                <span className="ml-2 whitespace-nowrap font-mono text-[12px] text-[var(--absquare-text-muted)]">{r.emp_code}</span>
               </span>
             ),
           } satisfies DataColumn<DailyItem>,
@@ -378,7 +378,7 @@ export default function AttendancePage() {
     <AppShell>
       <div className="space-y-5">
         {queued.length > 0 && (
-          <div className="flex items-center justify-between rounded-[var(--karya-radius-md)] border border-[var(--karya-warning-border)] bg-[var(--karya-warning-bg)] px-4 py-3 text-[13px] text-[var(--karya-warning-fg)]">
+          <div className="flex items-center justify-between rounded-[var(--absquare-radius-md)] border border-[var(--absquare-warning-border)] bg-[var(--absquare-warning-bg)] px-4 py-3 text-[13px] text-[var(--absquare-warning-fg)]">
             <span className="flex items-center gap-2 font-medium">
               <CloudOff className="h-4 w-4" aria-hidden="true" />
               {queued.length} offline punch(es) pending sync
@@ -432,7 +432,7 @@ export default function AttendancePage() {
                   id="team-employee"
                   value={employeeFilter}
                   onChange={(e) => setEmployeeFilter(e.target.value)}
-                  className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
                 >
                   <option value="">All employees</option>
                   {(teamMembersQ.data ?? []).map((member) => (
@@ -448,7 +448,7 @@ export default function AttendancePage() {
                   id="team-shift"
                   value={shiftFilter}
                   onChange={(e) => setShiftFilter(e.target.value)}
-                  className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
                 >
                   <option value="">Day and night</option>
                   <option value="day">Day</option>
@@ -466,7 +466,7 @@ export default function AttendancePage() {
 
         {view === "summary" && scope === "self" && !me?.employee_id && (
           <Card>
-            <p className="text-[14px] text-[var(--karya-text-secondary)]">
+            <p className="text-[14px] text-[var(--absquare-text-secondary)]">
               Punch In and Punch Out appear after this login is linked to an employee profile.
             </p>
           </Card>
@@ -477,10 +477,10 @@ export default function AttendancePage() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
               <h2 className="flex items-center gap-2 text-[16px] font-semibold">
-                <Clock className="h-4 w-4 text-[var(--karya-brand)]" aria-hidden="true" />
+                <Clock className="h-4 w-4 text-[var(--absquare-brand)]" aria-hidden="true" />
                 Active duty window
               </h2>
-              <label className="inline-flex items-center gap-2 text-[13px] text-[var(--karya-text-secondary)]">
+              <label className="inline-flex items-center gap-2 text-[13px] text-[var(--absquare-text-secondary)]">
                 <input
                   type="checkbox"
                   checked={isWfh}
@@ -538,7 +538,7 @@ export default function AttendancePage() {
             <Input label="Correct In Time" type="time" required value={regIn} onChange={(e) => setRegIn(e.target.value)} />
             <Input label="Correct Out Time" type="time" required value={regOut} onChange={(e) => setRegOut(e.target.value)} />
           </div>
-          <p className="text-[12px] text-[var(--karya-text-muted)]">
+          <p className="text-[12px] text-[var(--absquare-text-muted)]">
             If the out time is earlier than the in time, it is stored on the next calendar day for Evening and Night shifts.
           </p>
           <Input

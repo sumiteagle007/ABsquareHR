@@ -42,17 +42,17 @@ export function MobileMenu({
   return (
     <div className="fixed inset-0 z-50 md:hidden">
       <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <aside className="absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col bg-[var(--karya-bg-surface)] pb-[calc(4.5rem+env(safe-area-inset-bottom))] shadow-lg">
-        <div className="border-b border-[var(--karya-border-default)] px-4 pb-4 pt-5">
+      <aside className="absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col bg-[var(--absquare-bg-surface)] pb-[calc(4.5rem+env(safe-area-inset-bottom))] shadow-lg">
+        <div className="border-b border-[var(--absquare-border-default)] px-4 pb-4 pt-5">
           <BrandLogo href="/dashboard" className="h-8" />
           <div className="mt-4 flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--karya-brand-soft)] text-[14px] font-semibold text-[var(--karya-brand)]">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--absquare-brand-soft)] text-[14px] font-semibold text-[var(--absquare-brand)]">
               {initials(me?.full_name ?? "")}
             </span>
             <div className="min-w-0">
               <p className="truncate text-[15px] font-semibold">{me?.full_name}</p>
               {role && (
-                <span className="mt-1 inline-flex rounded-full bg-[var(--karya-bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--karya-text-secondary)]">
+                <span className="mt-1 inline-flex rounded-full bg-[var(--absquare-bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--absquare-text-secondary)]">
                   {formatLabel(role)}
                 </span>
               )}
@@ -67,7 +67,7 @@ export function MobileMenu({
                 key={item.id}
                 href={item.href}
                 onClick={onClose}
-                className="flex min-h-[46px] items-center gap-3 px-4 text-[15px] text-[var(--karya-text-primary)]"
+                className="flex min-h-[46px] items-center gap-3 px-4 text-[15px] text-[var(--absquare-text-primary)]"
               >
                 <IconBadge domain={item.domain} size="nav">
                   <Icon size={18} weight="duotone" aria-hidden="true" />
@@ -80,7 +80,7 @@ export function MobileMenu({
         <button
           type="button"
           onClick={onLogout}
-          className="flex min-h-[52px] items-center gap-3 border-t border-[var(--karya-border-default)] px-4 text-[15px] font-medium text-[var(--karya-danger-fg)]"
+          className="flex min-h-[52px] items-center gap-3 border-t border-[var(--absquare-border-default)] px-4 text-[15px] font-medium text-[var(--absquare-danger-fg)]"
         >
           <SignOut size={18} aria-hidden="true" />
           Sign out

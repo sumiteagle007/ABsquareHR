@@ -41,15 +41,15 @@ export function Drawer({
       <div
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "flex h-[100dvh] w-full flex-col border-l border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] shadow-lg sm:h-full",
+          "flex h-[100dvh] w-full flex-col border-l border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] shadow-lg sm:h-full",
           width === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg"
         )}
       >
-        <div className="flex items-start justify-between border-b border-[var(--karya-border-default)] px-5 py-4">
+        <div className="flex items-start justify-between border-b border-[var(--absquare-border-default)] px-5 py-4">
           <div>
-            <h2 className="text-[18px] font-semibold text-[var(--karya-text-primary)]">{title}</h2>
+            <h2 className="text-[18px] font-semibold text-[var(--absquare-text-primary)]">{title}</h2>
             {description && (
-              <p className="mt-0.5 text-[13px] text-[var(--karya-text-secondary)]">
+              <p className="mt-0.5 text-[13px] text-[var(--absquare-text-secondary)]">
                 {description}
               </p>
             )}
@@ -58,7 +58,7 @@ export function Drawer({
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--karya-text-muted)] hover:bg-[var(--karya-bg-subtle)] sm:h-9 sm:w-9"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--absquare-text-muted)] hover:bg-[var(--absquare-bg-subtle)] sm:h-9 sm:w-9"
           >
             <X className="h-4 w-4" />
           </button>

@@ -440,10 +440,10 @@ export default function OrganizationPage() {
         {tab === "settings" && settingsQ.data && (
           <Card>
             <h2 className="text-[16px] font-semibold">Optional Organizational Dimensions</h2>
-            <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">
+            <p className="mt-1 text-[13px] text-[var(--absquare-text-secondary)]">
               Keep your workspace lean on Day 1, and unlock extra hierarchy fields as you scale.
             </p>
-            <div className="mt-4 divide-y divide-[var(--karya-border-default)]">
+            <div className="mt-4 divide-y divide-[var(--absquare-border-default)]">
               {(
                 [
                   ["enable_grades", "Grades / Bands", "Enable job grades for leave and expense limits"],
@@ -455,14 +455,14 @@ export default function OrganizationPage() {
                 <div key={key} className="flex items-center justify-between py-3">
                   <div>
                     <p className="text-[14px] font-medium">{title}</p>
-                    <p className="text-[12px] text-[var(--karya-text-secondary)]">{desc}</p>
+                    <p className="text-[12px] text-[var(--absquare-text-secondary)]">{desc}</p>
                   </div>
                   <input
                     type="checkbox"
                     aria-label={title}
                     checked={settingsQ.data[key]}
                     onChange={(e) => toggleSetting.mutate({ [key]: e.target.checked })}
-                    className="h-5 w-5 accent-[var(--karya-brand)]"
+                    className="h-5 w-5 accent-[var(--absquare-brand)]"
                   />
                 </div>
               ))}
@@ -508,7 +508,7 @@ export default function OrganizationPage() {
             onChange={(e) => setName(e.target.value)}
           />
           {locationError && tab !== "branches" ? (
-            <p role="alert" className="text-[12px] text-[var(--karya-danger-fg)]">
+            <p role="alert" className="text-[12px] text-[var(--absquare-danger-fg)]">
               {locationError}
             </p>
           ) : null}
@@ -547,7 +547,7 @@ export default function OrganizationPage() {
                 onChange={(e) =>
                   setDayBasis(e.target.value as "calendar_days" | "fixed_30" | "working_days")
                 }
-                className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-3 text-[14px]"
+                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-3 text-[14px]"
               >
                 <option value="calendar_days">Calendar Days (28/29/30/31)</option>
                 <option value="fixed_30">Fixed 30 Days</option>
@@ -585,7 +585,7 @@ export default function OrganizationPage() {
           }}
           className="space-y-4"
         >
-          <p className="text-[13px] text-[var(--karya-text-secondary)]">
+          <p className="text-[13px] text-[var(--absquare-text-secondary)]">
             Save the office coordinates and punch radius. Employees can punch in and punch out only
             within this distance, unless the punch is marked work from home.
           </p>
@@ -682,10 +682,10 @@ function BranchLocationFields({
   onUseCurrentLocation: () => void;
 }) {
   return (
-    <div className="space-y-3 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] p-3">
+    <div className="space-y-3 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-3">
       <div>
         <p className="text-[13px] font-medium">Office coordinates</p>
-        <p className="text-[12px] text-[var(--karya-text-muted)]">
+        <p className="text-[12px] text-[var(--absquare-text-muted)]">
           Required for punch in and punch out. The default radius is 100 metres.
         </p>
       </div>
@@ -717,7 +717,7 @@ function BranchLocationFields({
         helperText="Office punches are accepted inside this distance from the saved point."
       />
       {error ? (
-        <p role="alert" className="text-[12px] text-[var(--karya-danger-fg)]">
+        <p role="alert" className="text-[12px] text-[var(--absquare-danger-fg)]">
           {error}
         </p>
       ) : null}

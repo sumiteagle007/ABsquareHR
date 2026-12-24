@@ -5,11 +5,11 @@ export type IconDomain = "core" | "talent" | "time" | "absence" | "ops";
 export type IconBadgeSize = "nav" | "kpi";
 
 const domainClass: Record<IconDomain, string> = {
-  core: "bg-[var(--karya-domain-core-bg)] text-[var(--karya-domain-core-fg)]",
-  talent: "bg-[var(--karya-domain-talent-bg)] text-[var(--karya-domain-talent-fg)]",
-  time: "bg-[var(--karya-domain-time-bg)] text-[var(--karya-domain-time-fg)]",
-  absence: "bg-[var(--karya-domain-absence-bg)] text-[var(--karya-domain-absence-fg)]",
-  ops: "bg-[var(--karya-domain-ops-bg)] text-[var(--karya-domain-ops-fg)]",
+  core: "bg-[var(--absquare-domain-core-bg)] text-[var(--absquare-domain-core-fg)]",
+  talent: "bg-[var(--absquare-domain-talent-bg)] text-[var(--absquare-domain-talent-fg)]",
+  time: "bg-[var(--absquare-domain-time-bg)] text-[var(--absquare-domain-time-fg)]",
+  absence: "bg-[var(--absquare-domain-absence-bg)] text-[var(--absquare-domain-absence-fg)]",
+  ops: "bg-[var(--absquare-domain-ops-bg)] text-[var(--absquare-domain-ops-fg)]",
 };
 
 export function IconBadge({
@@ -30,7 +30,7 @@ export function IconBadge({
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-lg",
         size === "nav" ? "h-8 w-8" : "h-10 w-10",
-        active ? "bg-[var(--karya-brand)] text-white" : domainClass[domain],
+        active ? "bg-[var(--absquare-brand)] text-white" : domainClass[domain],
         className
       )}
     >

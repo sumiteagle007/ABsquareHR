@@ -270,7 +270,7 @@ export default function EmployeesPage() {
           <p className="font-medium">
             {r.first_name} {r.last_name}
           </p>
-          <p className="text-[12px] text-[var(--karya-text-muted)]">{r.work_email}</p>
+          <p className="text-[12px] text-[var(--absquare-text-muted)]">{r.work_email}</p>
         </div>
       ),
     },
@@ -322,7 +322,7 @@ export default function EmployeesPage() {
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[220px] max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[var(--karya-text-muted)]" />
+            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[var(--absquare-text-muted)]" />
             <input
               value={search}
               onChange={(e) => {
@@ -330,7 +330,7 @@ export default function EmployeesPage() {
                 setPage(1);
               }}
               placeholder="Search name, EMP ID, or email..."
-              className="h-10 w-full rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] pl-9 pr-3 text-[14px]"
+              className="h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] pl-9 pr-3 text-[14px]"
             />
           </div>
           <select
@@ -340,7 +340,7 @@ export default function EmployeesPage() {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+            className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
           >
             <option value="">All Statuses</option>
             <option value="probation">Probation</option>
@@ -401,7 +401,7 @@ export default function EmployeesPage() {
               required
               value={branchId}
               onChange={(e) => setBranchId(e.target.value)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-2 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
             >
               <option value="">Select Branch*</option>
               {(branchesQ.data ?? []).map((b) => (
@@ -413,7 +413,7 @@ export default function EmployeesPage() {
               required
               value={deptId}
               onChange={(e) => setDeptId(e.target.value)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-2 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
             >
               <option value="">Select Dept*</option>
               {(deptsQ.data ?? []).map((d) => (
@@ -425,7 +425,7 @@ export default function EmployeesPage() {
               required
               value={desigId}
               onChange={(e) => setDesigId(e.target.value)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-2 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
             >
               <option value="">Select Role*</option>
               {(desigsQ.data ?? []).map((ds) => (
@@ -442,7 +442,7 @@ export default function EmployeesPage() {
               id="add-shift"
               value={shiftId}
               onChange={(e) => setShiftId(e.target.value)}
-              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-2 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
             >
               <option value="">Use company policy shift</option>
               {(shiftsQ.data ?? []).map((shift) => (
@@ -465,7 +465,7 @@ export default function EmployeesPage() {
             }))}
             onChange={setManagerId}
           />
-          <p className="text-[12px] text-[var(--karya-text-muted)]">
+          <p className="text-[12px] text-[var(--absquare-text-muted)]">
             Required for every role except Company Owner.
           </p>
 
@@ -477,13 +477,13 @@ export default function EmployeesPage() {
             onChange={(e) => setAnnualCtc(e.target.value)}
           />
 
-          <div className="space-y-3 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-subtle)] p-3">
+          <div className="space-y-3 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-subtle)] p-3">
             <label className="flex items-center gap-2 text-[13px] font-medium">
               <input
                 type="checkbox"
                 checked={provisionLogin}
                 onChange={(e) => setProvisionLogin(e.target.checked)}
-                className="h-4 w-4 rounded border-[var(--karya-border-default)]"
+                className="h-4 w-4 rounded border-[var(--absquare-border-default)]"
               />
               <span>Provision workspace login &amp; role immediately</span>
             </label>
@@ -504,7 +504,7 @@ export default function EmployeesPage() {
                     aria-label="Workspace Role"
                     value={roleCode}
                     onChange={(e) => setRoleCode(e.target.value)}
-                    className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-2 text-[13px]"
+                    className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 text-[13px]"
                   >
                     <option value="employee">Employee (ESS)</option>
                     <option value="team_leader">Team Leader</option>
@@ -557,7 +557,7 @@ export default function EmployeesPage() {
               const f = e.target.files?.[0];
               if (f) void handleFileUpload(f);
             }}
-            className="block w-full rounded-[var(--karya-radius-sm)] border border-dashed border-[var(--karya-border-strong)] p-4 text-[13px]"
+            className="block w-full rounded-[var(--absquare-radius-sm)] border border-dashed border-[var(--absquare-border-strong)] p-4 text-[13px]"
           />
 
           {preview && (
@@ -569,7 +569,7 @@ export default function EmployeesPage() {
                 </StatusBadge>
               </div>
               {preview.errors.length > 0 && (
-                <ul className="max-h-48 space-y-1 overflow-y-auto rounded bg-[var(--karya-danger-bg)] p-3 text-[12px] text-[var(--karya-danger-fg)]">
+                <ul className="max-h-48 space-y-1 overflow-y-auto rounded bg-[var(--absquare-danger-bg)] p-3 text-[12px] text-[var(--absquare-danger-fg)]">
                   {preview.errors.map((er, i) => (
                     <li key={i}>
                       Row {er.row_number} ({er.field}): {er.message}

@@ -4,110 +4,110 @@
 
 :root {
   /* Surfaces & Borders */
-  --karya-bg-canvas: #fff8f2;
-  --karya-bg-surface: #ffffff;
-  --karya-bg-subtle: #f8efe6;
-  --karya-border-default: #eadfd4;
-  --karya-border-strong: #d9cbbd;
+  --absquare-bg-canvas: #fff8f2;
+  --absquare-bg-surface: #ffffff;
+  --absquare-bg-subtle: #f8efe6;
+  --absquare-border-default: #eadfd4;
+  --absquare-border-strong: #d9cbbd;
 
   /* Typography */
-  --karya-text-primary: #071426;
-  --karya-text-secondary: #3d4c60;
-  --karya-text-muted: #657386;
+  --absquare-text-primary: #071426;
+  --absquare-text-secondary: #3d4c60;
+  --absquare-text-muted: #657386;
 
   /* Brand & Semantic */
-  --karya-brand: #071426;
-  --karya-brand-hover: #0e213b;
-  --karya-brand-soft: #fff8f2;
-  --karya-accent: #f04419;
+  --absquare-brand: #071426;
+  --absquare-brand-hover: #0e213b;
+  --absquare-brand-soft: #fff8f2;
+  --absquare-accent: #f04419;
 
-  --karya-success-fg: #065f46;
-  --karya-success-bg: #ecfdf5;
-  --karya-success-border: #a7f3d0;
-  --karya-warning-fg: #92400e;
-  --karya-warning-bg: #fffbeb;
-  --karya-warning-border: #fde68a;
-  --karya-danger-fg: #991b1b;
-  --karya-danger-bg: #fef2f2;
-  --karya-danger-border: #fecaca;
-  --karya-info-fg: #1e40af;
-  --karya-info-bg: #eff6ff;
-  --karya-info-border: #bfdbfe;
+  --absquare-success-fg: #065f46;
+  --absquare-success-bg: #ecfdf5;
+  --absquare-success-border: #a7f3d0;
+  --absquare-warning-fg: #92400e;
+  --absquare-warning-bg: #fffbeb;
+  --absquare-warning-border: #fde68a;
+  --absquare-danger-fg: #991b1b;
+  --absquare-danger-bg: #fef2f2;
+  --absquare-danger-border: #fecaca;
+  --absquare-info-fg: #1e40af;
+  --absquare-info-bg: #eff6ff;
+  --absquare-info-border: #bfdbfe;
 
   /* Focus Ring (WCAG 2.2 AA) */
-  --karya-focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #071426;
+  --absquare-focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #071426;
 
   /* Radii & Motion */
-  --karya-radius-sm: 6px;
-  --karya-radius-md: 8px;
-  --karya-radius-lg: 12px;
-  --karya-radius-xl: 16px;
+  --absquare-radius-sm: 6px;
+  --absquare-radius-md: 8px;
+  --absquare-radius-lg: 12px;
+  --absquare-radius-xl: 16px;
 
   /* Domain tints for icon squircles */
-  --karya-domain-core-bg: #fff8f2;
-  --karya-domain-core-fg: #071426;
-  --karya-domain-talent-bg: #ecfeff;
-  --karya-domain-talent-fg: #0f766e;
-  --karya-domain-time-bg: #eff6ff;
-  --karya-domain-time-fg: #1d4ed8;
-  --karya-domain-absence-bg: #fffbeb;
-  --karya-domain-absence-fg: #92400e;
-  --karya-domain-ops-bg: #fff8f2;
-  --karya-domain-ops-fg: #0e213b;
-  --karya-ease-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
-  --karya-ease-panel: 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  --absquare-domain-core-bg: #fff8f2;
+  --absquare-domain-core-fg: #071426;
+  --absquare-domain-talent-bg: #ecfeff;
+  --absquare-domain-talent-fg: #0f766e;
+  --absquare-domain-time-bg: #eff6ff;
+  --absquare-domain-time-fg: #1d4ed8;
+  --absquare-domain-absence-bg: #fffbeb;
+  --absquare-domain-absence-fg: #92400e;
+  --absquare-domain-ops-bg: #fff8f2;
+  --absquare-domain-ops-fg: #0e213b;
+  --absquare-ease-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
+  --absquare-ease-panel: 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 [data-theme="dark"] {
-  --karya-bg-canvas: #071426;
-  --karya-bg-surface: #0e213b;
-  --karya-bg-subtle: #163154;
-  --karya-border-default: #1c3b63;
-  --karya-border-strong: #2a4d7a;
-  --karya-text-primary: #fff8f2;
-  --karya-text-secondary: #d7e3f0;
-  --karya-text-muted: #9fb0c3;
-  --karya-brand: #00a8d8;
-  --karya-brand-hover: #33b9e0;
-  --karya-brand-soft: rgba(0, 168, 216, 0.16);
-  --karya-domain-core-bg: rgba(0, 168, 216, 0.16);
-  --karya-domain-core-fg: #9be4f6;
-  --karya-domain-talent-bg: rgba(45, 212, 191, 0.14);
-  --karya-domain-talent-fg: #5eead4;
-  --karya-domain-time-bg: rgba(96, 165, 250, 0.16);
-  --karya-domain-time-fg: #93c5fd;
-  --karya-domain-absence-bg: rgba(251, 191, 36, 0.14);
-  --karya-domain-absence-fg: #fcd34d;
-  --karya-domain-ops-bg: rgba(129, 140, 248, 0.16);
-  --karya-domain-ops-fg: #c7d2fe;
+  --absquare-bg-canvas: #071426;
+  --absquare-bg-surface: #0e213b;
+  --absquare-bg-subtle: #163154;
+  --absquare-border-default: #1c3b63;
+  --absquare-border-strong: #2a4d7a;
+  --absquare-text-primary: #fff8f2;
+  --absquare-text-secondary: #d7e3f0;
+  --absquare-text-muted: #9fb0c3;
+  --absquare-brand: #00a8d8;
+  --absquare-brand-hover: #33b9e0;
+  --absquare-brand-soft: rgba(0, 168, 216, 0.16);
+  --absquare-domain-core-bg: rgba(0, 168, 216, 0.16);
+  --absquare-domain-core-fg: #9be4f6;
+  --absquare-domain-talent-bg: rgba(45, 212, 191, 0.14);
+  --absquare-domain-talent-fg: #5eead4;
+  --absquare-domain-time-bg: rgba(96, 165, 250, 0.16);
+  --absquare-domain-time-fg: #93c5fd;
+  --absquare-domain-absence-bg: rgba(251, 191, 36, 0.14);
+  --absquare-domain-absence-fg: #fcd34d;
+  --absquare-domain-ops-bg: rgba(129, 140, 248, 0.16);
+  --absquare-domain-ops-fg: #c7d2fe;
 }
 
 body {
-  background-color: var(--karya-bg-canvas);
-  color: var(--karya-text-primary);
+  background-color: var(--absquare-bg-canvas);
+  color: var(--absquare-text-primary);
   font-feature-settings: "cv05" 1;
   -webkit-font-smoothing: antialiased;
 }
 
 .tabular-nums,
-.karya-numeric {
+.absquare-numeric {
   font-variant-numeric: tabular-nums;
 }
 
-.karya-page-title {
+.absquare-page-title {
   font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.25;
 }
 
-.karya-section-title {
+.absquare-section-title {
   font-size: 16px;
   font-weight: 600;
   line-height: 1.35;
 }
 
-.karya-kpi-value {
+.absquare-kpi-value {
   font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -117,7 +117,7 @@ body {
 
 :focus-visible {
   outline: none;
-  box-shadow: var(--karya-focus-ring);
+  box-shadow: var(--absquare-focus-ring);
 }
 
 @media (prefers-reduced-motion: reduce) {

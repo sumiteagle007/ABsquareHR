@@ -81,7 +81,7 @@ export function CommandPalette({
     >
       <Command
         label="Command palette"
-        className="w-full max-w-lg overflow-hidden rounded-xl border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] shadow-lg"
+        className="w-full max-w-lg overflow-hidden rounded-xl border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] shadow-lg"
         onClick={(event) => event.stopPropagation()}
       >
         <Command.Input
@@ -89,10 +89,10 @@ export function CommandPalette({
           value={query}
           onValueChange={setQuery}
           placeholder="Search pages, employees, actions..."
-          className="h-12 w-full border-b border-[var(--karya-border-default)] bg-transparent px-4 text-[14px] outline-none"
+          className="h-12 w-full border-b border-[var(--absquare-border-default)] bg-transparent px-4 text-[14px] outline-none"
         />
         <Command.List className="max-h-80 overflow-y-auto p-2">
-          <Command.Empty className="px-3 py-6 text-center text-[13px] text-[var(--karya-text-muted)]">
+          <Command.Empty className="px-3 py-6 text-center text-[13px] text-[var(--absquare-text-muted)]">
             No authorized destinations match “{query}”.
           </Command.Empty>
           <Command.Group heading="Actions">
@@ -101,7 +101,7 @@ export function CommandPalette({
                 key={action.id}
                 value={action.label}
                 onSelect={() => go(action.href)}
-                className="cursor-pointer rounded-lg px-3 py-2 text-[13px] aria-selected:bg-[var(--karya-bg-subtle)]"
+                className="cursor-pointer rounded-lg px-3 py-2 text-[13px] aria-selected:bg-[var(--absquare-bg-subtle)]"
               >
                 {action.label}
               </Command.Item>
@@ -114,10 +114,10 @@ export function CommandPalette({
                   key={`${hit.kind}-${hit.id}`}
                   value={`${hit.title} ${hit.subtitle}`}
                   onSelect={() => go(hit.href)}
-                  className="cursor-pointer rounded-lg px-3 py-2 text-[13px] aria-selected:bg-[var(--karya-bg-subtle)]"
+                  className="cursor-pointer rounded-lg px-3 py-2 text-[13px] aria-selected:bg-[var(--absquare-bg-subtle)]"
                 >
                   <div className="font-medium">{hit.title}</div>
-                  <div className="text-[11px] text-[var(--karya-text-muted)]">{hit.subtitle}</div>
+                  <div className="text-[11px] text-[var(--absquare-text-muted)]">{hit.subtitle}</div>
                 </Command.Item>
               ))}
             </Command.Group>
@@ -128,7 +128,7 @@ export function CommandPalette({
                 key={item.id}
                 value={item.label}
                 onSelect={() => go(item.href)}
-                className="cursor-pointer rounded-lg px-3 py-2 text-[13px] aria-selected:bg-[var(--karya-bg-subtle)]"
+                className="cursor-pointer rounded-lg px-3 py-2 text-[13px] aria-selected:bg-[var(--absquare-bg-subtle)]"
               >
                 {item.label}
               </Command.Item>

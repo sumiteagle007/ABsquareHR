@@ -44,7 +44,7 @@ interface HolidayPreview {
 }
 
 const selectClass =
-  "h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]";
+  "h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]";
 
 export default function HolidaysPage() {
   const { token, me } = useAuth();
@@ -231,9 +231,9 @@ export default function HolidaysPage() {
 
         <Card>
           {holidaysQ.isLoading ? (
-            <p className="text-[13px] text-[var(--karya-text-muted)]">Loading holidays…</p>
+            <p className="text-[13px] text-[var(--absquare-text-muted)]">Loading holidays…</p>
           ) : holidaysQ.isError ? (
-            <p className="text-[13px] text-[var(--karya-danger-fg)]">
+            <p className="text-[13px] text-[var(--absquare-danger-fg)]">
               {holidaysQ.error instanceof ApiError ? holidaysQ.error.message : "Could not load holidays."}
             </p>
           ) : holidays.length === 0 ? (
@@ -255,15 +255,15 @@ export default function HolidaysPage() {
                 }, {})
               ).map(([month, items]) => (
                 <section key={month}>
-                  <h2 className="karya-section-title">{month}</h2>
-                  <ul className="mt-2 divide-y divide-[var(--karya-border-default)]">
+                  <h2 className="absquare-section-title">{month}</h2>
+                  <ul className="mt-2 divide-y divide-[var(--absquare-border-default)]">
                     {items.map((holiday) => {
                       const upcoming = holiday.holiday_date >= new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
                       return (
                         <li key={holiday.id} className="flex items-center justify-between gap-3 py-3">
                           <div>
                             <p className="text-[14px] font-medium">{holiday.name}</p>
-                            <p className="text-[12px] text-[var(--karya-text-secondary)]">
+                            <p className="text-[12px] text-[var(--absquare-text-secondary)]">
                               {holiday.holiday_date}
                               {" · "}
                               {holiday.branch_name ?? "All branches"}
@@ -376,7 +376,7 @@ export default function HolidaysPage() {
               </span>
             </Button>
           </div>
-          <p className="text-[13px] text-[var(--karya-text-secondary)]">
+          <p className="text-[13px] text-[var(--absquare-text-secondary)]">
             Use columns holiday_date, name, branch_name, and is_optional. Leave branch_name blank
             for every office. Match branch_name to a branch already created under Organization.
           </p>
@@ -390,12 +390,12 @@ export default function HolidaysPage() {
               if (file) void uploadFile(file);
               event.currentTarget.value = "";
             }}
-            className="block w-full rounded-[var(--karya-radius-sm)] border border-dashed border-[var(--karya-border-strong)] p-4 text-[13px]"
+            className="block w-full rounded-[var(--absquare-radius-sm)] border border-dashed border-[var(--absquare-border-strong)] p-4 text-[13px]"
           />
           {uploadName && (
-            <p className="text-[13px] text-[var(--karya-text-secondary)]">Selected file: {uploadName}</p>
+            <p className="text-[13px] text-[var(--absquare-text-secondary)]">Selected file: {uploadName}</p>
           )}
-          {uploading && <p className="text-[13px] text-[var(--karya-text-muted)]">Checking the file…</p>}
+          {uploading && <p className="text-[13px] text-[var(--absquare-text-muted)]">Checking the file…</p>}
           {preview && (
             <div className="space-y-3">
               <div className="flex gap-3 text-[13px]">
@@ -405,7 +405,7 @@ export default function HolidaysPage() {
                 </StatusBadge>
               </div>
               {preview.errors.length > 0 && (
-                <ul className="max-h-48 space-y-1 overflow-y-auto rounded bg-[var(--karya-danger-bg)] p-3 text-[12px] text-[var(--karya-danger-fg)]">
+                <ul className="max-h-48 space-y-1 overflow-y-auto rounded bg-[var(--absquare-danger-bg)] p-3 text-[12px] text-[var(--absquare-danger-fg)]">
                   {preview.errors.map((error, index) => (
                     <li key={`${error.row_number}-${error.field}-${index}`}>
                       Row {error.row_number} ({error.field}): {error.message}

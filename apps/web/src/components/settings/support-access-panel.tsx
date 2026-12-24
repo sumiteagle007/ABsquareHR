@@ -82,8 +82,8 @@ export function SupportAccessPanel() {
   return (
     <Card>
       <div id="support-access">
-        <h2 className="karya-section-title">Support access</h2>
-        <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">
+        <h2 className="absquare-section-title">Support access</h2>
+        <p className="mt-1 text-[13px] text-[var(--absquare-text-secondary)]">
           Temporary, read-only diagnostic access for platform support. Disabled by default.
         </p>
       </div>
@@ -113,7 +113,7 @@ export function SupportAccessPanel() {
             id="access_level"
             value={accessLevel}
             onChange={(event) => setAccessLevel(event.target.value as "read_only" | "edit")}
-            className="h-10 rounded-lg border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
+            className="h-10 rounded-lg border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
           >
             <option value="read_only">Read only</option>
             <option value="edit">Edit, fully audited</option>
@@ -124,7 +124,7 @@ export function SupportAccessPanel() {
             aria-label="Duration"
             value={durationHours}
             onChange={(event) => setDurationHours(Number(event.target.value) as 4 | 24)}
-            className="h-10 rounded-lg border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-2 text-[14px]"
+            className="h-10 rounded-lg border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 text-[14px]"
           >
             <option value={4}>4 hours</option>
             <option value={24}>24 hours</option>
@@ -146,7 +146,7 @@ export function SupportAccessPanel() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px]">
-              <thead className="border-b border-[var(--karya-border-default)] bg-[var(--karya-bg-subtle)] text-[11px] uppercase tracking-wider text-[var(--karya-text-secondary)]">
+              <thead className="border-b border-[var(--absquare-border-default)] bg-[var(--absquare-bg-subtle)] text-[11px] uppercase tracking-wider text-[var(--absquare-text-secondary)]">
                 <tr>
                   <th className="px-3 py-2.5">Level</th>
                   <th className="px-3 py-2.5">Reason</th>
@@ -155,7 +155,7 @@ export function SupportAccessPanel() {
                   <th className="px-3 py-2.5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--karya-border-default)]">
+              <tbody className="divide-y divide-[var(--absquare-border-default)]">
                 {(grantsQuery.data ?? []).map((grant) => {
                   const active = !grant.revoked_at && new Date(grant.expires_at) > new Date();
                   return (

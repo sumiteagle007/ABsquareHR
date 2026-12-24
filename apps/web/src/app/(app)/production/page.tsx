@@ -293,7 +293,7 @@ export default function ProductionPage() {
             </Button>
           </div>
         ) : r.is_provisional ? (
-          <span className="text-[12px] text-[var(--karya-text-muted)]">Waiting for OUT</span>
+          <span className="text-[12px] text-[var(--absquare-text-muted)]">Waiting for OUT</span>
         ) : null,
     },
   ];
@@ -321,7 +321,7 @@ export default function ProductionPage() {
             <Card className="p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-[13px] text-[var(--karya-text-secondary)]">Duty date {sheet.work_date}</p>
+                  <p className="text-[13px] text-[var(--absquare-text-secondary)]">Duty date {sheet.work_date}</p>
                   <p className="font-medium">{sheet.shift_name ?? "Unassigned shift"}</p>
                 </div>
                 <StatusBadge tone={tone[sheet.status] ?? "neutral"}>{formatLabel(sheet.status)}</StatusBadge>
@@ -330,12 +330,12 @@ export default function ProductionPage() {
                 Worked {hours(sheet.worked_mins)} − Breaks {hours(sheet.break_mins)} − Training {hours(sheet.training_mins)} −
                 Downtime {hours(sheet.downtime_mins)} = Net {hours(sheet.net_productive_mins)} hours
               </p>
-              <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">
+              <p className="mt-1 text-[13px] text-[var(--absquare-text-secondary)]">
                 Expected net {hours(sheet.expected_net_mins)} hours · Raw {pct(sheet.raw_efficiency_pct)} · Adjusted{" "}
                 {pct(sheet.adjusted_efficiency_pct)} · Utilization {pct(sheet.utilization_pct)}
               </p>
               {sheet.is_provisional && (
-                <p className="mt-2 text-[13px] text-[var(--karya-warning-fg,inherit)]">
+                <p className="mt-2 text-[13px] text-[var(--absquare-warning-fg,inherit)]">
                   Provisional until the OUT punch or regularization. Remarks wait until the duty is closed.
                 </p>
               )}
@@ -351,7 +351,7 @@ export default function ProductionPage() {
                 <div key={sow.sow_id} className="grid gap-2 sm:grid-cols-[1fr_140px] sm:items-end">
                   <div>
                     <p className="text-[14px] font-medium">{sow.sow_name}</p>
-                    <p className="text-[12px] text-[var(--karya-text-muted)]">
+                    <p className="text-[12px] text-[var(--absquare-text-muted)]">
                       Target {sow.hourly_target ?? "—"} / hour · {sow.uom}
                     </p>
                   </div>
@@ -365,7 +365,7 @@ export default function ProductionPage() {
                 </div>
               ))}
               {sheet.assigned_sows.length === 0 && (
-                <p className="text-[13px] text-[var(--karya-text-secondary)]">
+                <p className="text-[13px] text-[var(--absquare-text-secondary)]">
                   No SOW is assigned for this duty date. Ask your team leader to assign one.
                 </p>
               )}
@@ -377,7 +377,7 @@ export default function ProductionPage() {
                 <label className="text-[13px]">
                   Type
                   <select
-                    className="mt-1 h-10 w-full rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-3"
+                    className="mt-1 h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-3"
                     value={auxType}
                     onChange={(e) => setAuxType(e.target.value)}
                   >
@@ -388,7 +388,7 @@ export default function ProductionPage() {
                 <label className="text-[13px]">
                   Reason
                   <select
-                    className="mt-1 h-10 w-full rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-3"
+                    className="mt-1 h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-3"
                     value={auxReason}
                     onChange={(e) => setAuxReason(e.target.value)}
                   >
@@ -440,7 +440,7 @@ export default function ProductionPage() {
                 value={remarks}
                 onChange={(e) => setRemarks(e.target.value)}
               />
-              <p className="text-[12px] text-[var(--karya-text-muted)]">
+              <p className="text-[12px] text-[var(--absquare-text-muted)]">
                 Keep remarks operational. Patient identifiers, dates of birth, and SSNs are rejected.
               </p>
               <div className="flex gap-2">
@@ -480,7 +480,7 @@ export default function ProductionPage() {
               <Button onClick={() => createSowMut.mutate()} disabled={sowName.trim().length < 2}>
                 Add SOW
               </Button>
-              <ul className="divide-y divide-[var(--karya-border-default)] text-[13px]">
+              <ul className="divide-y divide-[var(--absquare-border-default)] text-[13px]">
                 {(sowsQ.data ?? [])
                   .filter((s) => s.name.toLowerCase().includes(sowName.trim().toLowerCase()))
                   .map((s) => (
@@ -509,7 +509,7 @@ export default function ProductionPage() {
               <label className="text-[13px]">
                 SOW
                 <select
-                  className="mt-1 h-10 w-full rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-3"
+                  className="mt-1 h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-3"
                   value={assignSow}
                   onChange={(e) => setAssignSow(e.target.value)}
                 >

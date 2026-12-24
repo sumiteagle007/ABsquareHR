@@ -99,15 +99,15 @@ export function CopilotDrawer({
       description={`Context: /${contextModule} • RBAC-scoped • PII-masked • Zero autonomous mutations`}
     >
       <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between rounded-[var(--karya-radius-sm)] bg-[var(--karya-bg-subtle)] px-3 py-2 text-[12px]">
-          <span className="flex items-center gap-1.5 text-[var(--karya-text-secondary)]">
-            <Sparkles className="h-3.5 w-3.5 text-[var(--karya-brand)]" />
+        <div className="flex items-center justify-between rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] px-3 py-2 text-[12px]">
+          <span className="flex items-center gap-1.5 text-[var(--absquare-text-secondary)]">
+            <Sparkles className="h-3.5 w-3.5 text-[var(--absquare-brand)]" />
             <span>Need charts, CSV exports, or announcement drafts?</span>
           </span>
           <Link
             href="/ai"
             onClick={onClose}
-            className="inline-flex items-center gap-1 font-medium text-[var(--karya-brand)] hover:underline"
+            className="inline-flex items-center gap-1 font-medium text-[var(--absquare-brand)] hover:underline"
           >
             <span>Open AI Co-Pilot</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -115,7 +115,7 @@ export function CopilotDrawer({
         </div>
 
         <div className="space-y-1.5">
-          <div className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--karya-text-muted)]">
+          <div className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--absquare-text-muted)]">
             Suggested Prompts for Your Role
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -125,7 +125,7 @@ export function CopilotDrawer({
                 type="button"
                 onClick={() => askMut.mutate(p)}
                 disabled={askMut.isPending}
-                className="rounded-full border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-2.5 py-1 text-left text-[12px] text-[var(--karya-text-secondary)] hover:border-[var(--karya-brand)] hover:text-[var(--karya-brand)]"
+                className="rounded-full border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2.5 py-1 text-left text-[12px] text-[var(--absquare-text-secondary)] hover:border-[var(--absquare-brand)] hover:text-[var(--absquare-brand)]"
               >
                 {p}
               </button>
@@ -159,9 +159,9 @@ export function CopilotDrawer({
         </form>
 
         {lastExchange && (
-          <div className="space-y-3 rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] p-3.5 text-[13px]">
+          <div className="space-y-3 rounded-[var(--absquare-radius-md)] border border-[var(--absquare-border-default)] p-3.5 text-[13px]">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] text-[var(--karya-text-muted)]">
+              <span className="font-mono text-[11px] text-[var(--absquare-text-muted)]">
                 intent: {lastExchange.intent_code}
               </span>
               <StatusBadge
@@ -178,14 +178,14 @@ export function CopilotDrawer({
               </div>
             )}
 
-            <p className="whitespace-pre-line leading-relaxed text-[var(--karya-text-primary)]">
+            <p className="whitespace-pre-line leading-relaxed text-[var(--absquare-text-primary)]">
               {lastExchange.answer_markdown}
             </p>
 
             {lastExchange.citations.length > 0 && (
-              <div className="space-y-1.5 border-t border-[var(--karya-border-default)] pt-2.5">
-                <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--karya-text-secondary)]">
-                  <BookMarked className="h-3.5 w-3.5 text-[var(--karya-brand)]" />
+              <div className="space-y-1.5 border-t border-[var(--absquare-border-default)] pt-2.5">
+                <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--absquare-text-secondary)]">
+                  <BookMarked className="h-3.5 w-3.5 text-[var(--absquare-brand)]" />
                   <span>Verified Policy Sources</span>
                 </div>
                 {lastExchange.citations.map((c) => (
@@ -193,12 +193,12 @@ export function CopilotDrawer({
                     key={c.policy_id}
                     href="/ess"
                     onClick={onClose}
-                    className="block rounded bg-[var(--karya-bg-subtle)] p-2 text-[12px] hover:border-[var(--karya-brand)]"
+                    className="block rounded bg-[var(--absquare-bg-subtle)] p-2 text-[12px] hover:border-[var(--absquare-brand)]"
                   >
                     <div className="font-medium">
                       {c.title} ({c.version_label})
                     </div>
-                    <div className="mt-0.5 line-clamp-2 text-[var(--karya-text-secondary)]">
+                    <div className="mt-0.5 line-clamp-2 text-[var(--absquare-text-secondary)]">
                       {c.excerpt}
                     </div>
                   </Link>
@@ -207,7 +207,7 @@ export function CopilotDrawer({
             )}
 
             {lastExchange.data_rows.length > 0 && (
-              <div className="max-h-56 divide-y divide-[var(--karya-border-default)] overflow-y-auto rounded border border-[var(--karya-border-default)]">
+              <div className="max-h-56 divide-y divide-[var(--absquare-border-default)] overflow-y-auto rounded border border-[var(--absquare-border-default)]">
                 {lastExchange.data_rows.map((r, idx) => (
                   <div
                     key={`${r.label}-${idx}`}
@@ -215,13 +215,13 @@ export function CopilotDrawer({
                   >
                     <div>
                       <div className="font-medium">{r.label}</div>
-                      <div className="text-[var(--karya-text-secondary)]">{r.detail}</div>
+                      <div className="text-[var(--absquare-text-secondary)]">{r.detail}</div>
                     </div>
                     {r.href && (
                       <Link
                         href={r.href}
                         onClick={onClose}
-                        className="shrink-0 font-medium text-[var(--karya-brand)] hover:underline"
+                        className="shrink-0 font-medium text-[var(--absquare-brand)] hover:underline"
                       >
                         Open
                       </Link>
