@@ -42,7 +42,7 @@ jobs:
         run: uvx pip-audit --progress-spinner off
 
   postgres-rls-integration:
-    name: PostgreSQL 16 FORCE RLS, 90-Table Zero-Drift & E2E Smoke
+    name: PostgreSQL 16 FORCE RLS, 101-Table Zero-Drift & E2E Smoke
     runs-on: ubuntu-latest
     services:
       postgres:

@@ -843,10 +843,23 @@ async def create_or_recompute_payroll_run(
                 )
             )
         ).all()
+        from datetime import timedelta
+
+        from src.leave.engine import leave_fraction_on_date
+
         for lr, _lt in lwp_rows:
-            ov_start = max(period_start, lr.start_date)
+            cursor = max(period_start, lr.start_date)
             ov_end = min(period_end, lr.end_date)
-            att_lop += Decimal(str((ov_end - ov_start).days + 1))
+            while cursor <= ov_end:
+                att_lop += leave_fraction_on_date(
+                    work_date=cursor,
+                    start_date=lr.start_date,
+                    end_date=lr.end_date,
+                    start_session=lr.start_session,
+                    end_session=lr.end_session,
+                    is_half_day=lr.is_half_day,
+                )
+                cursor += timedelta(days=1)
 
         adhoc_rows = (
             await session.execute(

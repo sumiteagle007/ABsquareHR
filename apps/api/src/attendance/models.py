@@ -65,6 +65,9 @@ class Shift(TenantScopedMixin, Base):
     punch_debounce_mins: Mapped[int] = mapped_column(
         Integer, nullable=False, default=2, server_default=text("2")
     )
+    standard_break_mins: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=60, server_default=text("60")
+    )
 
 
 class AttendancePolicy(TenantScopedMixin, Base):

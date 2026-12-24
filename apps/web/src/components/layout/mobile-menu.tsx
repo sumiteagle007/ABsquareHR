@@ -66,6 +66,7 @@ export function MobileMenu({
   const links: MenuLink[] = [
     { href: "/dashboard", label: "Dashboard", icon: Home, show: true },
     { href: "/leave", label: "Leave", icon: CalendarDays, show: permSet.has("leave.view") },
+    { href: "/production", label: "Production", icon: ClipboardList, show: permSet.has("production.view") },
     { href: "/od", label: "OD", icon: Briefcase, show: permSet.has("attendance.view") },
     {
       href: "/od?view=history",

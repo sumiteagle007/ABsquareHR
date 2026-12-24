@@ -19,6 +19,8 @@ from src.identity.dependencies import actor_can_access_employee
 from src.identity.service import write_audit_log
 from src.leave.engine import (
     calculate_leave_chargeable_days,
+    leave_sessions_overlap,
+    normalize_leave_sessions,
     validate_leave_eligibility,
 )
 from src.leave.ledger import LeaveLedgerService, compute_available_balance
@@ -121,12 +123,16 @@ def _to_leave_type_resp(lt: LeaveType) -> LeaveTypeResponse:
 
 async def list_leave_types(session: AsyncSession, ctx: TenantContext) -> list[LeaveTypeResponse]:
     rows = (
-        await session.execute(
-            select(LeaveType)
-            .where(LeaveType.tenant_id == ctx.tenant_id, LeaveType.deleted_at.is_(None))
-            .order_by(LeaveType.code)
+        (
+            await session.execute(
+                select(LeaveType)
+                .where(LeaveType.tenant_id == ctx.tenant_id, LeaveType.deleted_at.is_(None))
+                .order_by(LeaveType.code)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [_to_leave_type_resp(r) for r in rows]
 
 
@@ -165,11 +171,7 @@ async def create_leave_type(
 
 async def seed_india_leave_defaults(session: AsyncSession, ctx: TenantContext) -> list[LeaveTypeResponse]:
     existing_codes = set(
-        (
-            await session.execute(
-                select(LeaveType.code).where(LeaveType.tenant_id == ctx.tenant_id)
-            )
-        ).scalars().all()
+        (await session.execute(select(LeaveType.code).where(LeaveType.tenant_id == ctx.tenant_id))).scalars().all()
     )
     for item in INDIA_DEFAULT_LEAVE_TYPES:
         if str(item["code"]) in existing_codes:
@@ -216,10 +218,14 @@ async def get_employee_balances(
 ) -> list[LeaveBalanceResponse]:
     emp = await _get_actor_emp(session, ctx)
     types = (
-        await session.execute(
-            select(LeaveType).where(LeaveType.tenant_id == ctx.tenant_id, LeaveType.deleted_at.is_(None))
+        (
+            await session.execute(
+                select(LeaveType).where(LeaveType.tenant_id == ctx.tenant_id, LeaveType.deleted_at.is_(None))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     bals = {
         b.leave_type_id: b
         for b in (
@@ -230,7 +236,9 @@ async def get_employee_balances(
                     LeaveBalance.leave_year == year,
                 )
             )
-        ).scalars().all()
+        )
+        .scalars()
+        .all()
     }
     res: list[LeaveBalanceResponse] = []
     for lt in types:
@@ -275,17 +283,21 @@ async def get_ledger_history(
 ) -> list[LeaveLedgerEntryResponse]:
     emp = await _get_actor_emp(session, ctx)
     rows = (
-        await session.execute(
-            select(LeaveLedger)
-            .where(
-                LeaveLedger.tenant_id == ctx.tenant_id,
-                LeaveLedger.employee_id == emp.id,
-                LeaveLedger.leave_type_id == leave_type_id,
-                LeaveLedger.leave_year == year,
+        (
+            await session.execute(
+                select(LeaveLedger)
+                .where(
+                    LeaveLedger.tenant_id == ctx.tenant_id,
+                    LeaveLedger.employee_id == emp.id,
+                    LeaveLedger.leave_type_id == leave_type_id,
+                    LeaveLedger.leave_year == year,
+                )
+                .order_by(LeaveLedger.created_at.desc())
             )
-            .order_by(LeaveLedger.created_at.desc())
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [
         LeaveLedgerEntryResponse(
             id=r.id,
@@ -313,15 +325,21 @@ async def _load_calendar_context(
                     (HolidayCalendar.branch_id == emp.branch_id) | (HolidayCalendar.branch_id.is_(None)),
                 )
             )
-        ).scalars().all()
+        )
+        .scalars()
+        .all()
     )
     policies = (
-        await session.execute(
-            select(AttendancePolicy).where(
-                AttendancePolicy.tenant_id == tenant_id, AttendancePolicy.deleted_at.is_(None)
+        (
+            await session.execute(
+                select(AttendancePolicy).where(
+                    AttendancePolicy.tenant_id == tenant_id, AttendancePolicy.deleted_at.is_(None)
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     eff = resolve_effective_policy(
         list(policies), employee_id=emp.id, dept_id=emp.dept_id, branch_id=emp.branch_id
     )
@@ -355,6 +373,8 @@ async def preview_leave_request(
         sandwich_enabled=lt.sandwich_enabled,
         holidays=holidays,
         weekly_off_config=weekly_off_cfg,
+        start_session=payload.start_session,
+        end_session=payload.end_session,
     )
 
     bal = (
@@ -369,8 +389,7 @@ async def preview_leave_request(
     ).scalar_one_or_none()
     avail = compute_available_balance(bal) if bal is not None else Decimal("0.00")
     att_req = bool(
-        lt.requires_attachment_after_days is not None
-        and calc.chargeable_days > lt.requires_attachment_after_days
+        lt.requires_attachment_after_days is not None and calc.chargeable_days > lt.requires_attachment_after_days
     )
     sufficient = (not lt.is_paid) or (avail >= calc.chargeable_days)
 
@@ -400,22 +419,47 @@ async def submit_leave_request(
     if lt is None:
         raise NotFoundError("Leave type not found.")
 
-    overlapping = (
-        await session.execute(
-            select(LeaveRequest.id).where(
-                LeaveRequest.tenant_id == ctx.tenant_id,
-                LeaveRequest.employee_id == emp.id,
-                LeaveRequest.status.in_(["pending", "approved"]),
-                LeaveRequest.start_date <= payload.end_date,
-                LeaveRequest.end_date >= payload.start_date,
+    start_session, end_session, is_half = normalize_leave_sessions(
+        start_date=payload.start_date,
+        end_date=payload.end_date,
+        is_half_day=payload.is_half_day,
+        start_session=payload.start_session,
+        end_session=payload.end_session,
+        require_session=payload.is_half_day,
+    )
+    overlapping_rows = (
+        (
+            await session.execute(
+                select(LeaveRequest).where(
+                    LeaveRequest.tenant_id == ctx.tenant_id,
+                    LeaveRequest.employee_id == emp.id,
+                    LeaveRequest.status.in_(["pending", "approved"]),
+                    LeaveRequest.start_date <= payload.end_date,
+                    LeaveRequest.end_date >= payload.start_date,
+                    LeaveRequest.deleted_at.is_(None),
+                )
             )
         )
-    ).scalar_one_or_none()
-    if overlapping is not None:
-        raise ConflictError(
-            "Overlapping leave request already exists for selected dates.",
-            code="OVERLAPPING_LEAVE",
-        )
+        .scalars()
+        .all()
+    )
+    for existing in overlapping_rows:
+        if leave_sessions_overlap(
+            left_start=payload.start_date,
+            left_end=payload.end_date,
+            left_start_session=start_session,
+            left_end_session=end_session,
+            left_half=is_half,
+            right_start=existing.start_date,
+            right_end=existing.end_date,
+            right_start_session=existing.start_session,
+            right_end_session=existing.end_session,
+            right_half=existing.is_half_day,
+        ):
+            raise ConflictError(
+                "Overlapping leave request already exists for selected dates.",
+                code="OVERLAPPING_LEAVE",
+            )
 
     holidays, weekly_off_cfg = await _load_calendar_context(
         session, ctx.tenant_id, emp, payload.start_date, payload.end_date
@@ -423,10 +467,12 @@ async def submit_leave_request(
     calc = calculate_leave_chargeable_days(
         start_date=payload.start_date,
         end_date=payload.end_date,
-        is_half_day=payload.is_half_day,
+        is_half_day=is_half,
         sandwich_enabled=lt.sandwich_enabled,
         holidays=holidays,
         weekly_off_config=weekly_off_cfg,
+        start_session=start_session,
+        end_session=end_session,
     )
 
     tenure_days = max(0, (payload.start_date - emp.doj).days)
@@ -447,7 +493,9 @@ async def submit_leave_request(
         leave_type_id=lt.id,
         start_date=payload.start_date,
         end_date=payload.end_date,
-        is_half_day=payload.is_half_day,
+        is_half_day=is_half,
+        start_session=start_session,
+        end_session=end_session,
         chargeable_days=calc.chargeable_days,
         sandwich_days=calc.sandwich_days,
         month_split_jsonb=month_split_str,
@@ -498,6 +546,8 @@ async def submit_leave_request(
         start_date=req.start_date,
         end_date=req.end_date,
         is_half_day=req.is_half_day,
+        start_session=req.start_session,
+        end_session=req.end_session,
         chargeable_days=req.chargeable_days,
         sandwich_days=req.sandwich_days,
         month_split=month_split_str,
@@ -509,16 +559,20 @@ async def submit_leave_request(
 async def list_my_leave_requests(session: AsyncSession, ctx: TenantContext) -> list[LeaveRequestResponse]:
     emp = await _get_actor_emp(session, ctx)
     rows = (
-        await session.execute(
-            select(LeaveRequest)
-            .where(
-                LeaveRequest.tenant_id == ctx.tenant_id,
-                LeaveRequest.employee_id == emp.id,
-                LeaveRequest.deleted_at.is_(None),
+        (
+            await session.execute(
+                select(LeaveRequest)
+                .where(
+                    LeaveRequest.tenant_id == ctx.tenant_id,
+                    LeaveRequest.employee_id == emp.id,
+                    LeaveRequest.deleted_at.is_(None),
+                )
+                .order_by(LeaveRequest.start_date.desc())
             )
-            .order_by(LeaveRequest.start_date.desc())
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [
         LeaveRequestResponse(
             id=r.id,
@@ -527,6 +581,8 @@ async def list_my_leave_requests(session: AsyncSession, ctx: TenantContext) -> l
             start_date=r.start_date,
             end_date=r.end_date,
             is_half_day=r.is_half_day,
+            start_session=r.start_session,
+            end_session=r.end_session,
             chargeable_days=r.chargeable_days,
             sandwich_days=r.sandwich_days,
             month_split=r.month_split_jsonb,
@@ -546,9 +602,7 @@ async def finalize_leave_decision(
 ) -> None:
     req = (
         await session.execute(
-            select(LeaveRequest).where(
-                LeaveRequest.id == request_id, LeaveRequest.tenant_id == ctx.tenant_id
-            )
+            select(LeaveRequest).where(LeaveRequest.id == request_id, LeaveRequest.tenant_id == ctx.tenant_id)
         )
     ).scalar_one_or_none()
     if req is None:
@@ -556,6 +610,22 @@ async def finalize_leave_decision(
 
     req.status = "approved" if approved else "rejected"
     req.updated_by = ctx.identity_id
+    if approved:
+        from datetime import timedelta
+
+        from src.employees.models import Employee
+        from src.production.service import recompute_sheet_if_exists
+
+        emp = (
+            await session.execute(
+                select(Employee).where(Employee.id == req.employee_id, Employee.tenant_id == ctx.tenant_id)
+            )
+        ).scalar_one_or_none()
+        if emp is not None:
+            cursor = req.start_date
+            while cursor <= req.end_date:
+                await recompute_sheet_if_exists(session, tenant_id=ctx.tenant_id, employee=emp, work_date=cursor)
+                cursor += timedelta(days=1)
     await LeaveLedgerService.finalize_reserved(
         session=session,
         tenant_id=ctx.tenant_id,
@@ -576,9 +646,7 @@ async def cancel_leave_request(
 ) -> LeaveRequestResponse:
     req = (
         await session.execute(
-            select(LeaveRequest).where(
-                LeaveRequest.id == request_id, LeaveRequest.tenant_id == ctx.tenant_id
-            )
+            select(LeaveRequest).where(LeaveRequest.id == request_id, LeaveRequest.tenant_id == ctx.tenant_id)
         )
     ).scalar_one_or_none()
     if req is None:
@@ -607,9 +675,7 @@ async def cancel_leave_request(
         )
     ).scalar_one_or_none()
     is_owner = actor_emp is not None and actor_emp.id == target_emp.id
-    if not is_owner and not await actor_can_access_employee(
-        session, ctx, target_emp, "leave.delete"
-    ):
+    if not is_owner and not await actor_can_access_employee(session, ctx, target_emp, "leave.delete"):
         raise ForbiddenError("You do not have permission to cancel this leave request.")
 
     locked = (
@@ -655,6 +721,8 @@ async def cancel_leave_request(
         start_date=req.start_date,
         end_date=req.end_date,
         is_half_day=req.is_half_day,
+        start_session=req.start_session,
+        end_session=req.end_session,
         chargeable_days=req.chargeable_days,
         sandwich_days=req.sandwich_days,
         month_split=req.month_split_jsonb,
@@ -671,9 +739,7 @@ async def adjust_leave_balance(
 ) -> LeaveBalanceResponse:
     lt = (
         await session.execute(
-            select(LeaveType).where(
-                LeaveType.id == payload.leave_type_id, LeaveType.tenant_id == ctx.tenant_id
-            )
+            select(LeaveType).where(LeaveType.id == payload.leave_type_id, LeaveType.tenant_id == ctx.tenant_id)
         )
     ).scalar_one_or_none()
     if lt is None:
