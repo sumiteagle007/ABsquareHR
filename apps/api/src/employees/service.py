@@ -224,7 +224,7 @@ async def create_employee(
     ctx: TenantContext,
     payload: EmployeeCreateRequest,
     auth_store: AuthVersionStore | None = None,
-    require_manager: bool = True,
+    require_manager: bool = False,
 ) -> EmployeeDetailResponse:
     entity_id = payload.legal_entity_id or await _resolve_default_entity_id(session, ctx.tenant_id)
     grants = await load_actor_grants(session, ctx)
@@ -939,7 +939,7 @@ async def update_employee(
             employee_id=emp.id,
             manager_id=payload.manager_id,
             role_codes=role_codes or ["employee"],
-            required=True,
+            required=False,
         )
         emp.manager_id = payload.manager_id
 
@@ -1045,7 +1045,7 @@ async def apply_job_change(
             employee_id=emp.id,
             manager_id=payload.manager_id,
             role_codes=role_codes or ["employee"],
-            required=True,
+            required=False,
         )
 
     existing = (

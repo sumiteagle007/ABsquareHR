@@ -455,7 +455,6 @@ export default function EmployeesPage() {
 
           <SearchableSelect
             label="Reporting Manager"
-            required={!(provisionLogin && roleCode === "company_owner")}
             value={managerId}
             placeholder="Search employee"
             options={(managersQ.data ?? []).map((emp) => ({
@@ -465,9 +464,6 @@ export default function EmployeesPage() {
             }))}
             onChange={setManagerId}
           />
-          <p className="text-[12px] text-[var(--absquare-text-muted)]">
-            Required for every role except Company Owner.
-          </p>
 
           <Input
             label="Annual CTC (INR)"
