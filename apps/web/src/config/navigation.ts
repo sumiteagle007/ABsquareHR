@@ -289,7 +289,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     id: "support-access",
     label: "Support Access",
-    href: "/dashboard#support-access",
+    href: "/settings#support-access",
     icon: ShieldCheck,
     group: "Admin",
     domain: "ops",

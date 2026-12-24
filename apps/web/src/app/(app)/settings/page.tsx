@@ -12,6 +12,9 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { SupportAccessPanel } from "@/components/settings/support-access-panel";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
+import { formatLabel } from "@/lib/format-label";
 
 interface RoleRow {
   id: string;
@@ -59,7 +62,8 @@ export default function SettingsBuildersPage() {
   const isCompanyOwner = Boolean(me?.role_codes.includes("company_owner"));
   const canViewRoles = Boolean(me?.permissions.includes("roles.view"));
   const canViewWorkflows = Boolean(me?.permissions.includes("workflows.view"));
-  const canOpenSettings = canViewRoles || canViewWorkflows;
+  const canManageSupport = Boolean(me?.permissions.includes("support_access.view"));
+  const canOpenSettings = canViewRoles || canViewWorkflows || canManageSupport;
   const [tab, setTab] = React.useState("workflows");
 
   // Workflow Simulator state
@@ -157,9 +161,14 @@ export default function SettingsBuildersPage() {
   });
 
   React.useEffect(() => {
+    if (window.location.hash === "#support-access" && canManageSupport) {
+      setTab("security");
+      return;
+    }
     if (canViewWorkflows) setTab("workflows");
     else if (canViewRoles) setTab("roles");
-  }, [canViewRoles, canViewWorkflows]);
+    else if (canManageSupport) setTab("security");
+  }, [canViewRoles, canViewWorkflows, canManageSupport]);
 
   if (!me) {
     return (
@@ -175,7 +184,7 @@ export default function SettingsBuildersPage() {
         <div className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] p-6">
           <h1 className="text-[20px] font-semibold">Settings unavailable</h1>
           <p className="mt-2 text-[13px] text-[var(--karya-text-secondary)]">
-            You do not have permission to view workflow or role builders.
+            You do not have permission to view workspace settings.
           </p>
         </div>
       </AppShell>
@@ -184,16 +193,11 @@ export default function SettingsBuildersPage() {
 
   return (
     <AppShell>
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-tight">
-            No-Code Admin Builders &amp; Governance
-          </h1>
-          <p className="text-[13px] text-[var(--karya-text-secondary)]">
-            Conditional Multi-Step Workflow Builder with Dry-Run Simulator, Custom Roles
-            (No-Privilege-Escalation), and No-Code Custom Fields.
-          </p>
-        </div>
+      <PageShell>
+        <PageHeader
+          title="Settings"
+          description="Workflows, roles, custom fields, and security controls for this workspace."
+        />
 
         <Tabs
           activeId={tab}
@@ -203,8 +207,9 @@ export default function SettingsBuildersPage() {
               ? [{ id: "workflows", label: "Workflow Builder & Simulator" }]
               : []),
             ...(canViewRoles ? [{ id: "roles", label: "Roles & Permissions" }] : []),
-            ...(canOpenSettings ? [{ id: "fields", label: "Custom Fields" }] : []),
+            ...(canViewRoles || canViewWorkflows ? [{ id: "fields", label: "Custom Fields" }] : []),
             ...(isCompanyOwner ? [{ id: "portability", label: "Workspace Data Takeout" }] : []),
+            ...(canManageSupport ? [{ id: "security", label: "Security" }] : []),
           ]}
         />
 
@@ -230,8 +235,8 @@ export default function SettingsBuildersPage() {
                       className="flex items-center justify-between rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] p-3.5"
                     >
                       <div>
-                        <div className="font-semibold capitalize">
-                          {wf.module.replace(/_/g, " ")} (v{wf.workflow_version})
+                        <div className="font-semibold">
+                          {formatLabel(wf.module)} (v{wf.workflow_version})
                         </div>
                         <div className="text-[12px] text-[var(--karya-text-secondary)]">
                           {wf.steps.length} step(s) • SLA {wf.sla_escalation_hours}h
@@ -274,14 +279,14 @@ export default function SettingsBuildersPage() {
                   {simResult.active_steps.map((s) => (
                     <div key={s.step_no} className="flex justify-between">
                       <span>
-                        Step {s.step_no}: <strong>{s.resolved_role_after_ooo}</strong>
+                        Step {s.step_no}: <strong>{formatLabel(s.resolved_role_after_ooo)}</strong>
                       </span>
                       <span className="text-[12px] text-[var(--karya-text-secondary)]">{s.reason}</span>
                     </div>
                   ))}
                   {simResult.skipped_steps.map((s) => (
                     <div key={s.step_no} className="text-[12px] text-[var(--karya-text-muted)]">
-                      Skipped Step {s.step_no} ({s.approver_role}): {s.reason}
+                      Skipped Step {s.step_no} ({formatLabel(s.approver_role)}): {s.reason}
                     </div>
                   ))}
                 </div>
@@ -316,7 +321,7 @@ export default function SettingsBuildersPage() {
             <Card className="space-y-4 p-5">
               <h2 className="text-[16px] font-semibold">Add Employee Custom Field</h2>
               <Input
-                label="Field Key (snake_case)"
+                label="Field key"
                 placeholder="t_shirt_size"
                 value={cfKey}
                 onChange={(e) => setCfKey(e.target.value)}
@@ -408,7 +413,9 @@ export default function SettingsBuildersPage() {
             </div>
           </Card>
         )}
-      </div>
+
+        {tab === "security" && canManageSupport && <SupportAccessPanel />}
+      </PageShell>
     </AppShell>
   );
 }

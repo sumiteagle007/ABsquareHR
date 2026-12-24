@@ -3,44 +3,19 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  BookOpen,
-  Briefcase,
-  CalendarDays,
-  CheckCircle2,
-  Circle,
-  Clock,
-  Inbox,
-  IndianRupee,
-  Megaphone,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-  Users,
-} from "lucide-react";
-import { apiFetch, ApiError } from "@/lib/api-client";
+import { useQuery } from "@tanstack/react-query";
+import { CalendarX, FingerprintSimple, Tray, UsersThree } from "@phosphor-icons/react";
+import { apiFetch } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
-import { generateId } from "@/lib/utils";
+import { formatLabel } from "@/lib/format-label";
 import { AppShell } from "@/components/layout/app-shell";
 import { EmployeeHome } from "@/components/dashboard/employee-home";
 import { StatusBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/components/ui/toast";
-
-interface SupportGrant {
-  id: string;
-  tenant_id: string;
-  access_level: "read_only" | "edit";
-  reason: string;
-  expires_at: string;
-  revoked_at: string | null;
-  created_at: string;
-}
+import { EmptyState } from "@/components/ui/empty-state";
+import { KpiCard } from "@/components/ui/kpi-card";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
+import { PageShell } from "@/components/ui/page-header";
 
 interface LeaveBalanceSummary {
   leave_type_id: string;
@@ -84,13 +59,8 @@ const CHECKLIST_LINKS: Record<string, string> = {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const { token, me, isLoading } = useAuth();
-  const { pushToast } = useToast();
-
-  const [reason, setReason] = React.useState("");
-  const [accessLevel, setAccessLevel] = React.useState<"read_only" | "edit">("read_only");
-  const [durationHours, setDurationHours] = React.useState<4 | 24>(4);
+  const [checklistOpen, setChecklistOpen] = React.useState(true);
 
   React.useEffect(() => {
     if (!isLoading && !token) {
@@ -99,8 +69,7 @@ export default function DashboardPage() {
   }, [isLoading, token, router]);
 
   const permSet = React.useMemo(() => new Set(me?.permissions ?? []), [me]);
-  const hasNonSelfRole = Boolean(me?.role_codes.some((r) => r !== "employee"));
-  const canManageSupport = permSet.has("support_access.view");
+  const hasNonSelfRole = Boolean(me?.role_codes.some((role) => role !== "employee"));
   const canViewDirectory = hasNonSelfRole && permSet.has("emp.view");
   const canViewInbox = [
     "leave.approve",
@@ -111,7 +80,7 @@ export default function DashboardPage() {
     "exit.approve",
     "recruitment.approve",
     "performance.approve",
-  ].some((p) => permSet.has(p));
+  ].some((permission) => permSet.has(permission));
 
   const empSummaryQ = useQuery({
     queryKey: ["dashboard", "employees-count", me?.tenant_id],
@@ -149,479 +118,150 @@ export default function DashboardPage() {
     queryFn: () => apiFetch<AnnouncementItem[]>("/ess/announcements", { token }),
   });
 
-  const grantsQuery = useQuery({
-    queryKey: ["support-access", me?.tenant_id],
-    enabled: Boolean(token && canManageSupport),
-    queryFn: () => apiFetch<SupportGrant[]>("/support-access", { token }),
-  });
-
-  const createGrant = useMutation({
-    mutationFn: () =>
-      apiFetch<SupportGrant>("/support-access", {
-        method: "POST",
-        token,
-        idempotencyKey: generateId(),
-        body: JSON.stringify({
-          access_level: accessLevel,
-          duration_hours: durationHours,
-          reason,
-        }),
-      }),
-    onSuccess: () => {
-      setReason("");
-      void queryClient.invalidateQueries({ queryKey: ["support-access", me?.tenant_id] });
-      pushToast({ tone: "success", title: "Temporary Support Access granted" });
-    },
-    onError: (err) => {
-      pushToast({
-        tone: "error",
-        title: "Could not grant support access",
-        description: err instanceof ApiError ? err.message : undefined,
-      });
-    },
-  });
-
-  const revokeGrant = useMutation({
-    mutationFn: (grantId: string) =>
-      apiFetch<SupportGrant>(`/support-access/${grantId}`, {
-        method: "DELETE",
-        token,
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["support-access", me?.tenant_id] });
-      pushToast({ tone: "success", title: "Support access revoked immediately" });
-    },
-  });
-
   if (isLoading || !me) {
     return (
       <AppShell>
-        <div className="space-y-4">
-          <Skeleton className="h-8 w-64" />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Skeleton className="h-28 w-full" />
-            <Skeleton className="h-28 w-full" />
-            <Skeleton className="h-28 w-full" />
-            <Skeleton className="h-28 w-full" />
-          </div>
-          <Skeleton className="h-56 w-full" />
-        </div>
+        <LoadingSkeleton />
       </AppShell>
     );
   }
 
   const totalLeaveAvailable = (leaveBalancesQ.data ?? []).reduce(
-    (sum, b) => sum + (Number(b.available) || 0),
+    (sum, balance) => sum + (Number(balance.available) || 0),
     0
   );
-  const todayPunch = todayAttQ.data;
-  const pendingInboxCount = inboxQ.data?.items.length ?? 0;
-
-  const quickActions: Array<{
-    label: string;
-    href: string;
-    icon: React.ComponentType<{ className?: string }>;
-    show: boolean;
-  }> = [
-    { label: "Attendance", href: "/attendance", icon: Clock, show: permSet.has("attendance.view") },
-    { label: "Apply Leave", href: "/leave", icon: CalendarDays, show: permSet.has("leave.view") },
-    { label: "Task Inbox", href: "/inbox", icon: Inbox, show: canViewInbox },
-    { label: "Employees", href: "/employees", icon: Users, show: canViewDirectory },
-    {
-      label: permSet.has("payroll.run.view") ? "Payroll" : "My Payslips & Tax",
-      href: "/payroll",
-      icon: IndianRupee,
-      show: permSet.has("payroll.run.view") || permSet.has("payroll.payslip.self"),
-    },
-    {
-      label: "Recruitment & ATS",
-      href: "/recruitment",
-      icon: Briefcase,
-      show: permSet.has("recruitment.view"),
-    },
-    {
-      label: "AI Co-Pilot & Analytics",
-      href: "/ai",
-      icon: Sparkles,
-      show: permSet.has("ai.copilot.use"),
-    },
-    { label: "ESS & Policies", href: "/ess", icon: BookOpen, show: true },
-  ].filter((a) => a.show);
+  const completed = me.setup_checklist.filter((item) => item.completed).length;
+  const totalSteps = me.setup_checklist.length;
+  const progress = totalSteps === 0 ? 0 : Math.round((completed / totalSteps) * 100);
 
   return (
     <AppShell>
-      <div className="space-y-6">
+      <PageShell>
         <EmployeeHome />
 
-        <div className="hidden flex-wrap items-center justify-between gap-3 md:flex">
-          <div>
-            <h1 className="text-[24px] font-semibold tracking-tight text-[var(--karya-text-primary)]">
-              Welcome, {me.full_name}
-            </h1>
-            <p className="mt-0.5 text-[14px] text-[var(--karya-text-secondary)]">
-              Workspace: <span className="font-medium">{me.tenant_name}</span> (
-              <span className="font-mono text-[12px]">{me.tenant_slug}</span>)
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {me.role_codes.map((role) => (
-              <StatusBadge key={role} tone="info">
-                {role}
-              </StatusBadge>
-            ))}
-          </div>
-        </div>
-
-        {/* Live Role-Aware KPI Cards */}
-        <div className="hidden gap-4 sm:grid-cols-2 md:grid lg:grid-cols-4">
-          <Link
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          <KpiCard
+            label="Today’s attendance"
+            value={todayAttQ.data ? formatLabel(todayAttQ.data.status) : me.employee_id ? "Not punched" : "Unlinked"}
+            hint={
+              todayAttQ.data
+                ? `${(todayAttQ.data.worked_mins / 60).toFixed(1)} hrs logged today`
+                : "Open attendance"
+            }
             href="/attendance"
-            className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4 transition-colors hover:border-[var(--karya-brand)]"
-          >
-            <div className="flex items-center justify-between text-[12px] font-medium text-[var(--karya-text-secondary)]">
-              <span>Today&apos;s Attendance</span>
-              <Clock className="h-4 w-4 text-[var(--karya-brand)]" aria-hidden="true" />
-            </div>
-            <p className="mt-2 text-[22px] font-semibold capitalize">
-              {todayPunch ? todayPunch.status.replace(/_/g, " ") : "Not Punched"}
-            </p>
-            <p className="mt-0.5 text-[12px] text-[var(--karya-text-muted)]">
-              {todayPunch
-                ? `${(todayPunch.worked_mins / 60).toFixed(1)} hrs logged today`
-                : "Click to record web/WFH punch →"}
-            </p>
-          </Link>
-
-          {teamTodayQ.data && teamTodayQ.data.total_direct_reports > 0 && (
-            <a
-              href="#team-attendance-today"
-              className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4 transition-colors hover:border-[var(--karya-brand)]"
-            >
-              <div className="flex items-center justify-between text-[12px] font-medium text-[var(--karya-text-secondary)]">
-                <span>Team Attendance (Today)</span>
-                <Users className="h-4 w-4 text-[var(--karya-brand)]" aria-hidden="true" />
-              </div>
-              <p className="mt-2 tabular-nums text-[22px] font-semibold">
-                Present Today: {teamTodayQ.data.present_count} / {teamTodayQ.data.total_direct_reports}
-              </p>
-              <p className="mt-0.5 text-[12px] text-[var(--karya-text-muted)]">
-                Direct reports present vs total
-              </p>
-            </a>
-          )}
-
-          <Link
+            domain="time"
+            icon={<FingerprintSimple size={20} weight="duotone" />}
+          />
+          <KpiCard
+            label="Available paid leave"
+            value={`${totalLeaveAvailable.toFixed(1)} days`}
+            hint={(leaveBalancesQ.data ?? []).map((balance) => `${balance.leave_code}: ${balance.available}`).join(" · ") || "View leave ledger"}
             href="/leave"
-            className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4 transition-colors hover:border-[var(--karya-brand)]"
-          >
-            <div className="flex items-center justify-between text-[12px] font-medium text-[var(--karya-text-secondary)]">
-              <span>Available Paid Leave</span>
-              <CalendarDays className="h-4 w-4 text-[var(--karya-brand)]" aria-hidden="true" />
-            </div>
-            <p className="mt-2 tabular-nums text-[22px] font-semibold">
-              {totalLeaveAvailable.toFixed(1)} days
-            </p>
-            <p className="mt-0.5 text-[12px] text-[var(--karya-text-muted)]">
-              {(leaveBalancesQ.data ?? []).map((b) => `${b.leave_code}: ${b.available}`).join(" • ") ||
-                "View leave ledger →"}
-            </p>
-          </Link>
-
-          {canViewDirectory ? (
-            <Link
-              href="/employees"
-              className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4 transition-colors hover:border-[var(--karya-brand)]"
-            >
-              <div className="flex items-center justify-between text-[12px] font-medium text-[var(--karya-text-secondary)]">
-                <span>Employees</span>
-                <Users className="h-4 w-4 text-[var(--karya-brand)]" aria-hidden="true" />
-              </div>
-              <p className="mt-2 tabular-nums text-[22px] font-semibold">
-                {empSummaryQ.data?.total ?? "—"}
-              </p>
-              <p className="mt-0.5 text-[12px] text-[var(--karya-text-muted)]">
-                Open Employees →
-              </p>
-            </Link>
-          ) : (
-            <Link
-              href="/payroll"
-              className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4 transition-colors hover:border-[var(--karya-brand)]"
-            >
-              <div className="flex items-center justify-between text-[12px] font-medium text-[var(--karya-text-secondary)]">
-                <span>My Payslips &amp; Tax</span>
-                <IndianRupee className="h-4 w-4 text-[var(--karya-brand)]" aria-hidden="true" />
-              </div>
-              <p className="mt-2 text-[22px] font-semibold">FY 2026-27</p>
-              <p className="mt-0.5 text-[12px] text-[var(--karya-text-muted)]">
-                Compare New vs Old regime &amp; payslips →
-              </p>
-            </Link>
-          )}
-
-          {canViewInbox ? (
-            <Link
-              href="/inbox"
-              className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4 transition-colors hover:border-[var(--karya-brand)]"
-            >
-              <div className="flex items-center justify-between text-[12px] font-medium text-[var(--karya-text-secondary)]">
-                <span>Pending Action Items</span>
-                <Inbox className="h-4 w-4 text-[var(--karya-brand)]" aria-hidden="true" />
-              </div>
-              <p className="mt-2 tabular-nums text-[22px] font-semibold">{pendingInboxCount}</p>
-              <p className="mt-0.5 text-[12px] text-[var(--karya-text-muted)]">
-                Open Task Inbox →
-              </p>
-            </Link>
-          ) : (
-            <Link
-              href="/ess"
-              className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4 transition-colors hover:border-[var(--karya-brand)]"
-            >
-              <div className="flex items-center justify-between text-[12px] font-medium text-[var(--karya-text-secondary)]">
-                <span>ESS &amp; Policies</span>
-                <BookOpen className="h-4 w-4 text-[var(--karya-brand)]" aria-hidden="true" />
-              </div>
-              <p className="mt-2 text-[22px] font-semibold">ESS</p>
-              <p className="mt-0.5 text-[12px] text-[var(--karya-text-muted)]">
-                SOPs, profile changes &amp; HR queries →
-              </p>
-            </Link>
-          )}
+            domain="absence"
+            icon={<CalendarX size={20} weight="duotone" />}
+          />
+          <KpiCard
+            label={teamTodayQ.data && teamTodayQ.data.total_direct_reports > 0 ? "Team attendance" : "Employees"}
+            value={
+              teamTodayQ.data && teamTodayQ.data.total_direct_reports > 0
+                ? `${teamTodayQ.data.present_count} / ${teamTodayQ.data.total_direct_reports}`
+                : canViewDirectory
+                  ? (empSummaryQ.data?.total ?? "—")
+                  : "—"
+            }
+            hint={
+              teamTodayQ.data && teamTodayQ.data.total_direct_reports > 0
+                ? "Present today"
+                : "Open directory"
+            }
+            href={canViewDirectory ? "/employees" : "/attendance"}
+            domain="core"
+            icon={<UsersThree size={20} weight="duotone" />}
+          />
+          <KpiCard
+            label="Pending action items"
+            value={canViewInbox ? (inboxQ.data?.items.length ?? 0) : 0}
+            hint={canViewInbox ? "Open task inbox" : "No approval queue"}
+            href={canViewInbox ? "/inbox" : "/ess"}
+            domain="core"
+            icon={<Tray size={20} weight="duotone" />}
+          />
         </div>
 
-        {/* Quick Actions Bar */}
-        <Card className="hidden md:block">
-          <h2 className="text-[15px] font-semibold">Quick Actions</h2>
-          <div className="mt-3 flex flex-wrap gap-2.5">
-            {quickActions.map((act) => {
-              const Icon = act.icon;
-              return (
-                <Link
-                  key={act.href + act.label}
-                  href={act.href}
-                  className="inline-flex items-center gap-2 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-subtle)] px-3.5 py-2 text-[13px] font-medium text-[var(--karya-text-primary)] transition-colors hover:border-[var(--karya-brand)] hover:text-[var(--karya-brand)]"
-                >
-                  <Icon className="h-3.5 w-3.5 text-[var(--karya-brand)]" aria-hidden="true" />
-                  <span>{act.label}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </Card>
-
-        {/* Announcements + Interactive Workspace Setup Checklist */}
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
+        <div className="grid gap-4 lg:grid-cols-12 lg:gap-6">
+          <Card className="lg:col-span-7">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-[16px] font-semibold">
-                <Megaphone className="h-4 w-4 text-[var(--karya-brand)]" aria-hidden="true" />
-                <span>Company Announcements</span>
-              </h2>
+              <h2 className="karya-section-title">Announcements</h2>
               <Link href="/ess" className="text-[12px] font-medium text-[var(--karya-brand)] hover:underline">
                 View all
               </Link>
             </div>
-            <div className="mt-3 divide-y divide-[var(--karya-border-default)]">
+            <div className="mt-3">
               {(announcementsQ.data ?? []).length === 0 ? (
-                <p className="py-6 text-center text-[13px] text-[var(--karya-text-muted)]">
-                  NA
-                </p>
+                <EmptyState
+                  title="No announcements"
+                  description="Company updates will appear here when HR publishes them."
+                />
               ) : (
-                (announcementsQ.data ?? []).slice(0, 3).map((a) => (
-                  <div key={a.id} className="py-3">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[14px] font-medium">{a.title}</span>
-                      {a.is_pinned && <StatusBadge tone="info">Pinned</StatusBadge>}
+                <div className="divide-y divide-[var(--karya-border-default)]">
+                  {(announcementsQ.data ?? []).slice(0, 3).map((item) => (
+                    <div key={item.id} className="py-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[14px] font-medium">{item.title}</span>
+                        {item.is_pinned && <StatusBadge tone="info">Pinned</StatusBadge>}
+                      </div>
+                      <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">{item.content}</p>
                     </div>
-                    <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">
-                      {a.content}
-                    </p>
-                  </div>
-                ))
+                  ))}
+                </div>
               )}
             </div>
           </Card>
 
           {hasNonSelfRole && (
-            <Card>
-              <div id="checklist" className="flex items-center justify-between">
+            <Card className="lg:col-span-5">
+              <div id="checklist" className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-[16px] font-semibold">Workspace Readiness Checklist</h2>
-                  <p className="mt-0.5 text-[12.5px] text-[var(--karya-text-secondary)]">
-                    Live database configuration status — click any step to open its module.
+                  <h2 className="karya-section-title">Workspace readiness</h2>
+                  <p className="mt-1 text-[12px] text-[var(--karya-text-secondary)]">
+                    {completed} of {totalSteps} · {progress}%
                   </p>
                 </div>
-                <span className="tabular-nums text-[13px] font-semibold text-[var(--karya-brand)]">
-                  {me.setup_checklist.filter((c) => c.completed).length} /{" "}
-                  {me.setup_checklist.length}
-                </span>
+                <button
+                  type="button"
+                  className="text-[12px] font-medium text-[var(--karya-brand)]"
+                  onClick={() => setChecklistOpen((open) => !open)}
+                >
+                  {checklistOpen ? "Collapse" : "Expand"}
+                </button>
               </div>
-
-              <ul className="mt-3 divide-y divide-[var(--karya-border-default)]">
-                {me.setup_checklist.map((item) => {
-                  const targetHref = CHECKLIST_LINKS[item.id] ?? "/org";
-                  return (
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--karya-bg-subtle)]">
+                <div
+                  className="h-full rounded-full bg-[var(--karya-brand)]"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+              {checklistOpen && (
+                <ul className="mt-3 divide-y divide-[var(--karya-border-default)]">
+                  {me.setup_checklist.map((item) => (
                     <li key={item.id}>
                       <Link
-                        href={targetHref}
-                        className="flex items-center justify-between gap-3 py-3 transition-colors hover:text-[var(--karya-brand)]"
+                        href={CHECKLIST_LINKS[item.id] ?? "/org"}
+                        className="flex min-h-12 items-center justify-between gap-3 py-3"
                       >
-                        <div className="flex items-center gap-3">
-                          {item.completed ? (
-                            <CheckCircle2
-                              className="h-5 w-5 shrink-0 text-[var(--karya-success-fg)]"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <Circle
-                              className="h-5 w-5 shrink-0 text-[var(--karya-text-muted)]"
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span className="text-[13.5px] font-medium">{item.title}</span>
-                        </div>
-                        <span className="flex items-center gap-1.5">
-                          <StatusBadge tone={item.completed ? "success" : "warning"}>
-                            {item.completed ? "Ready" : item.phase}
-                          </StatusBadge>
-                          <ArrowRight className="h-3.5 w-3.5 text-[var(--karya-text-muted)]" />
-                        </span>
+                        <span className="text-[13.5px] font-medium">{item.title}</span>
+                        <StatusBadge tone={item.completed ? "success" : "warning"}>
+                          {item.completed ? "Ready" : formatLabel(item.phase)}
+                        </StatusBadge>
                       </Link>
                     </li>
-                  );
-                })}
-              </ul>
+                  ))}
+                </ul>
+              )}
             </Card>
           )}
         </div>
-
-        {/* Consent-Based Support Access Governance (D-007 / BUG-002) */}
-        {canManageSupport && (
-          <Card>
-            <div id="support-access" className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="flex items-center gap-2 text-[18px] font-semibold">
-                  <ShieldCheck className="h-5 w-5 text-[var(--karya-brand)]" aria-hidden="true" />
-                  <span>Zero-Trust Support Access Grants</span>
-                </h2>
-                <p className="mt-0.5 text-[13px] text-[var(--karya-text-secondary)]">
-                  Platform Super Admins have zero default access. Read-only grants enforce{" "}
-                  <code className="font-mono text-[12px]">SET TRANSACTION READ ONLY</code> in PostgreSQL.
-                </p>
-              </div>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (reason.trim().length >= 5) createGrant.mutate();
-              }}
-              className="mt-4 grid gap-3 sm:grid-cols-4"
-            >
-              <div className="sm:col-span-2">
-                <Input
-                  label="Support Ticket / Reason"
-                  required
-                  minLength={5}
-                  placeholder="Verify Maharashtra PT rule mapping"
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="access_level" className="text-[13px] font-medium">
-                  Access Level
-                </label>
-                <select
-                  id="access_level"
-                  value={accessLevel}
-                  onChange={(e) => setAccessLevel(e.target.value as "read_only" | "edit")}
-                  className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
-                >
-                  <option value="read_only">Read-Only (DB Enforced)</option>
-                  <option value="edit">Edit (Audited)</option>
-                </select>
-              </div>
-              <div className="flex items-end gap-2">
-                <select
-                  aria-label="Duration"
-                  value={durationHours}
-                  onChange={(e) => setDurationHours(Number(e.target.value) as 4 | 24)}
-                  className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-2 text-[14px]"
-                >
-                  <option value={4}>4h</option>
-                  <option value={24}>24h</option>
-                </select>
-                <Button
-                  type="submit"
-                  size="lg"
-                  loading={createGrant.isPending}
-                  disabled={reason.trim().length < 5}
-                >
-                  Grant
-                </Button>
-              </div>
-            </form>
-
-            <div className="mt-5">
-              {grantsQuery.isLoading ? (
-                <Skeleton className="h-20 w-full" />
-              ) : (grantsQuery.data ?? []).length === 0 ? (
-                <p className="rounded-[var(--karya-radius-sm)] border border-dashed border-[var(--karya-border-default)] p-4 text-center text-[13px] text-[var(--karya-text-muted)]">
-                  No support access grants issued. Platform administrators cannot view your tenant data.
-                </p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-[13px]">
-                    <thead className="border-b border-[var(--karya-border-default)] bg-[var(--karya-bg-subtle)] text-[11px] uppercase tracking-wider text-[var(--karya-text-secondary)]">
-                      <tr>
-                        <th className="px-3 py-2.5">Level</th>
-                        <th className="px-3 py-2.5">Reason</th>
-                        <th className="px-3 py-2.5">Expires</th>
-                        <th className="px-3 py-2.5">Status</th>
-                        <th className="px-3 py-2.5 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--karya-border-default)]">
-                      {(grantsQuery.data ?? []).map((g) => {
-                        const active = !g.revoked_at && new Date(g.expires_at) > new Date();
-                        return (
-                          <tr key={g.id}>
-                            <td className="px-3 py-2.5 font-mono text-[12px]">{g.access_level}</td>
-                            <td className="px-3 py-2.5">{g.reason}</td>
-                            <td className="px-3 py-2.5 tabular-nums">
-                              {new Date(g.expires_at).toLocaleString()}
-                            </td>
-                            <td className="px-3 py-2.5">
-                              <StatusBadge tone={active ? "success" : "neutral"}>
-                                {g.revoked_at ? "Revoked" : active ? "Active" : "Expired"}
-                              </StatusBadge>
-                            </td>
-                            <td className="px-3 py-2.5 text-right">
-                              {active && (
-                                <Button
-                                  variant="destructive"
-                                  size="sm"
-                                  loading={revokeGrant.isPending}
-                                  onClick={() => revokeGrant.mutate(g.id)}
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                  Revoke
-                                </Button>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </Card>
-        )}
-      </div>
+      </PageShell>
     </AppShell>
   );
 }
