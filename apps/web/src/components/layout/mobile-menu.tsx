@@ -42,11 +42,11 @@ export function MobileMenu({
   return (
     <div className="fixed inset-0 z-50 md:hidden">
       <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <aside className="absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col bg-[var(--absquare-bg-surface)] pb-[calc(5.5rem+env(safe-area-inset-bottom))] shadow-lg">
-        <div className="border-b border-[var(--absquare-border-default)] px-4 pb-4 pt-5">
-          <BrandLogo href="/dashboard" className="h-8" />
-          <div className="mt-4 flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--absquare-brand-soft)] text-[14px] font-semibold text-[var(--absquare-brand)]">
+      <aside className="absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col bg-[var(--absquare-bg-surface)] pb-[calc(4.25rem+env(safe-area-inset-bottom))] shadow-lg">
+        <div className="border-b border-[var(--absquare-border-default)] px-4 pb-3 pt-3">
+          <BrandLogo href="/dashboard" className="h-7" />
+          <div className="mt-3 flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--absquare-brand-soft)] text-[13px] font-semibold text-[var(--absquare-brand)]">
               {initials(me?.full_name ?? "")}
             </span>
             <div className="min-w-0">
@@ -59,7 +59,7 @@ export function MobileMenu({
             </div>
           </div>
         </div>
-        <nav aria-label="Menu" className="flex-1 overflow-y-auto py-2">
+        <nav aria-label="Menu" className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1">
           {items.map((item) => {
             const Icon = item.icon;
             return (
@@ -67,7 +67,7 @@ export function MobileMenu({
                 key={item.id}
                 href={item.href}
                 onClick={onClose}
-                className="flex min-h-[46px] items-center gap-3 px-4 text-[15px] text-[var(--absquare-text-primary)]"
+                className="flex min-h-[42px] items-center gap-3 px-4 text-[15px] text-[var(--absquare-text-primary)]"
               >
                 <IconBadge domain={item.domain} size="nav">
                   <Icon size={18} weight="duotone" aria-hidden="true" />

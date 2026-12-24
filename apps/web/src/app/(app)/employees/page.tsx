@@ -364,6 +364,7 @@ export default function EmployeesPage() {
 
         <DataTable
           hideSearch
+          filtered={Boolean(search.trim() || statusFilter)}
           exportName="employees"
           columns={columns}
           rows={listQ.data?.items ?? []}

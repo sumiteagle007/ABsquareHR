@@ -169,6 +169,7 @@ export default function LeavePage() {
       key: "dates",
       header: "Dates",
       render: (r) => `${r.start_date} → ${r.end_date}`,
+      searchValue: (r) => `${r.start_date} ${r.end_date} ${r.reason} ${formatLabel(r.status)}`,
     },
     {
       key: "days",
@@ -180,6 +181,7 @@ export default function LeavePage() {
       key: "status",
       header: "Status",
       render: (r) => <StatusBadge tone={leaveTone[r.status] ?? "neutral"}>{formatLabel(r.status)}</StatusBadge>,
+      searchValue: (r) => formatLabel(r.status),
     },
     {
       key: "action",

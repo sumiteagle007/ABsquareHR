@@ -62,6 +62,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [notifOpen, setNotifOpen] = React.useState(false);
   const [profileOpen, setProfileOpen] = React.useState(false);
   const [theme, setTheme] = React.useState<"light" | "dark">("light");
+  const profileMenuRef = React.useRef<HTMLDivElement>(null);
+  const notifMenuRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (!isLoading && !token) {
@@ -84,7 +86,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setTheme(next);
     document.documentElement.setAttribute("data-theme", next);
     window.localStorage.setItem("absquarehr-theme", next);
+    setProfileOpen(false);
   };
+
+  React.useEffect(() => {
+    if (!profileOpen && !notifOpen) return;
+    const onPointer = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (profileOpen && profileMenuRef.current && !profileMenuRef.current.contains(target)) {
+        setProfileOpen(false);
+      }
+      if (notifOpen && notifMenuRef.current && !notifMenuRef.current.contains(target)) {
+        setNotifOpen(false);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setProfileOpen(false);
+        setNotifOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [profileOpen, notifOpen]);
 
   React.useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -285,6 +313,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             )}
 
+            <div className="relative" ref={notifMenuRef}>
             <button
               type="button"
               aria-label="Notifications"
@@ -337,9 +366,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
               </div>
             )}
+            </div>
 
             {me && (
-              <div className="relative">
+              <div className="relative" ref={profileMenuRef}>
                 <button
                   type="button"
                   aria-label="Open profile menu"

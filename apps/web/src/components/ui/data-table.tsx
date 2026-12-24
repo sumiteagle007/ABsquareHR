@@ -77,6 +77,7 @@ export function DataTable<T>({
   urlKey,
   exportName,
   hideSearch = false,
+  filtered = false,
 }: {
   columns: DataColumn<T>[];
   rows: T[];
@@ -94,6 +95,7 @@ export function DataTable<T>({
   urlKey?: string;
   exportName?: string;
   hideSearch?: boolean;
+  filtered?: boolean;
 }) {
   const [hiddenCols, setHiddenCols] = React.useState<Record<string, boolean>>({});
   const [colMenuOpen, setColMenuOpen] = React.useState(false);
@@ -183,6 +185,7 @@ export function DataTable<T>({
   const totalCount = query ? modelRows.length : (total ?? rows.length);
   const totalPages = Math.max(1, Math.ceil((total ?? rows.length) / pageSize));
   const cellPad = density === "compact" ? "px-3 py-1.5" : "px-4 py-2.5";
+  const isFiltered = Boolean(query) || filtered;
 
   return (
     <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-xs">
@@ -259,7 +262,16 @@ export function DataTable<T>({
           <Skeleton className="h-9 w-full" />
         </div>
       ) : modelRows.length === 0 ? (
-        <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} className="rounded-none border-0" />
+        <EmptyState
+          title={isFiltered ? "No matching records" : emptyTitle}
+          description={
+            isFiltered
+              ? "Try a different search or filter."
+              : emptyDescription
+          }
+          action={isFiltered ? undefined : emptyAction}
+          className="rounded-none border-0"
+        />
       ) : (
         <>
           <div className="hidden max-h-[70vh] overflow-auto md:block">
