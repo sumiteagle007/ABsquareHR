@@ -47,10 +47,12 @@ jobs:
           echo "Deploying $TARGET_SHA"
           REMOTE=$(cat <<EOF
           bash -lc 'set -euo pipefail
+          export HOME=/root
           cd /opt/absquarehr
+          git() { command git -c safe.directory=/opt/absquarehr "$@"; }
           PREV=\$(git rev-parse HEAD)
           cp infra/docker/init-db.sql /tmp/absquarehr-init-db.sql.keep
-          git fetch origin ${TARGET_SHA}
+          git fetch origin
           git checkout -f --detach ${TARGET_SHA}
           cp /tmp/absquarehr-init-db.sql.keep infra/docker/init-db.sql
           docker compose -f docker-compose.uat.yml --env-file .env up -d --build
