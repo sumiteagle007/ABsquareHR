@@ -10,11 +10,22 @@ from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.attendance.breaks import (
+    break_history,
+    break_report,
+    end_break,
+    start_break,
+    today_break_summary,
+)
 from src.attendance.schemas import (
     AttendancePolicyCreateRequest,
     AttendancePolicyResponse,
     BiometricPushRequest,
     BiometricPushResponse,
+    BreakHistoryResponse,
+    BreakReportRow,
+    BreakSessionResponse,
+    BreakTodaySummary,
     CutoffLockRequest,
     CutoffLockResponse,
     DailyAttendanceItem,
@@ -30,6 +41,7 @@ from src.attendance.schemas import (
     ShiftCreateRequest,
     ShiftResponse,
     TeamAttendanceMember,
+    TeamAttendanceTodayResponse,
     TodayAttendanceResponse,
 )
 from src.attendance.selfie_storage import store_local_selfie_bytes
@@ -53,6 +65,7 @@ from src.attendance.service import (
     submit_od_request,
     submit_regularization,
 )
+from src.attendance.team_today import team_attendance_today
 from src.core.database import TenantContext, activate_tenant_rls, get_platform_db
 from src.core.redis import AuthVersionStore, get_auth_store
 from src.identity.dependencies import get_tenant_db, require_permission
@@ -202,6 +215,67 @@ async def get_daily(
         employee_id=employee_id,
         scope=scope,
         shift_kind=shift_kind,
+    )
+
+
+@router.get("/team-today", response_model=TeamAttendanceTodayResponse)
+async def get_team_today(
+    ctx: TenantContext = Depends(require_permission("attendance.view")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> TeamAttendanceTodayResponse:
+    return await team_attendance_today(session, ctx)
+
+
+@router.post("/breaks/start", response_model=BreakSessionResponse, status_code=201)
+async def post_break_start(
+    ctx: TenantContext = Depends(require_permission("attendance.view")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> BreakSessionResponse:
+    return await start_break(session, ctx)
+
+
+@router.post("/breaks/end", response_model=BreakSessionResponse)
+async def post_break_end(
+    ctx: TenantContext = Depends(require_permission("attendance.view")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> BreakSessionResponse:
+    return await end_break(session, ctx)
+
+
+@router.get("/breaks/today", response_model=BreakTodaySummary)
+async def get_breaks_today(
+    ctx: TenantContext = Depends(require_permission("attendance.view")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> BreakTodaySummary:
+    return await today_break_summary(session, ctx)
+
+
+@router.get("/breaks/history", response_model=BreakHistoryResponse)
+async def get_breaks_history(
+    start_date: date = Query(...),
+    end_date: date = Query(...),
+    ctx: TenantContext = Depends(require_permission("attendance.view")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> BreakHistoryResponse:
+    return await break_history(session, ctx, start_date=start_date, end_date=end_date)
+
+
+@router.get("/breaks/report", response_model=list[BreakReportRow])
+async def get_breaks_report(
+    start_date: date = Query(...),
+    end_date: date = Query(...),
+    employee_id: uuid.UUID | None = None,
+    manager_id: uuid.UUID | None = None,
+    ctx: TenantContext = Depends(require_permission("attendance.view")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> list[BreakReportRow]:
+    return await break_report(
+        session,
+        ctx,
+        start_date=start_date,
+        end_date=end_date,
+        employee_id=employee_id,
+        manager_id=manager_id,
     )
 
 

@@ -14,6 +14,11 @@ from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError, Va
 from src.core.redis import AuthVersionStore
 from src.core.security import decrypt_secret, encrypt_secret, hash_password
 from src.employees.bulk_import import parse_and_validate_employee_excel
+from src.employees.hierarchy import (
+    assert_reporting_manager,
+    employee_role_codes,
+    require_manager_edit_permission,
+)
 from src.employees.models import (
     Employee,
     EmployeeCompHistory,
@@ -42,7 +47,7 @@ from src.employees.schemas import (
 from src.employees.validation import (
     extract_aadhaar_last4,
     filter_employee_fields_by_permissions,
-    validate_no_reporting_cycle,
+    normalize_emp_code,
     validate_non_overlapping_effective_date,
 )
 from src.identity.dependencies import (
@@ -218,6 +223,7 @@ async def create_employee(
     ctx: TenantContext,
     payload: EmployeeCreateRequest,
     auth_store: AuthVersionStore | None = None,
+    require_manager: bool = True,
 ) -> EmployeeDetailResponse:
     entity_id = payload.legal_entity_id or await _resolve_default_entity_id(session, ctx.tenant_id)
     grants = await load_actor_grants(session, ctx)
@@ -248,7 +254,7 @@ async def create_employee(
         raise ConflictError(f"Employee with email '{email_norm}' already exists.", code="DUPLICATE_EMAIL")
 
     emp_code = (
-        payload.emp_code.strip()
+        normalize_emp_code(payload.emp_code)
         if payload.emp_code and payload.emp_code.strip()
         else await _next_emp_code(
             session,
@@ -262,7 +268,6 @@ async def create_employee(
         await session.execute(
             select(Employee).where(
                 Employee.tenant_id == ctx.tenant_id,
-                Employee.legal_entity_id == entity_id,
                 Employee.emp_code == emp_code,
                 Employee.deleted_at.is_(None),
             )
@@ -270,6 +275,15 @@ async def create_employee(
     ).scalar_one_or_none()
     if dup_code is not None:
         raise ConflictError(f"Employee ID '{emp_code}' is already in use.", code="DUPLICATE_EMP_CODE")
+
+    await assert_reporting_manager(
+        session,
+        tenant_id=ctx.tenant_id,
+        employee_id=None,
+        manager_id=payload.manager_id,
+        role_codes=list(payload.role_codes),
+        required=require_manager,
+    )
 
     probation_end = payload.probation_end_date
     if payload.status == "probation" and probation_end is None:
@@ -776,27 +790,31 @@ async def get_employee_detail(
         documents=doc_items,
     )
 
-    assigned_roles: list[str] = []
-    if emp.membership_id is not None:
-        assigned_roles = list(
-            (
-                await session.execute(
-                    select(Role.code)
-                    .join(
-                        UserRoleAssignment,
-                        (UserRoleAssignment.role_id == Role.id)
-                        & (UserRoleAssignment.tenant_id == Role.tenant_id),
-                    )
-                    .where(
-                        UserRoleAssignment.tenant_id == ctx.tenant_id,
-                        UserRoleAssignment.membership_id == emp.membership_id,
-                        UserRoleAssignment.deleted_at.is_(None),
-                        Role.deleted_at.is_(None),
-                    )
-                    .order_by(Role.code.asc())
+    assigned_roles = await employee_role_codes(
+        session, tenant_id=ctx.tenant_id, membership_id=emp.membership_id
+    )
+    assigned_roles.sort()
+    manager_name: str | None = None
+    manager_status: str | None = None
+    manager_needs_reassignment = False
+    if emp.manager_id is not None:
+        manager = (
+            await session.execute(
+                select(Employee).where(
+                    Employee.tenant_id == ctx.tenant_id,
+                    Employee.id == emp.manager_id,
+                    Employee.deleted_at.is_(None),
                 )
-            ).scalars().all()
-        )
+            )
+        ).scalar_one_or_none()
+        if manager is None or manager.status == "exited":
+            manager_needs_reassignment = True
+            manager_status = manager.status if manager is not None else "missing"
+            if manager is not None:
+                manager_name = f"{manager.first_name} {manager.last_name}".strip()
+        else:
+            manager_name = f"{manager.first_name} {manager.last_name}".strip()
+            manager_status = manager.status
 
     return EmployeeDetailResponse(
         id=emp.id,
@@ -813,6 +831,9 @@ async def get_employee_detail(
         designation_id=emp.designation_id,
         grade_id=emp.grade_id,
         manager_id=emp.manager_id,
+        manager_name=manager_name,
+        manager_status=manager_status,
+        manager_needs_reassignment=manager_needs_reassignment,
         dotted_manager_id=emp.dotted_manager_id,
         cost_center_id=emp.cost_center_id,
         pay_group_id=emp.pay_group_id,
@@ -887,21 +908,46 @@ async def update_employee(
         "emp.edit" in g.permissions and g.data_scope != DataScope.SELF for g in grants
     )
     if not has_non_self_edit and (
-        payload.manager_id is not None or payload.dotted_manager_id is not None
+        "manager_id" in payload.model_fields_set or payload.dotted_manager_id is not None
     ):
         raise ForbiddenError("Self-service profile updates cannot change reporting hierarchy.")
 
-    if payload.manager_id is not None:
-        all_emps = (
-            await session.execute(
-                select(Employee.id, Employee.manager_id).where(
-                    Employee.tenant_id == ctx.tenant_id, Employee.deleted_at.is_(None)
-                )
-            )
-        ).all()
-        manager_map: dict[uuid.UUID, uuid.UUID | None] = {row[0]: row[1] for row in all_emps}
-        validate_no_reporting_cycle(emp.id, payload.manager_id, manager_map)
+    if "manager_id" in payload.model_fields_set:
+        await require_manager_edit_permission(session, ctx)
+        role_codes = await employee_role_codes(
+            session, tenant_id=ctx.tenant_id, membership_id=emp.membership_id
+        )
+        await assert_reporting_manager(
+            session,
+            tenant_id=ctx.tenant_id,
+            employee_id=emp.id,
+            manager_id=payload.manager_id,
+            role_codes=role_codes or ["employee"],
+            required=True,
+        )
         emp.manager_id = payload.manager_id
+
+    if payload.emp_code is not None:
+        if not has_non_self_edit:
+            raise ForbiddenError("Only HR, Admin, or Owner can change an employee code.")
+        next_code = normalize_emp_code(payload.emp_code)
+        if next_code != emp.emp_code:
+            dup_code = (
+                await session.execute(
+                    select(Employee).where(
+                        Employee.tenant_id == ctx.tenant_id,
+                        Employee.emp_code == next_code,
+                        Employee.id != emp.id,
+                        Employee.deleted_at.is_(None),
+                    )
+                )
+            ).scalar_one_or_none()
+            if dup_code is not None:
+                raise ConflictError(
+                    f"Employee ID '{next_code}' is already in use.",
+                    code="DUPLICATE_EMP_CODE",
+                )
+            emp.emp_code = next_code
 
     editable_fields = (
         "first_name",
@@ -962,14 +1008,18 @@ async def apply_job_change(
         raise ForbiddenError("You do not have HR permission to apply job transfers for this employee.")
 
     if payload.manager_id is not None:
-        all_emps = (
-            await session.execute(
-                select(Employee.id, Employee.manager_id).where(
-                    Employee.tenant_id == ctx.tenant_id, Employee.deleted_at.is_(None)
-                )
-            )
-        ).all()
-        validate_no_reporting_cycle(emp.id, payload.manager_id, {r[0]: r[1] for r in all_emps})
+        await require_manager_edit_permission(session, ctx)
+        role_codes = await employee_role_codes(
+            session, tenant_id=ctx.tenant_id, membership_id=emp.membership_id
+        )
+        await assert_reporting_manager(
+            session,
+            tenant_id=ctx.tenant_id,
+            employee_id=emp.id,
+            manager_id=payload.manager_id,
+            role_codes=role_codes or ["employee"],
+            required=True,
+        )
 
     existing = (
         await session.execute(
@@ -1269,6 +1319,7 @@ async def commit_bulk_import(
         detail = await create_employee(
             session=session,
             ctx=ctx,
+            require_manager=False,
             payload=EmployeeCreateRequest(
                 branch_id=branch_map[row.branch_name],
                 dept_id=dept_map[row.department_name],

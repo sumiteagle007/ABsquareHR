@@ -73,11 +73,24 @@ class OnboardingTaskResponse(BaseModel):
     can_complete: bool = False
 
 
+class AssetTypeCreateRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    code: str | None = Field(default=None, min_length=2, max_length=64)
+
+
+class AssetTypeResponse(BaseModel):
+    id: uuid.UUID
+    code: str
+    name: str
+    is_active: bool
+
+
 class AssetCreateRequest(BaseModel):
     employee_id: uuid.UUID
     asset_type: str = Field(..., min_length=2, max_length=64)
     serial_no: str = Field(..., min_length=2, max_length=120)
     issued_date: date
+    returned_date: date | None = None
 
 
 class AssetReturnRequest(BaseModel):
@@ -96,6 +109,7 @@ class AssetResponse(BaseModel):
     returned_date: date | None
     return_condition: str | None
     status: str
+    created_by_name: str | None = None
 
 
 class DisciplinaryCreateRequest(BaseModel):

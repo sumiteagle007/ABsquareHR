@@ -31,7 +31,7 @@ class EmployeeCreateRequest(BaseModel):
     cost_center_id: uuid.UUID | None = None
     pay_group_id: uuid.UUID | None = None
 
-    emp_code: str | None = Field(default=None, max_length=64)
+    emp_code: str | None = Field(default=None, min_length=2, max_length=64)
     first_name: str = Field(min_length=1, max_length=120)
     last_name: str = Field(min_length=1, max_length=120)
     work_email: EmailStr
@@ -71,6 +71,7 @@ class EmployeeUpdateRequest(BaseModel):
     first_name: str | None = Field(default=None, min_length=1, max_length=120)
     last_name: str | None = Field(default=None, min_length=1, max_length=120)
     phone: str | None = Field(default=None, max_length=32)
+    emp_code: str | None = Field(default=None, min_length=2, max_length=64)
     manager_id: uuid.UUID | None = None
     dotted_manager_id: uuid.UUID | None = None
     employee_category: str | None = Field(default=None, max_length=64)
@@ -183,6 +184,9 @@ class EmployeeDetailResponse(BaseModel):
     designation_id: uuid.UUID
     grade_id: uuid.UUID | None
     manager_id: uuid.UUID | None
+    manager_name: str | None = None
+    manager_status: str | None = None
+    manager_needs_reassignment: bool = False
     dotted_manager_id: uuid.UUID | None
     cost_center_id: uuid.UUID | None
     pay_group_id: uuid.UUID | None
@@ -199,6 +203,29 @@ class EmployeeDetailResponse(BaseModel):
     job_history: list[JobHistoryItem] = []
     compensation_history: list[CompHistoryItem] | None = None
     documents: list[DocumentItem] = []
+
+
+class EmployeePickerItem(BaseModel):
+    id: uuid.UUID
+    emp_code: str
+    first_name: str
+    last_name: str
+    status: str
+
+
+class OrgChartNode(BaseModel):
+    id: uuid.UUID
+    emp_code: str
+    name: str
+    designation: str
+    department: str
+    role_label: str
+    manager_id: uuid.UUID | None
+    manager_inactive: bool = False
+    children: list[OrgChartNode] = Field(default_factory=list)
+
+
+OrgChartNode.model_rebuild()
 
 
 class BulkImportRowError(BaseModel):

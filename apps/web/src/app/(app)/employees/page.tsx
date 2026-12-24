@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useToast } from "@/components/ui/toast";
 
 interface EmployeeItem {
@@ -94,6 +95,8 @@ export default function EmployeesPage() {
     }
   };
 
+  const [empCode, setEmpCode] = React.useState("");
+  const [managerId, setManagerId] = React.useState("");
   const [firstName, setFirstName] = React.useState("");
   const [lastName, setLastName] = React.useState("");
   const [workEmail, setWorkEmail] = React.useState("");
@@ -132,6 +135,15 @@ export default function EmployeesPage() {
     enabled: Boolean(token),
     queryFn: () => apiFetch<OrgRef[]>("/org/designations", { token }),
   });
+  const managersQ = useQuery({
+    queryKey: ["employees", "picker", me?.tenant_id],
+    enabled: Boolean(token && addOpen),
+    queryFn: () =>
+      apiFetch<{ id: string; emp_code: string; first_name: string; last_name: string }[]>(
+        "/employees/picker?active_only=true",
+        { token }
+      ),
+  });
 
   const createEmp = useMutation({
     mutationFn: () =>
@@ -140,6 +152,8 @@ export default function EmployeesPage() {
         token,
         idempotencyKey: generateId(),
         body: JSON.stringify({
+          emp_code: empCode.trim() || null,
+          manager_id: managerId || null,
           first_name: firstName,
           last_name: lastName,
           work_email: workEmail,
@@ -155,6 +169,8 @@ export default function EmployeesPage() {
       }),
     onSuccess: () => {
       setAddOpen(false);
+      setEmpCode("");
+      setManagerId("");
       setFirstName("");
       setLastName("");
       setWorkEmail("");
@@ -358,6 +374,12 @@ export default function EmployeesPage() {
           }}
           className="space-y-4"
         >
+          <Input
+            label="Employee Code"
+            placeholder="Leave blank to auto-assign"
+            value={empCode}
+            onChange={(e) => setEmpCode(e.target.value)}
+          />
           <div className="grid gap-3 sm:grid-cols-2">
             <Input label="First Name" required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
             <Input label="Last Name" required value={lastName} onChange={(e) => setLastName(e.target.value)} />
@@ -403,6 +425,22 @@ export default function EmployeesPage() {
               ))}
             </select>
           </div>
+
+          <SearchableSelect
+            label="Reporting Manager"
+            required={!(provisionLogin && roleCode === "company_owner")}
+            value={managerId}
+            placeholder="Search employee"
+            options={(managersQ.data ?? []).map((emp) => ({
+              id: emp.id,
+              label: `${emp.emp_code} — ${emp.first_name} ${emp.last_name}`,
+              keywords: `${emp.emp_code} ${emp.first_name} ${emp.last_name}`,
+            }))}
+            onChange={setManagerId}
+          />
+          <p className="text-[12px] text-[var(--karya-text-muted)]">
+            Required for every role except Company Owner.
+          </p>
 
           <Input
             label="Annual CTC (INR)"

@@ -115,11 +115,32 @@ class OnboardingTask(TenantScopedMixin, Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class AssetType(TenantScopedMixin, Base):
+    """Configurable asset catalogue used when issuing company assets."""
+
+    __tablename__ = "asset_types"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_asset_types_tenant_id"),
+        UniqueConstraint("tenant_id", "code", name="uq_asset_types_tenant_code"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid7)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False
+    )
+    code: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
+
+
 class EmployeeAsset(TenantScopedMixin, Base):
     """Assigned company asset register (laptop, ID card, phone) linked to exit recovery."""
 
     __tablename__ = "employee_assets"
     __table_args__ = (
+        UniqueConstraint("tenant_id", "serial_no", name="uq_employee_assets_tenant_serial"),
         ForeignKeyConstraint(
             ["tenant_id", "employee_id"],
             ["employees.tenant_id", "employees.id"],

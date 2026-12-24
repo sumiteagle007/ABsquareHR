@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
@@ -45,6 +46,9 @@ interface EmployeeDetail {
   probation_end_date: string | null;
   membership_id: string | null;
   assigned_roles: string[];
+  manager_id: string | null;
+  manager_name: string | null;
+  manager_needs_reassignment: boolean;
   sensitive_data: {
     pan?: string | null;
     aadhaar_last4?: string | null;
@@ -72,6 +76,47 @@ export default function Employee360Page() {
   const [accessDrawer, setAccessDrawer] = React.useState(false);
   const [accessPassword, setAccessPassword] = React.useState("");
   const [selectedRole, setSelectedRole] = React.useState("employee");
+  const [editOpen, setEditOpen] = React.useState(false);
+  const [editCode, setEditCode] = React.useState("");
+  const [editManagerId, setEditManagerId] = React.useState("");
+
+  const canEditManager = Boolean(
+    me?.role_codes.some((role) =>
+      ["company_owner", "company_admin", "hr_head", "hr_executive"].includes(role)
+    )
+  );
+  const managersQ = useQuery({
+    queryKey: ["employees", "picker", me?.tenant_id],
+    enabled: Boolean(token && editOpen && canEditManager),
+    queryFn: () =>
+      apiFetch<{ id: string; emp_code: string; first_name: string; last_name: string }[]>(
+        "/employees/picker?active_only=true",
+        { token }
+      ),
+  });
+  const saveEdit = useMutation({
+    mutationFn: () =>
+      apiFetch(`/employees/${params.id}`, {
+        method: "PATCH",
+        token,
+        body: JSON.stringify({
+          emp_code: editCode,
+          ...(canEditManager ? { manager_id: editManagerId || null } : {}),
+        }),
+      }),
+    onSuccess: () => {
+      setEditOpen(false);
+      void queryClient.invalidateQueries({ queryKey: ["employees", "detail", params.id] });
+      pushToast({ tone: "success", title: "Employee updated" });
+    },
+    onError: (err) => {
+      pushToast({
+        tone: "error",
+        title: "Could not update employee",
+        description: err instanceof ApiError ? err.message : undefined,
+      });
+    },
+  });
 
   const detailQ = useQuery({
     queryKey: ["employees", "detail", params.id],
@@ -201,6 +246,18 @@ export default function Employee360Page() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {canEditManager && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setEditCode(emp.emp_code);
+                  setEditManagerId(emp.manager_id ?? "");
+                  setEditOpen(true);
+                }}
+              >
+                Edit Employee
+              </Button>
+            )}
             {canManageAccess && (
               <Button
                 variant="outline"
@@ -229,6 +286,19 @@ export default function Employee360Page() {
             <Card>
               <h2 className="text-[16px] font-semibold">Employment Details</h2>
               <dl className="mt-3 space-y-2 text-[13px]">
+                <div className="flex justify-between">
+                  <dt className="text-[var(--karya-text-secondary)]">Employee Code</dt>
+                  <dd className="font-mono font-medium">{emp.emp_code}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-[var(--karya-text-secondary)]">Reporting Manager</dt>
+                  <dd className="text-right font-medium">{emp.manager_name ?? "Not assigned"}</dd>
+                </div>
+                {emp.manager_needs_reassignment && (
+                  <p className="rounded bg-[var(--karya-warning-bg, #FEF3C7)] px-2 py-1 text-[12px] text-[var(--karya-warning-fg)]">
+                    Reporting manager is inactive. Reassign this employee.
+                  </p>
+                )}
                 <div className="flex justify-between">
                   <dt className="text-[var(--karya-text-secondary)]">Employment Type</dt>
                   <dd className="font-medium capitalize">{emp.employment_type.replace("_", " ")}</dd>
@@ -332,6 +402,41 @@ export default function Employee360Page() {
           </Card>
         )}
       </div>
+
+      <Drawer open={editOpen} onClose={() => setEditOpen(false)} title="Edit Employee">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveEdit.mutate();
+          }}
+          className="space-y-4"
+        >
+          <Input label="Employee Code" required value={editCode} onChange={(e) => setEditCode(e.target.value)} />
+          {canEditManager ? (
+            <SearchableSelect
+              label="Reporting Manager"
+              required={!emp.assigned_roles.includes("company_owner")}
+              value={editManagerId}
+              placeholder="Search employee"
+              options={(managersQ.data ?? [])
+                .filter((item) => item.id !== emp.id)
+                .map((item) => ({
+                  id: item.id,
+                  label: `${item.emp_code} — ${item.first_name} ${item.last_name}`,
+                }))}
+              onChange={setEditManagerId}
+            />
+          ) : (
+            <p className="text-[13px] text-[var(--karya-text-secondary)]">
+              Reporting manager: {emp.manager_name ?? "Not assigned"}
+            </p>
+          )}
+          <div className="flex justify-end gap-2 pt-3">
+            <Button variant="outline" onClick={() => setEditOpen(false)}>Cancel</Button>
+            <Button type="submit" loading={saveEdit.isPending}>Save</Button>
+          </div>
+        </form>
+      </Drawer>
 
       <Drawer open={revDrawer} onClose={() => setRevDrawer(false)} title="Record Salary Revision">
         <form

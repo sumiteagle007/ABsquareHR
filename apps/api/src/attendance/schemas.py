@@ -193,3 +193,55 @@ class CutoffLockResponse(BaseModel):
     locked_records: int
     start_date: date
     end_date: date
+
+
+class BreakSessionResponse(BaseModel):
+    id: uuid.UUID
+    employee_id: uuid.UUID
+    work_date: date
+    started_at: datetime
+    ended_at: datetime | None
+    duration_seconds: int
+    is_active: bool
+    close_reason: str | None = None
+
+
+class BreakTodaySummary(BaseModel):
+    work_date: date
+    timezone: str
+    break_count: int
+    total_seconds: int
+    active_break: BreakSessionResponse | None
+    sessions: list[BreakSessionResponse]
+
+
+class BreakHistoryResponse(BaseModel):
+    start_date: date
+    end_date: date
+    sessions: list[BreakSessionResponse]
+    breaks_by_date: dict[str, int]
+
+
+class BreakReportRow(BaseModel):
+    employee_id: uuid.UUID
+    employee_name: str
+    emp_code: str
+    reporting_manager: str | None
+    work_date: date
+    break_count: int
+    durations_seconds: list[int]
+    total_seconds: int
+
+
+class TeamAttendanceTodayMember(BaseModel):
+    employee_id: uuid.UUID
+    employee_name: str
+    emp_code: str
+    status: str
+
+
+class TeamAttendanceTodayResponse(BaseModel):
+    work_date: date
+    present_count: int
+    total_direct_reports: int
+    members: list[TeamAttendanceTodayMember]
