@@ -22,20 +22,13 @@ Public DNS for `hrms.joinabsquare.com` is an A record to `3.7.43.67`. Caddy serv
 
 A leftover Squarespace record for `hrms.joinabsquare.com.joinabsquare.com` can be deleted. The site uses `hrms`.
 
-## DNS still needed for mail
+## Mail
 
-SES domain identity `joinabsquare.com` is pending. Add these records in Squarespace, then wait until SES shows the domain as verified.
+SES domain identity `joinabsquare.com` is verified, and DKIM signing succeeded. The public SPF record is:
 
-| Type | Name | Value |
-|---|---|---|
-| CNAME | `pdckkxio73gwysofegdefa4dipwwqw7t._domainkey` | `pdckkxio73gwysofegdefa4dipwwqw7t.dkim.amazonses.com` |
-| CNAME | `iszfzxwcjjovzv3lnsgkf6nkeza2brz3._domainkey` | `iszfzxwcjjovzv3lnsgkf6nkeza2brz3.dkim.amazonses.com` |
-| CNAME | `v5laxob5uqeck5asaihthsdvyu5afuzm._domainkey` | `v5laxob5uqeck5asaihthsdvyu5afuzm.dkim.amazonses.com` |
-| TXT | `@` | Add `include:amazonses.com` to the existing SPF record and keep `-all` |
+`v=spf1 include:secureserver.net include:_spf.google.com include:amazonses.com -all`
 
-Leave the Google MX records unchanged. The sender will be `rcm.inquiry@joinabsquare.com`. Until SES is verified, the application stays on `EMAIL_TRANSPORT=log`.
-
-Squarespace adds `.joinabsquare.com` to the Name field. Enter only the left-hand name, such as `hrms` or `pdckkxio73gwysofegdefa4dipwwqw7t._domainkey`.
+Google MX records were left unchanged. The sender is `rcm.inquiry@joinabsquare.com`.
 
 ## Application defaults
 
