@@ -17,14 +17,14 @@ export function BrandLogo({
     <span className={cn("inline-flex items-center gap-2", className)}>
       <Image
         src="/brand/absquare-mark.png"
-        alt={compact ? "ABsquareHR" : ""}
+        alt="ABsquareHR"
         width={180}
         height={180}
         priority={priority}
         className={cn("object-contain", compact ? "h-8 w-8" : "h-9 w-9")}
       />
       {compact ? null : (
-        <span className="text-base font-semibold tracking-tight text-[var(--absquare-text-primary)]">
+        <span className="text-base font-semibold tracking-tight text-[var(--absquare-text-primary)]" aria-hidden="true">
           ABsquareHR
         </span>
       )}

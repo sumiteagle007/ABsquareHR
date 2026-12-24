@@ -100,21 +100,17 @@ uv run pytest
   3. **Frontend Gate:** Strict TypeScript (`tsc --noEmit`) and Next.js 15 standalone production build.
   4. **Docker Buildx Gate:** Multi-stage container build verification for `apps/api` and `apps/web` with GitHub Actions layer caching.
   5. **Terraform IaC Gate:** `terraform fmt -check` and `terraform validate` for `infra/terraform`.
-- **Automated AWS Mumbai UAT Continuous Deployment (`.github/workflows/cd-uat.yml`):** Triggers automatically whenever CI passes on `main` (or manually via `workflow_dispatch`). Authenticates via **GitHub OIDC** (`aws-actions/configure-aws-credentials@v4` — zero static AWS keys in GitHub Secrets), deploys via **AWS Systems Manager (`AWS-RunShellScript`)** without exposing SSH port `22`, verifies internal & public `/health` + `/login`, and confirms `/openapi.json` stays disabled on staging, with automatic rollback on failure, and gracefully skips if the UAT EC2 instance is paused to save Free-Tier hours.
-- **Production Release Pipeline (`.github/workflows/cd-production-ecs.yml`):** Triggered on `v*.*.*` release tags or `workflow_dispatch` (gated by the `production` GitHub Environment). Pushes immutable `:sha-<commit>` images to Amazon ECR (`ap-south-1`), runs the dedicated pre-deploy Expand-and-Contract Alembic one-off ECS Fargate task, and rolls out ECS Fargate services (`api`, `web`, and 4 isolated Celery worker queues).
+- **Manual AWS Mumbai UAT deployment (`.github/workflows/cd-uat.yml`):** Runs only on `workflow_dispatch`. Authenticates with GitHub OIDC through `absquarehr-github-actions-role`, then uses Systems Manager to update `absquarehr-uat-server` from `cursor/absquarehr-rebrand-3f8c` and checks `https://hrms.joinabsquare.com/health`.
+- **Production pipeline (`.github/workflows/cd-production-ecs.yml`):** Manual only. Production ECS has not been created. The workflow exits without deploying. The live site remains `https://hrms.joinabsquare.com`.
 
 ---
 
-## Single-VM AWS Mumbai (`ap-south-1`) UAT Deployment
+## Single-VM AWS Mumbai UAT Deployment
 
-With AWS CLI v2 configured (`aws configure`), run from PowerShell:
+With AWS CLI v2 configured, run from PowerShell:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\infra\scripts\deploy_aws_uat.ps1
 ```
 
-To attach a custom domain with automatic free Let's Encrypt HTTPS:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\infra\scripts\deploy_aws_uat.ps1 -DomainName "uat.yourdomain.com"
-```
+The public host is already `hrms.joinabsquare.com`. Deploy notes are in `DEPLOYMENT_RUNBOOK.md`.
