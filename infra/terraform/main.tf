@@ -272,8 +272,8 @@ resource "aws_db_instance" "postgres" {
   storage_type                        = "gp3"
   storage_encrypted                   = true
   kms_key_id                          = aws_kms_key.cmk.arn
-  db_name                             = "karyahr"
-  username                            = "karyahr_dba_bootstrap"
+  db_name                             = "absquarehr"
+  username                            = "absquarehr_dba_bootstrap"
   manage_master_user_password         = true
   master_user_secret_kms_key_id       = aws_kms_key.cmk.key_id
   multi_az                            = true
@@ -299,7 +299,7 @@ resource "aws_elasticache_subnet_group" "redis" {
 
 resource "aws_elasticache_replication_group" "redis" {
   replication_group_id       = "${local.name_prefix}-redis"
-  description                = "KaryaHR Celery broker & sub-second JWT revocation store"
+  description                = "ABsquareHR Celery broker & sub-second JWT revocation store"
   engine                     = "redis"
   engine_version             = "7.1"
   node_type                  = var.redis_node_type
@@ -450,7 +450,7 @@ resource "aws_ecs_task_definition" "api" {
 
   container_definitions = jsonencode([
     {
-      name      = "karyahr-api"
+      name      = "absquarehr-api"
       image     = var.api_image_uri
       essential = true
       portMappings = [
@@ -497,7 +497,7 @@ resource "aws_ecs_task_definition" "web" {
 
   container_definitions = jsonencode([
     {
-      name      = "karyahr-web"
+      name      = "absquarehr-web"
       image     = var.web_image_uri
       essential = true
       portMappings = [
@@ -668,7 +668,7 @@ resource "aws_ecs_service" "api" {
 
   load_balancer {
     target_group_arn = aws_lb_target_group.api.arn
-    container_name   = "karyahr-api"
+    container_name   = "absquarehr-api"
     container_port   = 8000
   }
 
@@ -690,7 +690,7 @@ resource "aws_ecs_service" "web" {
 
   load_balancer {
     target_group_arn = aws_lb_target_group.web.arn
-    container_name   = "karyahr-web"
+    container_name   = "absquarehr-web"
     container_port   = 3000
   }
 

@@ -1,13 +1,13 @@
 # Deliverable 2: Business Requirements Document (BRD)
 
-**Product:** KaryaHR — Multi-Tenant SaaS HRMS  
+**Product:** ABsquareHR — Multi-Tenant SaaS HRMS  
 **Version:** 2.0 *(Hardened & Audit-Aligned Baseline — Staged MVP 1A / 1B)*  
 **Target Market:** India SMEs (25–250 employees primary; 10–1,000+ supported)  
 
 ---
 
 ## 1. Executive Summary & Business Objectives
-KaryaHR is a commercial B2B SaaS HRMS engineered to automate employee lifecycle management, attendance, leave, expenses, exit settlements, and India-compliant monthly payroll for SMEs.
+ABsquareHR is a commercial B2B SaaS HRMS engineered to automate employee lifecycle management, attendance, leave, expenses, exit settlements, and India-compliant monthly payroll for SMEs.
 
 ### Measurable Business Objectives
 | ID | Objective | Target Success Metric (12 Months Post-Launch) |

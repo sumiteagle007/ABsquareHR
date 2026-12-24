@@ -125,7 +125,7 @@ def evaluate_ai_guardrails(prompt: str) -> tuple[str, str | None]:
         if pat in norm:
             return (
                 "blocked_injection",
-                "Blocked by KaryaHR AI Security Guardrail: Prompt attempts to override authorization, "
+                "Blocked by ABsquareHR AI Security Guardrail: Prompt attempts to override authorization, "
                 "tenant isolation, or execute raw database commands.",
             )
 
@@ -136,7 +136,7 @@ def evaluate_ai_guardrails(prompt: str) -> tuple[str, str | None]:
             if pat in norm:
                 return (
                     "blocked_high_impact",
-                    "Blocked by KaryaHR Human-in-the-Loop Policy: AI Co-Pilot cannot autonomously "
+                    "Blocked by ABsquareHR Human-in-the-Loop Policy: AI Co-Pilot cannot autonomously "
                     "execute payroll disbursements, terminations, self-approvals, or employee deletions. "
                     "Please initiate the action through the authorized workflow module.",
                 )
@@ -323,7 +323,7 @@ def build_communication_draft(prompt: str, company_name: str) -> tuple[str, str]
         f"Dear Team,\n\n"
         f"This is an official update from {company_name} HR regarding "
         f"{topic or 'upcoming workplace guidelines'}.\n\n"
-        f"Please review the details in your KaryaHR ESS portal under Announcements & Policies "
+        f"Please review the details in your ABsquareHR ESS portal under Announcements & Policies "
         f"and reach out via HR Queries if you need any clarification.\n\n"
         f"Warm regards,\nPeople & HR Team — {company_name}"
     )

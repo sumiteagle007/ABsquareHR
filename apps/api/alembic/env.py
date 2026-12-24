@@ -74,7 +74,7 @@ async def run_async_migrations() -> None:
     )
 
     async with connectable.connect() as connection:
-        await connection.execute(text("SELECT pg_advisory_lock(hashtext('karyahr_alembic'))"))
+        await connection.execute(text("SELECT pg_advisory_lock(hashtext('absquarehr_alembic'))"))
         # Session-level advisory locks survive COMMIT. End this transaction so
         # Alembic can own the migration transaction and open autocommit blocks.
         await connection.commit()
@@ -82,7 +82,7 @@ async def run_async_migrations() -> None:
             await connection.run_sync(_do_run_migrations)
             await connection.commit()
         finally:
-            await connection.execute(text("SELECT pg_advisory_unlock(hashtext('karyahr_alembic'))"))
+            await connection.execute(text("SELECT pg_advisory_unlock(hashtext('absquarehr_alembic'))"))
             await connection.commit()
 
     await connectable.dispose()

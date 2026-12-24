@@ -10,7 +10,7 @@ export interface OfflineQueuedPunch {
   selfie_s3_key?: string;
 }
 
-const DB_NAME = "karyahr_offline";
+const DB_NAME = "absquarehr_offline";
 const STORE_NAME = "punches";
 
 function openDb(): Promise<IDBDatabase> {

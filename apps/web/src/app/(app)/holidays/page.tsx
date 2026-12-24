@@ -156,7 +156,7 @@ export default function HolidaysPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = format === "csv" ? "karyahr_holiday_list.csv" : "karyahr_holiday_list.xlsx";
+    link.download = format === "csv" ? "absquarehr_holiday_list.csv" : "absquarehr_holiday_list.xlsx";
     link.click();
     URL.revokeObjectURL(url);
   };

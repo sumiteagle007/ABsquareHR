@@ -10,8 +10,8 @@ import asyncpg
 import httpx
 import pytest
 
-API_BASE = os.environ.get("KARYAHR_API_BASE", "http://127.0.0.1:18765")
-REQUIRE_LIVE = os.environ.get("KARYAHR_REQUIRE_LIVE", "").strip().lower() in {"1", "true", "yes"}
+API_BASE = os.environ.get("ABSQUAREHR_API_BASE", "http://127.0.0.1:18765")
+REQUIRE_LIVE = os.environ.get("ABSQUAREHR_REQUIRE_LIVE", "").strip().lower() in {"1", "true", "yes"}
 DEMO_PASSWORD = os.environ.get("UAT_DEMO_CREDENTIAL", "KaryaUAT#2026")
 TENANT_SLUG = "acme-india"
 TASK_PREFIX = "ScopeCheck"
@@ -20,7 +20,7 @@ TASK_PREFIX = "ScopeCheck"
 def _migration_dsn() -> str:
     raw = os.environ.get(
         "MIGRATION_DATABASE_URL",
-        "postgresql+asyncpg://karyahr_migrator:karyahr_migrator_dev_secret@127.0.0.1:5432/karyahr",
+        "postgresql+asyncpg://karyahr_migrator:karyahr_migrator_dev_secret@127.0.0.1:5432/absquarehr",
     )
     return raw.replace("postgresql+asyncpg://", "postgresql://", 1)
 
@@ -32,12 +32,12 @@ def client() -> httpx.Client:
             health = http.get("/health")
         except httpx.HTTPError as exc:
             if REQUIRE_LIVE:
-                pytest.fail(f"KaryaHR API is required for this run and is not reachable: {exc}")
-            pytest.skip(f"KaryaHR API is not reachable: {exc}")
+                pytest.fail(f"ABsquareHR API is required for this run and is not reachable: {exc}")
+            pytest.skip(f"ABsquareHR API is not reachable: {exc}")
         if health.status_code != 200:
             if REQUIRE_LIVE:
-                pytest.fail("KaryaHR API health check failed")
-            pytest.skip("KaryaHR API health check failed")
+                pytest.fail("ABsquareHR API health check failed")
+            pytest.skip("ABsquareHR API health check failed")
         yield http
 
 

@@ -1,4 +1,4 @@
-name: KaryaHR CI Quality, Migration, Type & Security Gates
+name: ABsquareHR CI Quality, Migration, Type & Security Gates
 
 on:
   push:
@@ -50,11 +50,11 @@ jobs:
         env:
           POSTGRES_USER: karyahr_migrator
           POSTGRES_PASSWORD: karyahr_migrator_ci_secret
-          POSTGRES_DB: karyahr
+          POSTGRES_DB: absquarehr
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U karyahr_migrator -d karyahr"
+          --health-cmd "pg_isready -U karyahr_migrator -d absquarehr"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12
@@ -70,15 +70,15 @@ jobs:
     env:
       APP_ENV: staging
       COOKIE_SECURE: "false"
-      MIGRATION_DATABASE_URL: postgresql+asyncpg://karyahr_migrator:karyahr_migrator_ci_secret@127.0.0.1:5432/karyahr
-      DATABASE_URL: postgresql+asyncpg://karyahr_app:karyahr_app_dev_secret@127.0.0.1:5432/karyahr
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://karyahr_migrator:karyahr_migrator_ci_secret@127.0.0.1:5432/absquarehr
+      DATABASE_URL: postgresql+asyncpg://karyahr_app:karyahr_app_dev_secret@127.0.0.1:5432/absquarehr
       REDIS_URL: redis://127.0.0.1:6379/0
       CELERY_BROKER_URL: redis://127.0.0.1:6379/1
       JWT_SECRET_KEY: ci-staging-random-64-byte-jwt-signing-secret-key-for-e2e-2026
       ENVELOPE_ENCRYPTION_KEY: ci-staging-random-32-byte-envelope-encryption-key-for-e2e-26
       UAT_DEMO_CREDENTIAL: KaryaCI@2026
       EMAIL_TRANSPORT: log
-      MAIL_OUTBOX_PATH: /tmp/karyahr-mail-outbox.jsonl
+      MAIL_OUTBOX_PATH: /tmp/absquarehr-mail-outbox.jsonl
     defaults:
       run:
         working-directory: apps/api
@@ -95,7 +95,7 @@ jobs:
       - name: Bootstrap non-owner karyahr_app role & schemas (init-db.sql)
         run: |
           PGPASSWORD=karyahr_migrator_ci_secret psql \
-            -h 127.0.0.1 -U karyahr_migrator -d karyahr \
+            -h 127.0.0.1 -U karyahr_migrator -d absquarehr \
             -v ON_ERROR_STOP=1 -f ../../infra/docker/init-db.sql
       - name: Apply all Alembic migrations on PostgreSQL 16
         run: uv run alembic upgrade head
@@ -129,8 +129,8 @@ jobs:
           echo "Live PostgreSQL 16 FORCE RLS E2E smoke assertions passed."
       - name: P0 authorization and session regression tests
         env:
-          KARYAHR_API_BASE: http://127.0.0.1:8000
-          KARYAHR_REQUIRE_LIVE: "1"
+          ABSQUAREHR_API_BASE: http://127.0.0.1:8000
+          ABSQUAREHR_REQUIRE_LIVE: "1"
         run: |
           uv run uvicorn src.main:app --host 127.0.0.1 --port 8000 &
           API_PID=$!

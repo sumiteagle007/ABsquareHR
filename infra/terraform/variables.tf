@@ -18,13 +18,13 @@ variable "environment" {
 variable "project_name" {
   description = "Resource naming prefix."
   type        = string
-  default     = "karyahr"
+  default     = "absquarehr"
 }
 
 variable "vpc_cidr" {
-  description = "CIDR block for the KaryaHR VPC."
+  description = "CIDR block for the ABsquareHR VPC."
   type        = string
-  default     = "10.40.0.0/16"
+  default     = "10.50.0.0/16"
 }
 
 variable "availability_zones" {

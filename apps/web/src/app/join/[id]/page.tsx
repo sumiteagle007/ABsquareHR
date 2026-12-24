@@ -4,7 +4,7 @@ import * as React from "react";
 import { Suspense } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { apiFetch, ApiError } from "@/lib/api-client";
-import { KaryaLogo } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -89,7 +89,7 @@ function PreJoinerJoinForm() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col gap-5 px-4 py-8">
-      <KaryaLogo href={null} />
+      <BrandLogo href={null} />
       <div>
         <h1 className="text-[24px] font-semibold tracking-tight">Pre-Joiner KYC</h1>
         <p className="text-[14px] text-[var(--karya-text-secondary)]">
@@ -140,7 +140,7 @@ function PreJoinerJoinForm() {
                 required
               />
               <span>
-                I consent to KaryaHR storing these KYC details for onboarding under the current
+                I consent to ABsquareHR storing these KYC details for onboarding under the current
                 privacy notice.
               </span>
             </label>

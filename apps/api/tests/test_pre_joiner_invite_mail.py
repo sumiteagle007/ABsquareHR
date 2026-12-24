@@ -16,7 +16,7 @@ def test_local_mailer_writes_invite_to_outbox(tmp_path: Path, monkeypatch) -> No
 
     result = send_transactional_email(
         to_email="candidate@example.com",
-        subject="Complete your KaryaHR joining KYC",
+        subject="Complete your ABsquareHR joining KYC",
         text_body="Open https://example.test/join/demo",
         html_body="<p>Open the KYC form</p>",
     )

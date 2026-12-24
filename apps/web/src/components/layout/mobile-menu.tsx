@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { SignOut } from "@phosphor-icons/react";
 import type { AuthMe } from "@/lib/auth-context";
-import { KaryaLogo } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/logo";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { filterNavForUser } from "@/config/navigation";
 import { formatLabel } from "@/lib/format-label";
@@ -44,7 +44,7 @@ export function MobileMenu({
       <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/40" onClick={onClose} />
       <aside className="absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col bg-[var(--karya-bg-surface)] pb-[calc(4.5rem+env(safe-area-inset-bottom))] shadow-lg">
         <div className="border-b border-[var(--karya-border-default)] px-4 pb-4 pt-5">
-          <KaryaLogo href="/dashboard" className="h-8" />
+          <BrandLogo href="/dashboard" className="h-8" />
           <div className="mt-4 flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--karya-brand-soft)] text-[14px] font-semibold text-[var(--karya-brand)]">
               {initials(me?.full_name ?? "")}

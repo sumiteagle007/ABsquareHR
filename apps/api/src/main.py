@@ -1,4 +1,4 @@
-"""KaryaHR FastAPI Application Entrypoint (OpenAPI 3.1)."""
+"""ABsquareHR FastAPI Application Entrypoint (OpenAPI 3.1)."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from src.workflows.router import router as workflows_router
 
 
 def create_app() -> FastAPI:
-    """Construct and configure the KaryaHR FastAPI modular monolith."""
+    """Construct and configure the ABsquareHR FastAPI modular monolith."""
     docs_enabled = settings.app_env.strip().lower() in {"development", "dev", "test", "local"}
     app = FastAPI(
         title=settings.app_name,

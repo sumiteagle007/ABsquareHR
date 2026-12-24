@@ -1,4 +1,4 @@
-# KaryaHR Design System — Part 3: Application Shell, 5 Role Experiences & 10 Module Blueprints
+# ABsquareHR Design System — Part 3: Application Shell, 5 Role Experiences & 10 Module Blueprints
 
 **Covers Deliverables:** 7 (Navigation Architecture), 8 (Role-Based Dashboards), 9 (Module-Wise Screen Designs), 10 (Desktop 1440px Specs), 11 (Mobile 375px Specs)  
 **Phasing Integrity:** Every screen respects our locked **MVP 1A / MVP 1B / Version 2** boundaries (`D-022`) and **RBAC Matrix** (`04_User_Roles_and_Permission_Matrix.md`). Unauthorized modules are never rendered.
@@ -104,7 +104,7 @@
 ### 4.1 Employee ESS Home (Desktop)
 ```text
 +------------------------------------------------------------------------------+
-| [Logo] KaryaHR    [ Search employees, policies... (Ctrl+K) ]   [Bell] [Avatar]|
+| [Logo] ABsquareHR    [ Search employees, policies... (Ctrl+K) ]   [Bell] [Avatar]|
 +------------------+-----------------------------------------------------------+
 | Home (ESS)       | Good morning, Priya!  Wed, 16 Dec 2026 • Shift: 9:30-6:30 |
 | My Attendance    |                                                           |
@@ -149,7 +149,7 @@
 ### 4.3 Mobile-First PWA ESS & Attendance (375px Smartphone)
 ```text
 +------------------------------------+
-| [=] KaryaHR      [Bell] [Avatar]   |
+| [=] ABsquareHR      [Bell] [Avatar]   |
 +------------------------------------+
 | [!] 1 Offline Punch Pending [Sync] |  <-- Shown only when IndexedDB queue > 0
 |------------------------------------|
@@ -176,7 +176,7 @@
 ### 4.4 Day-1 Interactive Setup Checklist & Unified Task Inbox
 ```text
 +------------------------------------------------------------------------------+
-| Welcome to KaryaHR! Go Live in 4 Steps                    Progress: 2 / 4    |
+| Welcome to ABsquareHR! Go Live in 4 Steps                    Progress: 2 / 4    |
 +------------------------------------------------------------------------------+
 | [x] 1. Legal Entity, Branch State & Statutory IDs (PAN, PF, ESI, PT)  [Edit] |
 | [x] 2. Review Smart Default Shift, Leave & Salary Structure Templates [Edit] |

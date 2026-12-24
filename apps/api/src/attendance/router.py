@@ -169,7 +169,7 @@ async def download_holiday_import_template(
     _ = ctx
     as_csv = file_format == "csv"
     content = generate_holiday_import_template(as_csv=as_csv)
-    filename = "karyahr_holiday_list.csv" if as_csv else "karyahr_holiday_list.xlsx"
+    filename = "absquarehr_holiday_list.csv" if as_csv else "absquarehr_holiday_list.xlsx"
     media_type = "text/csv" if as_csv else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     return Response(
         content=content,

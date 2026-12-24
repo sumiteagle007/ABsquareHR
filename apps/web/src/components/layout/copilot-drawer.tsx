@@ -95,7 +95,7 @@ export function CopilotDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title="KaryaHR AI Co-Pilot"
+      title="ABsquareHR AI Co-Pilot"
       description={`Context: /${contextModule} • RBAC-scoped • PII-masked • Zero autonomous mutations`}
     >
       <div className="flex flex-col gap-4">
@@ -142,7 +142,7 @@ export function CopilotDrawer({
         >
           <div className="flex-1">
             <Input
-              label="Ask KaryaHR AI"
+              label="Ask ABsquareHR AI"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="Ask about leave policies, expiring docs, pending approvals..."

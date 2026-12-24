@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { KaryaLogo } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/logo";
 
 const signupSchema = z.object({
   company_name: z.string().min(2, "Company name is required."),
@@ -77,10 +77,10 @@ export default function SignupPage() {
       <div className="w-full max-w-lg space-y-6">
         <div className="text-center">
           <div className="mb-4 flex justify-center">
-            <KaryaLogo href="/" priority className="h-12" />
+            <BrandLogo href="/" priority className="h-12" />
           </div>
           <h1 className="text-[24px] font-semibold tracking-tight text-[var(--karya-text-primary)]">
-            Create your KaryaHR workspace
+            Create your ABsquareHR workspace
           </h1>
           <p className="mt-1 text-[14px] text-[var(--karya-text-secondary)]">
             14-day trial • Multi-tenant PostgreSQL RLS isolation • India-hosted (Mumbai ap-south-1)

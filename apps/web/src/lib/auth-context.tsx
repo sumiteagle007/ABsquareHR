@@ -49,7 +49,7 @@ interface AuthContextValue {
   logout: () => Promise<void>;
 }
 
-const TOKEN_STORAGE_KEY = "karyahr_access_token";
+const TOKEN_STORAGE_KEY = "absquarehr_access_token";
 const AuthContext = React.createContext<AuthContextValue | null>(null);
 
 const queryClient = new QueryClient({

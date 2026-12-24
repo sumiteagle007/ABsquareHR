@@ -43,7 +43,7 @@ from src.identity.service import (
 
 router = APIRouter(prefix="/auth", tags=["Authentication & Identity"])
 
-_REFRESH_COOKIE_NAME = "karyahr_refresh_token"
+_REFRESH_COOKIE_NAME = "absquarehr_refresh_token"
 
 
 def _set_refresh_cookie(response: Response, refresh_token: str | None) -> None:
@@ -201,16 +201,16 @@ async def switch_tenant(
 @router.post("/refresh", response_model=AuthTokenResponse)
 async def refresh(
     response: Response,
-    karyahr_refresh_token: str | None = Cookie(default=None),
+    absquarehr_refresh_token: str | None = Cookie(default=None),
     session: AsyncSession = Depends(get_platform_db, scope="function"),
     auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> AuthTokenResponse:
-    if not karyahr_refresh_token:
+    if not absquarehr_refresh_token:
         raise UnauthorizedError("No refresh cookie present.")
     token_res, new_refresh = await refresh_session(
         session=session,
         auth_store=auth_store,
-        refresh_token=karyahr_refresh_token,
+        refresh_token=absquarehr_refresh_token,
     )
     _set_refresh_cookie(response, new_refresh)
     return token_res
@@ -219,12 +219,12 @@ async def refresh(
 @router.post("/logout")
 async def logout(
     response: Response,
-    karyahr_refresh_token: str | None = Cookie(default=None),
+    absquarehr_refresh_token: str | None = Cookie(default=None),
     auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> dict[str, str]:
-    if karyahr_refresh_token:
+    if absquarehr_refresh_token:
         try:
-            payload = decode_token(karyahr_refresh_token, expected_type="refresh")
+            payload = decode_token(absquarehr_refresh_token, expected_type="refresh")
             await auth_store.revoke_refresh_jti(str(payload["jti"]))
         except UnauthorizedError:
             pass

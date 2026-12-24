@@ -402,7 +402,7 @@ export default function SettingsBuildersPage() {
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement("a");
                   a.href = url;
-                  a.download = `karyahr_takeout_${me?.tenant_slug ?? "workspace"}.zip`;
+                  a.download = `absquarehr_takeout_${me?.tenant_slug ?? "workspace"}.zip`;
                   a.click();
                   URL.revokeObjectURL(url);
                 }}

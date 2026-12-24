@@ -1585,7 +1585,7 @@ export default function RecruitmentPage() {
                       Offer {latestIssuedToken.offerNumber} generated!
                     </div>
                     <p className="mt-1">
-                      When the candidate accepts using their one-time token, KaryaHR automatically
+                      When the candidate accepts using their one-time token, ABsquareHR automatically
                       marks them <strong>Hired</strong> and creates their{" "}
                       <strong>Pre-Joiner KYC</strong> record.
                     </p>

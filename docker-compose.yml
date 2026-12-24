@@ -1,26 +1,26 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: karyahr-postgres
+    container_name: absquarehr-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: karyahr_migrator
       POSTGRES_PASSWORD: karyahr_migrator_dev_secret
-      POSTGRES_DB: karyahr
+      POSTGRES_DB: absquarehr
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/docker/init-db.sql:/docker-entrypoint-initdb.d/01-init-db.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U karyahr_migrator -d karyahr"]
+      test: ["CMD-SHELL", "pg_isready -U karyahr_migrator -d absquarehr"]
       interval: 5s
       timeout: 5s
       retries: 10
 
   pgbouncer:
     image: edoburu/pgbouncer:latest
-    container_name: karyahr-pgbouncer
+    container_name: absquarehr-pgbouncer
     restart: unless-stopped
     depends_on:
       postgres:
@@ -30,7 +30,7 @@ services:
       DB_PORT: 5432
       DB_USER: karyahr_app
       DB_PASSWORD: karyahr_app_dev_secret
-      DB_NAME: karyahr
+      DB_NAME: absquarehr
       POOL_MODE: transaction
       MAX_CLIENT_CONN: 200
       DEFAULT_POOL_SIZE: 25
@@ -40,7 +40,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: karyahr-redis
+    container_name: absquarehr-redis
     restart: unless-stopped
     ports:
       - "6379:6379"

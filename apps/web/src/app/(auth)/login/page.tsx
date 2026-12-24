@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { KaryaLogo } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/logo";
 
 const loginSchema = z.object({
   email: z.string().email("Enter a valid work email address."),
@@ -221,10 +221,10 @@ export default function LoginPage() {
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <div className="flex justify-center">
-            <KaryaLogo href="/" priority className="h-12" />
+            <BrandLogo href="/" priority className="h-12" />
           </div>
           <h1 className="mt-4 text-[24px] font-semibold tracking-tight text-[var(--karya-text-primary)]">
-            Sign in to KaryaHR
+            Sign in to ABsquareHR
           </h1>
           <p className="mt-1 text-[14px] text-[var(--karya-text-secondary)]">
             Compliance-ready HR &amp; Payroll for growing SMEs

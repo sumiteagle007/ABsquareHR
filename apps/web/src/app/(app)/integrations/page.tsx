@@ -208,7 +208,7 @@ export default function IntegrationsPage() {
   const [mintedKeyOnce, setMintedKeyOnce] = React.useState<string | null>(null);
 
   const [whDesc, setWhDesc] = React.useState("Downstream IT Provisioning Webhook");
-  const [whUrl, setWhUrl] = React.useState("https://hooks.example.com/karyahr/events");
+  const [whUrl, setWhUrl] = React.useState("https://hooks.example.com/absquarehr/events");
   const [whEventsCsv, setWhEventsCsv] = React.useState("employee.created, employee.exited");
   const [whSecretOnce, setWhSecretOnce] = React.useState<string | null>(null);
 

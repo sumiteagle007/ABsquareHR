@@ -51,7 +51,7 @@ def test_totp_mfa_roundtrip() -> None:
     secret = generate_mfa_secret()
     uri = get_totp_uri(secret, "owner@acme.in")
     assert "otpauth://totp/" in uri
-    assert "KaryaHR" in uri
+    assert "ABsquareHR" in uri
 
     valid_code = pyotp.TOTP(secret).now()
     assert verify_totp(secret, valid_code) is True

@@ -25,7 +25,7 @@ export class ApiError extends Error {
 }
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
-const TOKEN_STORAGE_KEY = "karyahr_access_token";
+const TOKEN_STORAGE_KEY = "absquarehr_access_token";
 
 type TokenRefreshListener = (nextToken: string | null) => void;
 let refreshListener: TokenRefreshListener | null = null;

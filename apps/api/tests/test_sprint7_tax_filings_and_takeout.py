@@ -114,7 +114,7 @@ def test_form_24q_annexure_csv_and_nsdl_fvu_control_totals() -> None:
     bundle = generate_form_24q_bundle(
         financial_year="2026-27",
         quarter="Q3",
-        employer_name="KaryaHR Demo Technologies Pvt Ltd",
+        employer_name="ABsquareHR Demo Technologies Pvt Ltd",
         employer_tan="MUMK12345A",
         employer_pan="AABCK1234D",
         rows=rows,
@@ -159,7 +159,7 @@ def test_form16_part_b_old_vs_new_regime_form12b_and_pdf14() -> None:
     # Case 1: New Regime up to Rs 12.75L gross -> Rs 75k Std Deduction -> Rs 12.00L net -> full 87A rebate
     new_summary = compute_form16_part_b(
         financial_year="2026-27",
-        employer_name="KaryaHR Demo Technologies Pvt Ltd",
+        employer_name="ABsquareHR Demo Technologies Pvt Ltd",
         employer_tan="MUMK12345A",
         employer_pan="AABCK1234D",
         emp_code="EMP-101",
@@ -198,7 +198,7 @@ def test_form16_part_b_old_vs_new_regime_form12b_and_pdf14() -> None:
     # Plus 4% Cess (8,700) = 2,26,200.00
     old_summary = compute_form16_part_b(
         financial_year="2026-27",
-        employer_name="KaryaHR Demo Technologies Pvt Ltd",
+        employer_name="ABsquareHR Demo Technologies Pvt Ltd",
         employer_tan="MUMK12345A",
         employer_pan="AABCK1234D",
         emp_code="EMP-102",
@@ -242,7 +242,7 @@ def test_form16_part_b_old_vs_new_regime_form12b_and_pdf14() -> None:
 
 def test_tenant_data_takeout_zip_sha256_manifest_and_path_traversal_guard() -> None:
     payloads = {
-        "organization.json": b'{"legal_entities":[{"name":"KaryaHR Demo"}]}',
+        "organization.json": b'{"legal_entities":[{"name":"ABsquareHR Demo"}]}',
         "employees.csv": b"emp_code,aadhaar_masked\nEMP-001,XXXX-XXXX-4321\n",
         "audit_logs.jsonl": b'{"action":"payroll.run.finalized"}\n',
     }
@@ -256,7 +256,7 @@ def test_tenant_data_takeout_zip_sha256_manifest_and_path_traversal_guard() -> N
         names = set(zf.namelist())
         assert names == {"organization.json", "employees.csv", "audit_logs.jsonl", "manifest.json"}
         manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
-        assert manifest["product"] == "KaryaHR"
+        assert manifest["product"] == "ABsquareHR"
         assert manifest["schema_version"] == "1.0"
         assert manifest["tenant_slug"] == "acme-india"
         assert manifest["file_count"] == 3
@@ -282,7 +282,7 @@ def test_production_dockerfiles_and_mumbai_terraform_guardrails() -> None:
     tf_vars = (repo_root / "infra" / "terraform" / "variables.tf").read_text(encoding="utf-8")
     tf_main = (repo_root / "infra" / "terraform" / "main.tf").read_text(encoding="utf-8")
 
-    assert "USER karyahr" in api_dockerfile
+    assert "USER absquarehr" in api_dockerfile
     assert "USER nextjs" in web_dockerfile
     assert 'var.aws_region == "ap-south-1"' in tf_vars
 

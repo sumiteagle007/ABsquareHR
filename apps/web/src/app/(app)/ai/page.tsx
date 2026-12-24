@@ -429,7 +429,7 @@ export default function AiWorkspacePage() {
                 >
                   <div className="flex-1">
                     <Input
-                      label="Ask KaryaHR AI Co-Pilot"
+                      label="Ask ABsquareHR AI Co-Pilot"
                       value={promptInput}
                       onChange={(e) => setPromptInput(e.target.value)}
                       placeholder="e.g., Explain our leave policy, Show incomplete onboarding, Draft an employee communication..."
@@ -516,7 +516,7 @@ export default function AiWorkspacePage() {
                     <div key={m.id} className="space-y-2.5 p-4 text-[13px]">
                       <div className="flex items-center justify-between">
                         <span className="font-semibold capitalize">
-                          {m.role === "user" ? "You (PII-Scrubbed)" : "KaryaHR AI Co-Pilot"}
+                          {m.role === "user" ? "You (PII-Scrubbed)" : "ABsquareHR AI Co-Pilot"}
                         </span>
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-[11px] text-[var(--karya-text-muted)]">
@@ -531,7 +531,7 @@ export default function AiWorkspacePage() {
                       {m.guardrail_status !== "allowed" && m.role === "assistant" && (
                         <div className="flex items-center gap-2 rounded bg-red-50/70 px-3 py-2 text-[12px] text-red-900">
                           <ShieldAlert className="h-4 w-4 shrink-0" />
-                          <span>Intercepted by KaryaHR AI Security / RBAC Policy.</span>
+                          <span>Intercepted by ABsquareHR AI Security / RBAC Policy.</span>
                         </div>
                       )}
 

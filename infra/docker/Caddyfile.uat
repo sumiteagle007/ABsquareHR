@@ -1,4 +1,4 @@
-# KaryaHR UAT / Staging Reverse Proxy (Caddy 2)
+# ABsquareHR UAT / Staging Reverse Proxy (Caddy 2)
 # - Provisions & auto-renews Let's Encrypt TLS 1.3 HTTPS when UAT_SITE_ADDRESS=uat.spekkatech.com
 # - Automatically redirects HTTP (:80) -> HTTPS (:443) when a domain name is configured
 

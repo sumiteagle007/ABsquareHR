@@ -1,4 +1,4 @@
-# KaryaHR Design System — Part 1: UX Research, Strategy, Visual Identity & Design Tokens
+# ABsquareHR Design System — Part 1: UX Research, Strategy, Visual Identity & Design Tokens
 
 **Covers Deliverables:** 1 (UX Research & Benchmarking), 2 (Product Design Strategy), 3 (Visual Identity & Direction), 4 (Design Token Library)  
 **Target Stack:** Next.js (App Router) + React + TypeScript + Tailwind CSS + Radix UI Primitives  
@@ -8,9 +8,9 @@
 
 ## 1. Design Benchmarking & Principle Extraction
 
-Rather than copying any single competitor, KaryaHR synthesizes the strongest interaction patterns from 7 category leaders into one cohesive SME HRMS design language:
+Rather than copying any single competitor, ABsquareHR synthesizes the strongest interaction patterns from 7 category leaders into one cohesive SME HRMS design language:
 
-| Benchmark | Core Strength Extracted | How KaryaHR Applies It |
+| Benchmark | Core Strength Extracted | How ABsquareHR Applies It |
 | :--- | :--- | :--- |
 | **Linear** | Crisp monochrome surfaces, hairline borders, `Cmd+K` command palette, keyboard-first navigation, zero visual noise | Neutral `#F8FAFC`/`#FFFFFF` canvas, 1px `#E2E8F0` hairlines, global `Cmd/Ctrl+K` palette, `G+P`/`G+E` shortcuts, instant slide-over drawers |
 | **Stripe** | Financial precision, tabular numbers, clear exception callouts, filterable high-density tables, transparent drill-down panels | Monthly Payroll Run Wizard, MoM variance tables, right-aligned `tabular-nums` currency columns, clickable payslip breakdown drawers, explicit pre-lock error banners |

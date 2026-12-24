@@ -1,6 +1,6 @@
 # Deliverable 1: Product Vision Document & Competitive Benchmark Analysis
 
-**Product Working Name:** *KaryaHR* *(Placeholder — replaceable with final brand name)*  
+**Product Working Name:** *ABsquareHR* *(Placeholder — replaceable with final brand name)*  
 **Target Release:** Commercial Multi-Tenant SaaS HRMS  
 **Launch Market:** India (architected for multi-country expansion)  
 **Primary Segment:** Growing SMEs (25–250 employees; effortless onboarding for 10–50; scalable to 1,000+)  
@@ -86,7 +86,7 @@ The platform is engineered to:
 
 ### 4.2 Comparative Capability Matrix
 
-| Capability | Keka HR | Zoho People | greytHR | BambooHR | Rippling | **KaryaHR (Our Target)** |
+| Capability | Keka HR | Zoho People | greytHR | BambooHR | Rippling | **ABsquareHR (Our Target)** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Native India Payroll & Statutory** | High [Verified] | Separate App (Zoho Payroll) | Very High [Verified] | None (US-focused) [Verified] | Global/EOR [Verified] | **Very High (Core Wedge, Effective-Dated)** |
 | **Modern, Clean UX** | High [Verified] | Medium | Medium-Low [Obs.] | Very High [Verified] | High [Verified] | **Very High (BambooHR-grade simplicity)** |

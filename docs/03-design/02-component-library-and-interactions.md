@@ -1,4 +1,4 @@
-# KaryaHR Design System — Part 2: 28-Component Library, Interaction & Accessibility Spec
+# ABsquareHR Design System — Part 2: 28-Component Library, Interaction & Accessibility Spec
 
 **Covers Deliverables:** 5 (Complete Design System), 6 (Reusable Component Library), 14 (UI Component Documentation via Storybook), plus WCAG 2.2 AA Standards  
 **Implementation Base:** Radix UI Primitives + Tailwind CSS + TanStack Table v8 + React Hook Form + Zod + Storybook  

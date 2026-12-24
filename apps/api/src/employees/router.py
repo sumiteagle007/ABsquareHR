@@ -88,7 +88,7 @@ async def download_import_template(
     return Response(
         content=content,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": 'attachment; filename="karyahr_employee_import_template.xlsx"'},
+        headers={"Content-Disposition": 'attachment; filename="absquarehr_employee_import_template.xlsx"'},
     )
 
 

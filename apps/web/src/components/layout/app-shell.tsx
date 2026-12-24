@@ -24,7 +24,7 @@ import { apiFetch } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { Sidebar } from "@/components/layout/sidebar";
 import { MobileMenu } from "@/components/layout/mobile-menu";
-import { KaryaLogo } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/logo";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { CopilotDrawer } from "@/components/layout/copilot-drawer";
 import { navLabelForPath } from "@/config/navigation";
@@ -70,7 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [isLoading, token, router]);
 
   React.useEffect(() => {
-    const saved = window.localStorage.getItem("karyahr-theme");
+    const saved = window.localStorage.getItem("absquarehr-theme");
     const initial = saved === "dark" ? "dark" : "light";
     setTheme(initial);
     document.documentElement.setAttribute("data-theme", initial);
@@ -83,7 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const next = theme === "dark" ? "light" : "dark";
     setTheme(next);
     document.documentElement.setAttribute("data-theme", next);
-    window.localStorage.setItem("karyahr-theme", next);
+    window.localStorage.setItem("absquarehr-theme", next);
   };
 
   React.useEffect(() => {
@@ -211,7 +211,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {mobileMenuOpen ? <X size={20} /> : <List size={20} />}
             </button>
             <span className="shrink-0 md:hidden">
-              <KaryaLogo href="/dashboard" className="h-8" />
+              <BrandLogo href="/dashboard" className="h-8" />
             </span>
             <p className="hidden min-w-0 truncate text-[13px] font-medium text-[var(--karya-text-secondary)] md:block">
               {navLabelForPath(pathname)}

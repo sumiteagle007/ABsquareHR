@@ -1,4 +1,4 @@
--- KaryaHR Local PostgreSQL Initialization Script
+-- ABsquareHR Local PostgreSQL Initialization Script
 -- Runs automatically on fresh Postgres container startup.
 
 CREATE EXTENSION IF NOT EXISTS btree_gist;

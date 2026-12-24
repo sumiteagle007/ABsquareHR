@@ -158,12 +158,12 @@ def test_direct_bank_payout_adapters_exclude_on_hold_and_validate_ifsc() -> None
 
 def test_webhook_ssrf_protection_and_hmac_sha256_replay_verification() -> None:
     assert (
-        validate_webhook_target_url("https://hooks.partner-erp.com/v1/karyahr")
-        == "https://hooks.partner-erp.com/v1/karyahr"
+        validate_webhook_target_url("https://hooks.partner-erp.com/v1/absquarehr")
+        == "https://hooks.partner-erp.com/v1/absquarehr"
     )
 
     with pytest.raises(ValidationError) as http_err:
-        validate_webhook_target_url("http://hooks.partner-erp.com/v1/karyahr")
+        validate_webhook_target_url("http://hooks.partner-erp.com/v1/absquarehr")
     assert http_err.value.code == "WEBHOOK_HTTPS_REQUIRED"
 
     for ssrf_url in (
@@ -251,7 +251,7 @@ def test_custom_report_projection_e164_phone_and_enterprise_sso_discovery() -> N
     auth_url, state = build_sso_authorization_url(
         authorization_endpoint="https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
         client_id="entra-client-123",
-        redirect_uri="https://app.karyahr.in/sso/callback",
+        redirect_uri="https://hrms.joinabsquare.com/sso/callback",
         email="arjun@acmeindia.in",
         allowed_domains=["acmeindia.in"],
     )
@@ -262,7 +262,7 @@ def test_custom_report_projection_e164_phone_and_enterprise_sso_discovery() -> N
         build_sso_authorization_url(
             authorization_endpoint="https://accounts.google.com/o/oauth2/v2/auth",
             client_id="google-client-123",
-            redirect_uri="https://app.karyahr.in/sso/callback",
+            redirect_uri="https://hrms.joinabsquare.com/sso/callback",
             email="attacker@gmail.com",
             allowed_domains=["acmeindia.in"],
         )

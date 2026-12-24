@@ -1,6 +1,10 @@
-# KaryaHR — Multi-Tenant SaaS HRMS & India Payroll Platform
+# ABsquareHR — Multi-Tenant SaaS HRMS & India Payroll Platform
 
-KaryaHR is an enterprise-grade, multi-tenant Human Resource Management System (HRMS) and India Statutory Payroll platform built for growing Small and Medium Enterprises (10–1,000+ employees).
+ABsquareHR is the HRMS for ABsquare Solutions Pvt Ltd. It is a standalone clone of the KaryaHR application, rebranded for `https://hrms.joinabsquare.com`.
+
+Historical Alembic migrations keep the database role names `karyahr_app` and `karyahr_migrator` so migration checksums and `FORCE ROW LEVEL SECURITY` grants stay valid. Internal CSS tokens still use the `--karya-*` prefix. Those names are not shown in the product UI.
+
+Deploy notes are in `DEPLOYMENT_RUNBOOK.md`. KaryaHR hosts, databases, and DNS must not be reused.
 
 ---
 

@@ -64,7 +64,7 @@ async def _resolve_company_name(session: AsyncSession, tenant_id: uuid.UUID) -> 
             .limit(1)
         )
     ).scalar_one_or_none()
-    return name or "KaryaHR Workspace"
+    return name or "ABsquareHR Workspace"
 
 
 async def get_suggested_prompts(session: AsyncSession, ctx: TenantContext) -> list[str]:

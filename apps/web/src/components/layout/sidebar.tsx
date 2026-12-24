@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import type { AuthMe } from "@/lib/auth-context";
-import { KaryaLogo } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/logo";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { filterNavForUser, NAV_ITEMS, type NavItem } from "@/config/navigation";
 
@@ -49,10 +49,10 @@ export function Sidebar({
       <div className="flex h-14 items-center justify-between border-b border-[var(--karya-border-default)] px-3">
         {!collapsed ? (
           <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-            <KaryaLogo href="/dashboard" className="h-8" />
+            <BrandLogo href="/dashboard" className="h-8" />
           </div>
         ) : (
-          <KaryaLogo href="/dashboard" className="h-7 w-7 object-cover object-left" />
+          <BrandLogo href="/dashboard" compact />
         )}
         <button
           type="button"

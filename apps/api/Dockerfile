@@ -17,8 +17,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # Create unprivileged runtime user
-RUN groupadd --gid 10001 karyahr \
-    && useradd --uid 10001 --gid karyahr --shell /usr/sbin/nologin --create-home karyahr
+RUN groupadd --gid 10001 absquarehr \
+    && useradd --uid 10001 --gid absquarehr --shell /usr/sbin/nologin --create-home absquarehr
 
 # Install locked production dependencies first for layer caching
 COPY pyproject.toml uv.lock ./
@@ -30,9 +30,9 @@ COPY alembic ./alembic
 COPY scripts ./scripts
 COPY src ./src
 
-RUN chown -R karyahr:karyahr /app
+RUN chown -R absquarehr:absquarehr /app
 
-USER karyahr
+USER absquarehr
 
 EXPOSE 8000
 
