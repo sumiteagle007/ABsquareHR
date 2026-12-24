@@ -549,7 +549,7 @@ export default function IntegrationsPage() {
 
   const downloadJvFile = async (fmt: "tally_xml" | "zoho_csv") => {
     if (!selectedRunId) return;
-    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
     const res = await fetch(
       `${base}/integrations/accounting/payroll-runs/${selectedRunId}/journal-voucher/download?fmt=${fmt}`,
       { headers: { Authorization: `Bearer ${token ?? ""}` } }
@@ -568,7 +568,7 @@ export default function IntegrationsPage() {
   };
 
   const downloadCustomReportCsv = async (id: string, name: string) => {
-    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
     const res = await fetch(`${base}/integrations/custom-reports/${id}/export.csv`, {
       headers: { Authorization: `Bearer ${token ?? ""}` },
     });

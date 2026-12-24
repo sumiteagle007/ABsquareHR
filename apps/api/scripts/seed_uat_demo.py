@@ -44,7 +44,7 @@ from src.platform.models import Subscription, SubscriptionPlan, Tenant
 
 
 def _demo_credential() -> str:
-    return os.environ.get("UAT_DEMO_CREDENTIAL", "KaryaUAT#2026")
+    return os.environ.get("UAT_DEMO_CREDENTIAL", "ABsquareUAT#2026")
 
 
 async def _ensure_demo_consents(session: AsyncSession, tenant_id: uuid.UUID) -> None:

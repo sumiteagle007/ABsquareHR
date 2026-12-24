@@ -13,8 +13,8 @@ from src.attendance.breaks import _duration_seconds
 from src.core.exceptions import ConflictError, ValidationError
 from src.employees.validation import normalize_emp_code, validate_no_reporting_cycle
 
-API_BASE = os.environ.get("ABSQUAREHR_API_BASE", "http://127.0.0.1:8000")
-DEMO_PASSWORD = os.environ.get("UAT_DEMO_CREDENTIAL", "KaryaUAT#2026")
+API_BASE = os.environ.get("ABSQUAREHR_API_BASE", "http://127.0.0.1:18765")
+DEMO_PASSWORD = os.environ.get("UAT_DEMO_CREDENTIAL", "ABsquareUAT#2026")
 TENANT_SLUG = "acme-india"
 
 

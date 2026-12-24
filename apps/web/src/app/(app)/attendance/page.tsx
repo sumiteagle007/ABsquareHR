@@ -149,7 +149,7 @@ export default function AttendancePage() {
       const params = new URLSearchParams({ start_date: startDate, end_date: endDate });
       if (employeeFilter) params.set("employee_id", employeeFilter);
       if (shiftFilter) params.set("shift_kind", shiftFilter);
-      const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+      const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
       const res = await fetch(`${base}/attendance/daily/export?${params.toString()}`, {
         headers: { Authorization: `Bearer ${token}` },
       });

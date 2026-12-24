@@ -78,7 +78,7 @@ export default function EmployeesPage() {
     if (!token) return;
     setTemplateDownloading(true);
     try {
-      const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+      const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
       const res = await fetch(`${base}/employees/import/template`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -227,7 +227,7 @@ export default function EmployeesPage() {
     if (!token) return;
     const form = new FormData();
     form.append("file", file);
-    const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+    const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
     try {
       const resp = await fetch(`${apiBase}/employees/import/preview`, {
         method: "POST",

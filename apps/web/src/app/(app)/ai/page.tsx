@@ -271,7 +271,7 @@ export default function AiWorkspacePage() {
   });
 
   const downloadAnalyticsCsv = async (reportCode: string) => {
-    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
     const res = await fetch(`${base}/reports/${reportCode}/export`, {
       headers: { Authorization: `Bearer ${token ?? ""}` },
     });

@@ -30,8 +30,8 @@ def upgrade() -> None:
         """
         DO $$
         BEGIN
-          IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'karyahr_app') THEN
-            GRANT EXECUTE ON FUNCTION app.current_identity_id() TO karyahr_app;
+          IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'absquarehr_app') THEN
+            GRANT EXECUTE ON FUNCTION app.current_identity_id() TO absquarehr_app;
           END IF;
         END
         $$;

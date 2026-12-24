@@ -14,7 +14,7 @@ from src.payroll.tasks import chunk_items
 
 API_BASE = os.environ.get("ABSQUAREHR_API_BASE", "http://127.0.0.1:18765")
 REQUIRE_LIVE = os.environ.get("ABSQUAREHR_REQUIRE_LIVE", "").strip().lower() in {"1", "true", "yes"}
-DEMO_PASSWORD = os.environ.get("UAT_DEMO_CREDENTIAL", "KaryaUAT#2026")
+DEMO_PASSWORD = os.environ.get("UAT_DEMO_CREDENTIAL", "ABsquareUAT#2026")
 TENANT_SLUG = "acme-india"
 
 

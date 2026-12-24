@@ -36,7 +36,7 @@ def _identity(*, mfa_enabled: bool = False) -> SimpleNamespace:
     return SimpleNamespace(
         id=uuid.uuid4(),
         email="owner@acmeindia.in",
-        password_hash=hash_password("KaryaUAT#2026"),
+        password_hash=hash_password("ABsquareUAT#2026"),
         status="active",
         mfa_enabled=mfa_enabled,
         mfa_secret_enc=None,
@@ -112,7 +112,7 @@ async def test_new_sign_in_restarts_mfa_enrollment(monkeypatch: pytest.MonkeyPat
         session=session,  # type: ignore[arg-type]
         auth_store=store,
         email=identity.email,
-        password="KaryaUAT#2026",
+        password="ABsquareUAT#2026",
         tenant_slug="acme-india",
     )
     first_setup = await setup_mfa_for_identity(session, identity.id, store)  # type: ignore[arg-type]
@@ -122,7 +122,7 @@ async def test_new_sign_in_restarts_mfa_enrollment(monkeypatch: pytest.MonkeyPat
         session=session,  # type: ignore[arg-type]
         auth_store=store,
         email=identity.email,
-        password="KaryaUAT#2026",
+        password="ABsquareUAT#2026",
         tenant_slug="acme-india",
     )
     restarted = await setup_mfa_for_identity(session, identity.id, store)  # type: ignore[arg-type]

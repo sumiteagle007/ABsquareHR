@@ -18,7 +18,7 @@ import redis
 
 API_BASE = os.environ.get("ABSQUAREHR_API_BASE", "http://127.0.0.1:18765")
 REQUIRE_LIVE = os.environ.get("ABSQUAREHR_REQUIRE_LIVE", "").strip().lower() in {"1", "true", "yes"}
-DEMO_PASSWORD = os.environ.get("UAT_DEMO_CREDENTIAL", "KaryaUAT#2026")
+DEMO_PASSWORD = os.environ.get("UAT_DEMO_CREDENTIAL", "ABsquareUAT#2026")
 EMPLOYEE_EMAIL = "employee@acmeindia.in"
 HR_EMAIL = "hr@acmeindia.in"
 MANAGER_EMAIL = "manager@acmeindia.in"
@@ -310,7 +310,7 @@ def test_refresh_cookie_dies_after_password_reset(client: httpx.Client) -> None:
     assert forgot.json().get("debug_reset_token") is None
     debug_token = _latest_reset_code(EMPLOYEE_EMAIL)
 
-    new_password = "KaryaReset#2026Tmp"
+    new_password = "ABsquareReset#2026Tmp"
     reset = client.post(
         "/api/v1/auth/reset-password",
         json={

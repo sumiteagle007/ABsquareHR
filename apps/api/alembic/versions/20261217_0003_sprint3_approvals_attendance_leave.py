@@ -320,8 +320,8 @@ def upgrade() -> None:
         """
         DO $$
         BEGIN
-          IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'karyahr_app') THEN
-            REVOKE UPDATE, DELETE ON leave_ledger FROM karyahr_app;
+          IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'absquarehr_app') THEN
+            REVOKE UPDATE, DELETE ON leave_ledger FROM absquarehr_app;
           END IF;
         END
         $$;

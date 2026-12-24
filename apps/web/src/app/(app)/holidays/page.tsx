@@ -144,7 +144,7 @@ export default function HolidaysPage() {
 
   const downloadTemplate = async (format: "xlsx" | "csv") => {
     if (!token) return;
-    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
     const res = await fetch(`${base}/attendance/holidays/import/template?format=${format}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -168,7 +168,7 @@ export default function HolidaysPage() {
     setUploadName(file.name);
     const form = new FormData();
     form.append("file", file);
-    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
     try {
       const res = await fetch(`${base}/attendance/holidays/import/preview`, {
         method: "POST",

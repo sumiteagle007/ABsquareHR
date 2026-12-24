@@ -2,7 +2,7 @@
 
 ABsquareHR is the HRMS for ABsquare Solutions Pvt Ltd. It is a standalone clone of the KaryaHR application, rebranded for `https://hrms.joinabsquare.com`.
 
-Historical Alembic migrations keep the database role names `karyahr_app` and `karyahr_migrator` so migration checksums and `FORCE ROW LEVEL SECURITY` grants stay valid. Internal CSS tokens still use the `--karya-*` prefix. Those names are not shown in the product UI.
+The runtime database role is `absquarehr_app` and the migrator role is `absquarehr_migrator`. Internal CSS tokens still use the `--karya-*` prefix. Those names are not shown in the product UI.
 
 Deploy notes are in `DEPLOYMENT_RUNBOOK.md`. KaryaHR hosts, databases, and DNS must not be reused.
 
@@ -10,7 +10,7 @@ Deploy notes are in `DEPLOYMENT_RUNBOOK.md`. KaryaHR hosts, databases, and DNS m
 
 ## Core Capabilities
 
-- **Multi-Tenant Security & Identity:** Global `identities` decoupled from `tenant_memberships`, PostgreSQL 16 `FORCE ROW LEVEL SECURITY` running strictly on a non-owner runtime DB role (`karyahr_app`), Redis `auth_version` sub-second revocation, TOTP MFA enforcement for privileged roles, and consent-based read-only Support Access grants (`SET TRANSACTION READ ONLY`).
+- **Multi-Tenant Security & Identity:** Global `identities` decoupled from `tenant_memberships`, PostgreSQL 16 `FORCE ROW LEVEL SECURITY` running strictly on a non-owner runtime DB role (`absquarehr_app`), Redis `auth_version` sub-second revocation, TOTP MFA enforcement for privileged roles, and consent-based read-only Support Access grants (`SET TRANSACTION READ ONLY`).
 - **Organization & Employee 360:** Multi-entity database schema, branches, departments, designations, grades, cost centers, pay groups, envelope-encrypted sensitive vault (PAN, bank account, Aadhaar last-4), non-overlapping `btree_gist` effective-dated job & compensation history, and bulk Excel employee import.
 - **Attendance, Shifts & Leave Ledger:** Web/PWA GPS geofenced & selfie attendance with offline IndexedDB queue, fixed/night/rotational shift rosters, biometric push ingestion, append-only `leave_ledger` (CL/SL/EL/Comp-Off/LWP), sandwich rules, and cross-month LWP splitting.
 - **India Payroll & Effective-Dated Compliance Engine:** Configurable salary formulas, Dry-Run sandbox vs. 2-Stage Payroll Lock (`Approved` → `Disbursed & Finalized`), arrears & LOP reversals, YTD mid-year imports, EPF (`ECR`), ESI, state-wise Professional Tax, LWF, New/Old Regime TDS engine, Form 24Q/Form 16 exports, and PDF payslips.
@@ -64,17 +64,17 @@ cd apps/api
 uv sync
 uv run alembic upgrade head
 uv run python scripts/seed_uat_demo.py
-uv run uvicorn src.main:app --reload --port 8000
+uv run uvicorn src.main:app --reload --port 8001
 ```
 
 ### 3. Start Next.js Frontend
 ```bash
 cd apps/web
 npm install
-npm run dev
+NEXT_PUBLIC_API_URL=http://localhost:8001/api/v1 npm run dev -- --port 3001
 ```
 
-Open `http://localhost:3000` for the public landing page, then sign in at `/login` (API Swagger UI: `http://localhost:8000/docs`).
+Open `http://localhost:3001` for the public landing page, then sign in at `/login` (API Swagger UI: `http://localhost:8001/docs`). These ports stay separate from a local KaryaHR stack on `3000` and `8000`.
 
 To set up a new company workspace, follow [docs/workspace-setup-guide.md](docs/workspace-setup-guide.md).
 
@@ -96,7 +96,7 @@ uv run pytest
 
 - **Continuous Integration (`.github/workflows/ci.yml`):** Runs automatically on every push and PR to `main` across 5 parallel gates:
   1. **Backend Gate:** `ruff` (incl. Bandit security rules), strict `mypy`, Expand-and-Contract Alembic migration linter, and full `pytest` suite.
-  2. **PostgreSQL 16 `FORCE RLS` & Zero-Drift Integration Gate:** Spins up real PostgreSQL 16 + Redis 7 service containers, applies `init-db.sql` + all Alembic migrations, runs `scripts/verify_schema_drift.py` (verifying `0` ORM/DDL column drift and 100% `FORCE RLS` coverage), seeds `acme-india` as non-owner `karyahr_app`, and runs live FastAPI E2E HTTP login/RLS smoke tests.
+  2. **PostgreSQL 16 `FORCE RLS` & Zero-Drift Integration Gate:** Spins up real PostgreSQL 16 + Redis 7 service containers, applies `init-db.sql` + all Alembic migrations, runs `scripts/verify_schema_drift.py` (verifying `0` ORM/DDL column drift and 100% `FORCE RLS` coverage), seeds `acme-india` as non-owner `absquarehr_app`, and runs live FastAPI E2E HTTP login/RLS smoke tests.
   3. **Frontend Gate:** Strict TypeScript (`tsc --noEmit`) and Next.js 15 standalone production build.
   4. **Docker Buildx Gate:** Multi-stage container build verification for `apps/api` and `apps/web` with GitHub Actions layer caching.
   5. **Terraform IaC Gate:** `terraform fmt -check` and `terraform validate` for `infra/terraform`.

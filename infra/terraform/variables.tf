@@ -56,12 +56,12 @@ variable "redis_node_type" {
 }
 
 variable "app_db_secret_arn" {
-  description = "Secrets Manager ARN storing non-owner karyahr_app (NOSUPERUSER NOBYPASSRLS) DATABASE_URL."
+  description = "Secrets Manager ARN storing non-owner absquarehr_app (NOSUPERUSER NOBYPASSRLS) DATABASE_URL."
   type        = string
 }
 
 variable "migrator_db_secret_arn" {
-  description = "Secrets Manager ARN storing DDL-owner karyahr_migrator DATABASE_URL (used ONLY by pre-deploy Alembic task)."
+  description = "Secrets Manager ARN storing DDL-owner absquarehr_migrator DATABASE_URL (used ONLY by pre-deploy Alembic task)."
   type        = string
 }
 

@@ -1,5 +1,5 @@
 # ABsquareHR Full-Stack UAT / Testing Stack (Single-VM AWS Mumbai ap-south-1 or Local Docker)
-# Runs PostgreSQL 16 (FORCE RLS via non-owner karyahr_app role), Redis 7,
+# Runs PostgreSQL 16 (FORCE RLS via non-owner absquarehr_app role), Redis 7,
 # Alembic Migrator + Demo Seeder, FastAPI, Consolidated Celery Worker, Next.js Standalone UI, and Caddy.
 
 services:
@@ -8,14 +8,14 @@ services:
     container_name: absquarehr-uat-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: karyahr_migrator
-      POSTGRES_PASSWORD: ${MIGRATOR_DB_PASSWORD:-karyahr_migrator_dev_secret}
+      POSTGRES_USER: absquarehr_migrator
+      POSTGRES_PASSWORD: ${MIGRATOR_DB_PASSWORD:-absquarehr_migrator_dev_secret}
       POSTGRES_DB: absquarehr
     volumes:
       - uat_pgdata:/var/lib/postgresql/data
       - ./infra/docker/init-db.sql:/docker-entrypoint-initdb.d/01-init-db.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U karyahr_migrator -d absquarehr"]
+      test: ["CMD-SHELL", "pg_isready -U absquarehr_migrator -d absquarehr"]
       interval: 5s
       timeout: 5s
       retries: 12
@@ -46,13 +46,13 @@ services:
         condition: service_healthy
     environment:
       APP_ENV: ${APP_ENV:-staging}
-      MIGRATION_DATABASE_URL: postgresql+asyncpg://karyahr_migrator:${MIGRATOR_DB_PASSWORD:-karyahr_migrator_dev_secret}@postgres:5432/absquarehr
-      DATABASE_URL: postgresql+asyncpg://karyahr_app:${APP_DB_PASSWORD:-karyahr_app_dev_secret}@postgres:5432/absquarehr
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://absquarehr_migrator:${MIGRATOR_DB_PASSWORD:-absquarehr_migrator_dev_secret}@postgres:5432/absquarehr
+      DATABASE_URL: postgresql+asyncpg://absquarehr_app:${APP_DB_PASSWORD:-absquarehr_app_dev_secret}@postgres:5432/absquarehr
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-uat-change-me-random-64-byte-jwt-signing-secret-key-2026}
       ENVELOPE_ENCRYPTION_KEY: ${ENVELOPE_ENCRYPTION_KEY:-uat-change-me-random-32-byte-envelope-encryption-key-26}
-      UAT_DEMO_CREDENTIAL: ${UAT_DEMO_CREDENTIAL:-KaryaUAT#2026}
+      UAT_DEMO_CREDENTIAL: ${UAT_DEMO_CREDENTIAL:-ABsquareUAT#2026}
     command:
       - /bin/sh
       - -c
@@ -75,8 +75,8 @@ services:
       APP_ENV: ${APP_ENV:-staging}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       CORS_ORIGINS: '${CORS_ORIGINS:-["https://hrms.joinabsquare.com","http://localhost:3000"]}'
-      DATABASE_URL: postgresql+asyncpg://karyahr_app:${APP_DB_PASSWORD:-karyahr_app_dev_secret}@postgres:5432/absquarehr
-      MIGRATION_DATABASE_URL: postgresql+asyncpg://karyahr_migrator:${MIGRATOR_DB_PASSWORD:-karyahr_migrator_dev_secret}@postgres:5432/absquarehr
+      DATABASE_URL: postgresql+asyncpg://absquarehr_app:${APP_DB_PASSWORD:-absquarehr_app_dev_secret}@postgres:5432/absquarehr
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://absquarehr_migrator:${MIGRATOR_DB_PASSWORD:-absquarehr_migrator_dev_secret}@postgres:5432/absquarehr
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-uat-change-me-random-64-byte-jwt-signing-secret-key-2026}
@@ -102,7 +102,7 @@ services:
         condition: service_healthy
     environment:
       APP_ENV: ${APP_ENV:-staging}
-      DATABASE_URL: postgresql+asyncpg://karyahr_app:${APP_DB_PASSWORD:-karyahr_app_dev_secret}@postgres:5432/absquarehr
+      DATABASE_URL: postgresql+asyncpg://absquarehr_app:${APP_DB_PASSWORD:-absquarehr_app_dev_secret}@postgres:5432/absquarehr
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-uat-change-me-random-64-byte-jwt-signing-secret-key-2026}

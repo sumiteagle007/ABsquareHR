@@ -49,9 +49,9 @@ def upgrade() -> None:
           WITH CHECK (tenant_id = app.current_tenant_id());
         """
     )
-    op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE od_requests TO karyahr_app;")
+    op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE od_requests TO absquarehr_app;")
 
 
 def downgrade() -> None:
-    op.execute("REVOKE ALL ON TABLE od_requests FROM karyahr_app;")
+    op.execute("REVOKE ALL ON TABLE od_requests FROM absquarehr_app;")
     op.drop_table("od_requests")

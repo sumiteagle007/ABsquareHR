@@ -402,7 +402,7 @@ resource "aws_iam_role_policy" "ecs_app_s3" {
   policy = data.aws_iam_policy_document.tenant_vault_access.json
 }
 
-# Dedicated Pre-Deploy One-Off Alembic Migrator Task (uses karyahr_migrator secret)
+# Dedicated Pre-Deploy One-Off Alembic Migrator Task (uses absquarehr_migrator secret)
 resource "aws_ecs_task_definition" "pre_deploy_migrator" {
   family                   = "${local.name_prefix}-pre-deploy-alembic"
   requires_compatibilities = ["FARGATE"]
@@ -438,7 +438,7 @@ resource "aws_ecs_task_definition" "pre_deploy_migrator" {
   ])
 }
 
-# FastAPI Runtime Task Definition (strictly uses non-owner karyahr_app FORCE RLS role)
+# FastAPI Runtime Task Definition (strictly uses non-owner absquarehr_app FORCE RLS role)
 resource "aws_ecs_task_definition" "api" {
   family                   = "${local.name_prefix}-api"
   requires_compatibilities = ["FARGATE"]

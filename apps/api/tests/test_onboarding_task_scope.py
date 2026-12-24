@@ -12,7 +12,7 @@ import pytest
 
 API_BASE = os.environ.get("ABSQUAREHR_API_BASE", "http://127.0.0.1:18765")
 REQUIRE_LIVE = os.environ.get("ABSQUAREHR_REQUIRE_LIVE", "").strip().lower() in {"1", "true", "yes"}
-DEMO_PASSWORD = os.environ.get("UAT_DEMO_CREDENTIAL", "KaryaUAT#2026")
+DEMO_PASSWORD = os.environ.get("UAT_DEMO_CREDENTIAL", "ABsquareUAT#2026")
 TENANT_SLUG = "acme-india"
 TASK_PREFIX = "ScopeCheck"
 
@@ -20,7 +20,7 @@ TASK_PREFIX = "ScopeCheck"
 def _migration_dsn() -> str:
     raw = os.environ.get(
         "MIGRATION_DATABASE_URL",
-        "postgresql+asyncpg://karyahr_migrator:karyahr_migrator_dev_secret@127.0.0.1:5434/absquarehr",
+        "postgresql+asyncpg://absquarehr_migrator:absquarehr_migrator_dev_secret@127.0.0.1:5434/absquarehr",
     )
     return raw.replace("postgresql+asyncpg://", "postgresql://", 1)
 

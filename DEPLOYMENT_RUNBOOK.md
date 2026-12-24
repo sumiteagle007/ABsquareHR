@@ -46,8 +46,8 @@ The approved automated sender is `rcm.inquiry@joinabsquare.com`. The application
 
 - Public URL: `https://hrms.joinabsquare.com`
 - Auth: local password and TOTP MFA
-- Runtime database role remains `karyahr_app` because the historical migrations grant to that role
-- Migrator role remains `karyahr_migrator`
+- Runtime database role: `absquarehr_app`
+- Migrator role: `absquarehr_migrator`
 - Database name for this clone: `absquarehr`
 - Terraform name prefix: `absquarehr`
 - Terraform VPC CIDR: `10.50.0.0/16`, separate from the KaryaHR default `10.40.0.0/16`

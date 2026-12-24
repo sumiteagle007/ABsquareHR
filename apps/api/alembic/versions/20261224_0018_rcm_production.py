@@ -98,7 +98,7 @@ def _enable_rls(table: str) -> None:
           WITH CHECK (tenant_id = app.current_tenant_id());
         """
     )
-    op.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE {table} TO karyahr_app;")
+    op.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE {table} TO absquarehr_app;")
 
 
 def upgrade() -> None:
@@ -304,7 +304,7 @@ def upgrade() -> None:
         "sow_audit_logs",
     ):
         _enable_rls(table)
-    op.execute("REVOKE UPDATE, DELETE ON sow_audit_logs FROM karyahr_app;")
+    op.execute("REVOKE UPDATE, DELETE ON sow_audit_logs FROM absquarehr_app;")
 
     op.create_index("ix_sow_targets_lookup", "sow_targets", ["tenant_id", "sow_id", "rcm_client_id", "effective_from"])
     op.create_index("ix_emp_sow_assign_emp", "employee_sow_assignments", ["tenant_id", "employee_id", "effective_from"])
@@ -339,7 +339,7 @@ def downgrade() -> None:
         "sow_master",
         "rcm_clients",
     ):
-        op.execute(f"REVOKE ALL ON TABLE {table} FROM karyahr_app;")
+        op.execute(f"REVOKE ALL ON TABLE {table} FROM absquarehr_app;")
         op.drop_table(table)
     op.drop_column("leave_requests", "end_session")  # expand-and-contract: verified-unused
     op.drop_column("leave_requests", "start_session")  # expand-and-contract: verified-unused

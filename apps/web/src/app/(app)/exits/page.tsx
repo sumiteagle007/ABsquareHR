@@ -193,7 +193,7 @@ export default function ExitsPage() {
   });
 
   const downloadExitLetter = async (exitId: string, letterType: "relieving" | "experience") => {
-    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
     const res = await fetch(`${base}/exits/${exitId}/letters/${letterType}`, {
       headers: { Authorization: `Bearer ${token ?? ""}` },
     });

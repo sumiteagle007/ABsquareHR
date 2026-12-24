@@ -627,7 +627,7 @@ export default function RecruitmentPage() {
   });
 
   const downloadOfferPdf = async (offerId: string, offerNo: string) => {
-    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
     const res = await fetch(`${base}/recruitment/offers/${offerId}/pdf`, {
       headers: { Authorization: `Bearer ${token ?? ""}` },
     });

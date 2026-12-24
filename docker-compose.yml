@@ -4,8 +4,8 @@ services:
     container_name: absquarehr-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: karyahr_migrator
-      POSTGRES_PASSWORD: karyahr_migrator_dev_secret
+      POSTGRES_USER: absquarehr_migrator
+      POSTGRES_PASSWORD: absquarehr_migrator_dev_secret
       POSTGRES_DB: absquarehr
     ports:
       - "5434:5432"
@@ -13,7 +13,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./infra/docker/init-db.sql:/docker-entrypoint-initdb.d/01-init-db.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U karyahr_migrator -d absquarehr"]
+      test: ["CMD-SHELL", "pg_isready -U absquarehr_migrator -d absquarehr"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -28,8 +28,8 @@ services:
     environment:
       DB_HOST: postgres
       DB_PORT: 5432
-      DB_USER: karyahr_app
-      DB_PASSWORD: karyahr_app_dev_secret
+      DB_USER: absquarehr_app
+      DB_PASSWORD: absquarehr_app_dev_secret
       DB_NAME: absquarehr
       POOL_MODE: transaction
       MAX_CLIENT_CONN: 200

@@ -553,7 +553,7 @@ export default function PerformancePage() {
   });
 
   const downloadAppraisalPdf = async (reviewId: string, empCode: string) => {
-    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
     const res = await fetch(`${base}/performance/reviews/${reviewId}/letter.pdf`, {
       headers: { Authorization: `Bearer ${token ?? ""}` },
     });

@@ -24,10 +24,10 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
 
     database_url: str = (
-        "postgresql+asyncpg://karyahr_app:karyahr_app_dev_secret@localhost:6434/absquarehr"
+        "postgresql+asyncpg://absquarehr_app:absquarehr_app_dev_secret@localhost:6434/absquarehr"
     )
     migration_database_url: str = (
-        "postgresql+asyncpg://karyahr_migrator:karyahr_migrator_dev_secret@localhost:5434/absquarehr"
+        "postgresql+asyncpg://absquarehr_migrator:absquarehr_migrator_dev_secret@localhost:5434/absquarehr"
     )
 
     redis_url: str = "redis://localhost:6380/0"
@@ -46,7 +46,11 @@ class Settings(BaseSettings):
         default=_DEV_ENC_DEFAULT,
         min_length=32,
     )
-    cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3001"]
+    cors_origins: list[str] = [
+        "http://localhost:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
+    ]
     cookie_secure: bool | None = None
 
     email_transport: str = "log"
