@@ -9,6 +9,7 @@ from decimal import Decimal
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.attendance.service import current_employee_shift, upsert_employee_shift_assignment
 from src.core.database import TenantContext
 from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from src.core.redis import AuthVersionStore
@@ -347,6 +348,15 @@ async def create_employee(
     )
     session.add(emp)
     await session.flush()
+
+    if payload.shift_id is not None:
+        await upsert_employee_shift_assignment(
+            session,
+            ctx,
+            employee_id=emp.id,
+            shift_id=payload.shift_id,
+            effective_from=emp.doj,
+        )
 
     if payload.sensitive is not None:
         s = payload.sensitive
@@ -816,6 +826,10 @@ async def get_employee_detail(
             manager_name = f"{manager.first_name} {manager.last_name}".strip()
             manager_status = manager.status
 
+    shift_id, shift_name = await current_employee_shift(
+        session, tenant_id=ctx.tenant_id, employee=emp, on_date=date.today()
+    )
+
     return EmployeeDetailResponse(
         id=emp.id,
         legal_entity_id=emp.legal_entity_id,
@@ -834,6 +848,8 @@ async def get_employee_detail(
         manager_name=manager_name,
         manager_status=manager_status,
         manager_needs_reassignment=manager_needs_reassignment,
+        shift_id=shift_id,
+        shift_name=shift_name,
         dotted_manager_id=emp.dotted_manager_id,
         cost_center_id=emp.cost_center_id,
         pay_group_id=emp.pay_group_id,
@@ -963,6 +979,17 @@ async def update_employee(
             setattr(emp, field, val)
     if payload.custom_fields is not None:
         emp.custom_fields_jsonb = payload.custom_fields
+
+    if "shift_id" in payload.model_fields_set and payload.shift_id is not None:
+        if not has_non_self_edit:
+            raise ForbiddenError("Only HR, Admin, or Owner can change an employee shift.")
+        await upsert_employee_shift_assignment(
+            session,
+            ctx,
+            employee_id=emp.id,
+            shift_id=payload.shift_id,
+            effective_from=payload.shift_effective_from or date.today(),
+        )
 
     emp.updated_by = ctx.identity_id
     return await get_employee_detail(session=session, ctx=ctx, employee_id=emp.id)

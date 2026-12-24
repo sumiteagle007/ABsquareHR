@@ -108,6 +108,7 @@ export default function EmployeesPage() {
   const [provisionLogin, setProvisionLogin] = React.useState(false);
   const [initialPassword, setInitialPassword] = React.useState("");
   const [roleCode, setRoleCode] = React.useState("employee");
+  const [shiftId, setShiftId] = React.useState("");
 
   const listQ = useQuery({
     queryKey: ["employees", me?.tenant_id, search, statusFilter, page],
@@ -134,6 +135,11 @@ export default function EmployeesPage() {
     queryKey: ["org", "designations", me?.tenant_id],
     enabled: Boolean(token),
     queryFn: () => apiFetch<OrgRef[]>("/org/designations", { token }),
+  });
+  const shiftsQ = useQuery({
+    queryKey: ["attendance", "shifts", me?.tenant_id],
+    enabled: Boolean(token && addOpen),
+    queryFn: () => apiFetch<{ id: string; name: string }[]>("/attendance/shifts", { token }),
   });
   const managersQ = useQuery({
     queryKey: ["employees", "picker", me?.tenant_id],
@@ -165,6 +171,7 @@ export default function EmployeesPage() {
           provision_login: provisionLogin,
           initial_password: provisionLogin ? initialPassword : null,
           role_codes: provisionLogin ? [roleCode] : ["employee"],
+          shift_id: shiftId || null,
         }),
       }),
     onSuccess: () => {
@@ -177,6 +184,7 @@ export default function EmployeesPage() {
       setInitialPassword("");
       setProvisionLogin(false);
       setRoleCode("employee");
+      setShiftId("");
       void queryClient.invalidateQueries({ queryKey: ["employees"] });
       pushToast({
         tone: "success",
@@ -422,6 +430,25 @@ export default function EmployeesPage() {
               <option value="">Select Role*</option>
               {(desigsQ.data ?? []).map((ds) => (
                 <option key={ds.id} value={ds.id}>{ds.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="add-shift" className="text-[13px] font-medium">
+              Default Shift
+            </label>
+            <select
+              id="add-shift"
+              value={shiftId}
+              onChange={(e) => setShiftId(e.target.value)}
+              className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-2 text-[13px]"
+            >
+              <option value="">Use company policy shift</option>
+              {(shiftsQ.data ?? []).map((shift) => (
+                <option key={shift.id} value={shift.id}>
+                  {shift.name}
+                </option>
               ))}
             </select>
           </div>

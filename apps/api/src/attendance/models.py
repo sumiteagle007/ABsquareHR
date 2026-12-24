@@ -60,6 +60,11 @@ class Shift(TenantScopedMixin, Base):
     ot_multiplier: Mapped[Decimal] = mapped_column(
         Numeric(4, 2), nullable=False, default=Decimal("1.50"), server_default=text("1.50")
     )
+    early_in_mins: Mapped[int] = mapped_column(Integer, nullable=False, default=120, server_default=text("120"))
+    late_out_mins: Mapped[int] = mapped_column(Integer, nullable=False, default=240, server_default=text("240"))
+    punch_debounce_mins: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=2, server_default=text("2")
+    )
 
 
 class AttendancePolicy(TenantScopedMixin, Base):
@@ -96,6 +101,9 @@ class AttendancePolicy(TenantScopedMixin, Base):
     )
     max_monthly_regularizations: Mapped[int] = mapped_column(
         Integer, nullable=False, default=3, server_default=text("3")
+    )
+    web_strict_punch_window: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
     )
 
 
@@ -185,6 +193,14 @@ class AttendancePunch(Base):
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    work_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    shift_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
+    outside_window: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    unassigned_shift: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
 
 
 class AttendanceDaily(TenantScopedMixin, Base):
@@ -263,6 +279,34 @@ class EmployeeBreak(TenantScopedMixin, Base):
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     close_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+
+class EmployeeShiftAssignment(TenantScopedMixin, Base):
+    """Effective-dated standing shift for one employee."""
+
+    __tablename__ = "employee_shift_assignments"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_emp_shift_assign_tenant_id"),
+        ForeignKeyConstraint(
+            ["tenant_id", "employee_id"],
+            ["employees.tenant_id", "employees.id"],
+            name="fk_emp_shift_assign_emp",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "shift_id"],
+            ["shifts.tenant_id", "shifts.id"],
+            name="fk_emp_shift_assign_shift",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid7)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False
+    )
+    employee_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    shift_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    effective_from: Mapped[date] = mapped_column(Date, nullable=False)
+    effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
 
 
 class OnDutyRequest(TenantScopedMixin, Base):

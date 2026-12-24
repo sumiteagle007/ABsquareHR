@@ -10,6 +10,13 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.attendance.duty import (
+    DutyCandidate,
+    active_duty_work_date,
+    attribute_punch,
+    crosses_midnight,
+    duty_window,
+)
 from src.attendance.engine import (
     attribute_work_date,
     compute_daily_attendance,
@@ -24,6 +31,7 @@ from src.attendance.models import (
     AttendancePunch,
     AttendanceRegularization,
     BiometricApiKey,
+    EmployeeShiftAssignment,
     HolidayCalendar,
     OnDutyRequest,
     Shift,
@@ -48,12 +56,14 @@ from src.attendance.schemas import (
     RegularizationCreateRequest,
     RegularizationResponse,
     SelfieUploadUrlResponse,
+    ShiftAssignmentResponse,
     ShiftCreateRequest,
     ShiftResponse,
     TeamAttendanceMember,
     TodayAttendanceResponse,
 )
 from src.attendance.selfie_storage import assert_punch_selfie, issue_selfie_upload
+from src.attendance.shift_resolve import resolve_shift_for_date
 from src.core.config import settings
 from src.core.database import TenantContext
 from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
@@ -61,7 +71,6 @@ from src.core.redis import AuthVersionStore
 from src.employees.models import DpdpConsent, Employee
 from src.identity.dependencies import list_visible_employee_ids, load_actor_grants
 from src.identity.service import write_audit_log
-from src.onboarding.models import ShiftRoster
 from src.org.models import Branch
 from src.workflows.service import start_approval_instance
 
@@ -108,39 +117,9 @@ async def _recompute_daily_for_date(
         branch_id=employee.branch_id,
     )
 
-    # BUG-107 / REQ-ATT-003: Prioritize date-specific rotational ShiftRoster over static policy shift
-    roster = (
-        await session.execute(
-            select(ShiftRoster)
-            .where(
-                ShiftRoster.tenant_id == tenant_id,
-                ShiftRoster.employee_id == employee.id,
-                ShiftRoster.roster_date == work_date,
-                ShiftRoster.deleted_at.is_(None),
-            )
-            .limit(1)
-        )
-    ).scalar_one_or_none()
-
-    shift: Shift | None = None
-    if roster is not None:
-        shift = (
-            await session.execute(
-                select(Shift).where(Shift.id == roster.shift_id, Shift.tenant_id == tenant_id)
-            )
-        ).scalar_one_or_none()
-    if shift is None and policy and policy.shift_id:
-        shift = (
-            await session.execute(
-                select(Shift).where(Shift.id == policy.shift_id, Shift.tenant_id == tenant_id)
-            )
-        ).scalar_one_or_none()
-    if shift is None:
-        shift = (
-            await session.execute(
-                select(Shift).where(Shift.tenant_id == tenant_id, Shift.deleted_at.is_(None))
-            )
-        ).scalars().first()
+    shift, roster_weekly_off = await resolve_shift_for_date(
+        session, tenant_id=tenant_id, employee=employee, work_date=work_date
+    )
 
     shift_start = shift.start_time if shift else time(9, 30)
     shift_end = shift.end_time if shift else time(18, 30)
@@ -171,6 +150,10 @@ async def _recompute_daily_for_date(
     matched_local: list[tuple[datetime, str]] = []
     for p in raw_punches:
         local_dt = p.punch_time_utc.astimezone(tz)
+        if p.work_date is not None:
+            if p.work_date == work_date:
+                matched_local.append((local_dt, p.punch_type))
+            continue
         if attribute_work_date(
             punch_local_dt=local_dt,
             shift_start=shift_start,
@@ -195,11 +178,7 @@ async def _recompute_daily_for_date(
         )
     ).scalar_one_or_none()
 
-    effective_weekly_off = (
-        True
-        if (roster is not None and roster.is_weekly_off)
-        else is_weekly_off(work_date, weekly_off_cfg)
-    )
+    effective_weekly_off = True if roster_weekly_off else is_weekly_off(work_date, weekly_off_cfg)
 
     computed = compute_daily_attendance(
         matched_local,
@@ -252,63 +231,217 @@ async def _recompute_daily_for_date(
     return daily
 
 
+def _shift_response(shift: Shift) -> ShiftResponse:
+    return ShiftResponse(
+        id=shift.id,
+        name=shift.name,
+        start_time=shift.start_time,
+        end_time=shift.end_time,
+        is_night_shift=shift.is_night_shift,
+        crosses_midnight=crosses_midnight(shift.start_time, shift.end_time),
+        grace_mins=shift.grace_mins,
+        min_full_day_mins=shift.min_full_day_mins,
+        min_half_day_mins=shift.min_half_day_mins,
+        ot_eligible=shift.ot_eligible,
+        ot_threshold_mins=shift.ot_threshold_mins,
+        ot_multiplier=shift.ot_multiplier,
+        early_in_mins=shift.early_in_mins,
+        late_out_mins=shift.late_out_mins,
+        punch_debounce_mins=shift.punch_debounce_mins,
+    )
+
+
 async def list_shifts(session: AsyncSession, ctx: TenantContext) -> list[ShiftResponse]:
     rows = (
         await session.execute(
             select(Shift).where(Shift.tenant_id == ctx.tenant_id, Shift.deleted_at.is_(None)).order_by(Shift.name)
         )
     ).scalars().all()
-    return [
-        ShiftResponse(
-            id=s.id,
-            name=s.name,
-            start_time=s.start_time,
-            end_time=s.end_time,
-            is_night_shift=s.is_night_shift,
-            grace_mins=s.grace_mins,
-            min_full_day_mins=s.min_full_day_mins,
-            min_half_day_mins=s.min_half_day_mins,
-            ot_eligible=s.ot_eligible,
-            ot_threshold_mins=s.ot_threshold_mins,
-            ot_multiplier=s.ot_multiplier,
-        )
-        for s in rows
-    ]
+    return [_shift_response(s) for s in rows]
 
 
 async def create_shift(
     session: AsyncSession, ctx: TenantContext, payload: ShiftCreateRequest
 ) -> ShiftResponse:
+    if payload.start_time == payload.end_time:
+        raise ValidationError("Shift start and end cannot be the same time.")
+    night_label = (
+        payload.is_night_shift
+        if payload.is_night_shift is not None
+        else crosses_midnight(payload.start_time, payload.end_time)
+    )
     s = Shift(
         tenant_id=ctx.tenant_id,
         name=payload.name.strip(),
         start_time=payload.start_time,
         end_time=payload.end_time,
-        is_night_shift=payload.is_night_shift,
+        is_night_shift=night_label,
         grace_mins=payload.grace_mins,
         min_full_day_mins=payload.min_full_day_mins,
         min_half_day_mins=payload.min_half_day_mins,
         ot_eligible=payload.ot_eligible,
         ot_threshold_mins=payload.ot_threshold_mins,
         ot_multiplier=payload.ot_multiplier,
+        early_in_mins=payload.early_in_mins,
+        late_out_mins=payload.late_out_mins,
+        punch_debounce_mins=payload.punch_debounce_mins,
         created_by=ctx.identity_id,
         updated_by=ctx.identity_id,
     )
     session.add(s)
     await session.flush()
-    return ShiftResponse(
-        id=s.id,
-        name=s.name,
-        start_time=s.start_time,
-        end_time=s.end_time,
-        is_night_shift=s.is_night_shift,
-        grace_mins=s.grace_mins,
-        min_full_day_mins=s.min_full_day_mins,
-        min_half_day_mins=s.min_half_day_mins,
-        ot_eligible=s.ot_eligible,
-        ot_threshold_mins=s.ot_threshold_mins,
-        ot_multiplier=s.ot_multiplier,
+    return _shift_response(s)
+
+
+async def _require_shift(session: AsyncSession, tenant_id: uuid.UUID, shift_id: uuid.UUID) -> Shift:
+    shift = (
+        await session.execute(
+            select(Shift).where(
+                Shift.id == shift_id,
+                Shift.tenant_id == tenant_id,
+                Shift.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if shift is None:
+        raise NotFoundError("Shift not found.")
+    return shift
+
+
+async def current_employee_shift(
+    session: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    employee: Employee,
+    on_date: date,
+) -> tuple[uuid.UUID | None, str | None]:
+    shift, _weekly_off = await resolve_shift_for_date(
+        session, tenant_id=tenant_id, employee=employee, work_date=on_date
     )
+    if shift is None:
+        return None, None
+    return shift.id, shift.name
+
+
+async def upsert_employee_shift_assignment(
+    session: AsyncSession,
+    ctx: TenantContext,
+    *,
+    employee_id: uuid.UUID,
+    shift_id: uuid.UUID,
+    effective_from: date,
+    effective_to: date | None = None,
+) -> ShiftAssignmentResponse:
+    if effective_to is not None and effective_to < effective_from:
+        raise ValidationError("Shift assignment end date cannot be before the start date.")
+    emp = (
+        await session.execute(
+            select(Employee).where(
+                Employee.id == employee_id,
+                Employee.tenant_id == ctx.tenant_id,
+                Employee.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if emp is None:
+        raise NotFoundError("Employee not found.")
+    shift = await _require_shift(session, ctx.tenant_id, shift_id)
+
+    open_rows = (
+        await session.execute(
+            select(EmployeeShiftAssignment).where(
+                EmployeeShiftAssignment.tenant_id == ctx.tenant_id,
+                EmployeeShiftAssignment.employee_id == employee_id,
+                EmployeeShiftAssignment.deleted_at.is_(None),
+                EmployeeShiftAssignment.effective_to.is_(None),
+                EmployeeShiftAssignment.effective_from < effective_from,
+            )
+        )
+    ).scalars().all()
+    for row in open_rows:
+        row.effective_to = effective_from - timedelta(days=1)
+        row.updated_by = ctx.identity_id
+
+    same_day = (
+        await session.execute(
+            select(EmployeeShiftAssignment).where(
+                EmployeeShiftAssignment.tenant_id == ctx.tenant_id,
+                EmployeeShiftAssignment.employee_id == employee_id,
+                EmployeeShiftAssignment.deleted_at.is_(None),
+                EmployeeShiftAssignment.effective_from == effective_from,
+            )
+        )
+    ).scalar_one_or_none()
+    if same_day is not None:
+        same_day.shift_id = shift.id
+        same_day.effective_to = effective_to
+        same_day.updated_by = ctx.identity_id
+        assignment = same_day
+    else:
+        assignment = EmployeeShiftAssignment(
+            tenant_id=ctx.tenant_id,
+            employee_id=employee_id,
+            shift_id=shift.id,
+            effective_from=effective_from,
+            effective_to=effective_to,
+            created_by=ctx.identity_id,
+            updated_by=ctx.identity_id,
+        )
+        session.add(assignment)
+    await session.flush()
+    return ShiftAssignmentResponse(
+        id=assignment.id,
+        employee_id=assignment.employee_id,
+        shift_id=assignment.shift_id,
+        shift_name=shift.name,
+        effective_from=assignment.effective_from,
+        effective_to=assignment.effective_to,
+    )
+
+
+async def list_shift_assignments(
+    session: AsyncSession,
+    ctx: TenantContext,
+    *,
+    employee_id: uuid.UUID | None = None,
+) -> list[ShiftAssignmentResponse]:
+    can_view_team = await _actor_can_view_team_attendance(session, ctx)
+    actor = (
+        await session.execute(
+            select(Employee).where(
+                Employee.tenant_id == ctx.tenant_id,
+                Employee.membership_id == ctx.membership_id,
+                Employee.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    stmt = select(EmployeeShiftAssignment, Shift).join(
+        Shift,
+        (Shift.id == EmployeeShiftAssignment.shift_id) & (Shift.tenant_id == EmployeeShiftAssignment.tenant_id),
+    ).where(
+        EmployeeShiftAssignment.tenant_id == ctx.tenant_id,
+        EmployeeShiftAssignment.deleted_at.is_(None),
+    )
+    if employee_id is not None:
+        if not can_view_team and (actor is None or actor.id != employee_id):
+            raise ForbiddenError("You can view shift assignments only for yourself.")
+        stmt = stmt.where(EmployeeShiftAssignment.employee_id == employee_id)
+    elif not can_view_team:
+        if actor is None:
+            return []
+        stmt = stmt.where(EmployeeShiftAssignment.employee_id == actor.id)
+    rows = (await session.execute(stmt.order_by(EmployeeShiftAssignment.effective_from.desc()))).all()
+    return [
+        ShiftAssignmentResponse(
+            id=assignment.id,
+            employee_id=assignment.employee_id,
+            shift_id=assignment.shift_id,
+            shift_name=shift.name,
+            effective_from=assignment.effective_from,
+            effective_to=assignment.effective_to,
+        )
+        for assignment, shift in rows
+    ]
 
 
 async def list_policies(session: AsyncSession, ctx: TenantContext) -> list[AttendancePolicyResponse]:
@@ -328,6 +461,7 @@ async def list_policies(session: AsyncSession, ctx: TenantContext) -> list[Atten
             punch_pairing_mode=p.punch_pairing_mode,
             weekly_off_jsonb=p.weekly_off_jsonb,
             max_monthly_regularizations=p.max_monthly_regularizations,
+            web_strict_punch_window=p.web_strict_punch_window,
         )
         for p in rows
     ]
@@ -346,6 +480,7 @@ async def create_policy(
         late_penalty_jsonb=payload.late_penalty_jsonb,
         ot_rules_jsonb=payload.ot_rules_jsonb,
         max_monthly_regularizations=payload.max_monthly_regularizations,
+        web_strict_punch_window=payload.web_strict_punch_window,
         created_by=ctx.identity_id,
         updated_by=ctx.identity_id,
     )
@@ -359,6 +494,7 @@ async def create_policy(
         punch_pairing_mode=p.punch_pairing_mode,
         weekly_off_jsonb=p.weekly_off_jsonb,
         max_monthly_regularizations=p.max_monthly_regularizations,
+        web_strict_punch_window=p.web_strict_punch_window,
     )
 
 
@@ -559,6 +695,145 @@ async def create_selfie_upload_spec(
     )
 
 
+async def _duty_candidate(
+    session: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    employee: Employee,
+    work_date: date,
+    tz: ZoneInfo,
+) -> DutyCandidate:
+    shift, _weekly_off = await resolve_shift_for_date(
+        session, tenant_id=tenant_id, employee=employee, work_date=work_date
+    )
+    if shift is None:
+        return DutyCandidate(work_date=work_date, shift_id=None, window=None, unassigned=True)
+    return DutyCandidate(
+        work_date=work_date,
+        shift_id=shift.id,
+        window=duty_window(
+            work_date=work_date,
+            shift_start=shift.start_time,
+            shift_end=shift.end_time,
+            early_in_mins=shift.early_in_mins,
+            late_out_mins=shift.late_out_mins,
+            tz=tz,
+        ),
+        unassigned=False,
+    )
+
+
+async def _yesterday_open_in(
+    session: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    employee_id: uuid.UUID,
+    work_date: date,
+) -> bool:
+    punches = (
+        await session.execute(
+            select(AttendancePunch)
+            .where(
+                AttendancePunch.tenant_id == tenant_id,
+                AttendancePunch.employee_id == employee_id,
+                AttendancePunch.work_date == work_date,
+            )
+            .order_by(AttendancePunch.punch_time_utc.asc())
+        )
+    ).scalars().all()
+    return bool(punches) and punches[-1].punch_type == "in"
+
+
+async def attribute_employee_punch(
+    session: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    employee: Employee,
+    branch: Branch,
+    punch_time_utc: datetime,
+) -> tuple[date, uuid.UUID | None, bool, bool]:
+    tz = ZoneInfo(branch.timezone or "Asia/Kolkata")
+    punch_local = punch_time_utc.astimezone(tz)
+    local_date = punch_local.date()
+    yesterday = await _duty_candidate(
+        session, tenant_id=tenant_id, employee=employee, work_date=local_date - timedelta(days=1), tz=tz
+    )
+    today = await _duty_candidate(
+        session, tenant_id=tenant_id, employee=employee, work_date=local_date, tz=tz
+    )
+    open_in = await _yesterday_open_in(
+        session, tenant_id=tenant_id, employee_id=employee.id, work_date=local_date - timedelta(days=1)
+    )
+    attributed = attribute_punch(
+        punch_local=punch_local,
+        yesterday=yesterday,
+        today=today,
+        yesterday_open_in=open_in,
+    )
+    return attributed.work_date, attributed.shift_id, attributed.outside_window, attributed.unassigned_shift
+
+
+async def resolve_active_duty(
+    session: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    employee: Employee,
+    branch: Branch,
+    now_utc: datetime | None = None,
+) -> tuple[date, Shift | None, ZoneInfo]:
+    """Return the duty date, shift, and timezone that are active for this employee now."""
+    tz = ZoneInfo(branch.timezone or "Asia/Kolkata")
+    now_local = (now_utc or datetime.now(UTC)).astimezone(tz)
+    local_date = now_local.date()
+    yesterday = await _duty_candidate(
+        session,
+        tenant_id=tenant_id,
+        employee=employee,
+        work_date=local_date - timedelta(days=1),
+        tz=tz,
+    )
+    today = await _duty_candidate(
+        session, tenant_id=tenant_id, employee=employee, work_date=local_date, tz=tz
+    )
+    open_in = await _yesterday_open_in(
+        session,
+        tenant_id=tenant_id,
+        employee_id=employee.id,
+        work_date=local_date - timedelta(days=1),
+    )
+    work_date = active_duty_work_date(
+        now_local=now_local,
+        yesterday=yesterday,
+        today=today,
+        yesterday_open_in=open_in,
+    )
+    shift, _weekly_off = await resolve_shift_for_date(
+        session, tenant_id=tenant_id, employee=employee, work_date=work_date
+    )
+    return work_date, shift, tz
+
+
+def punch_belongs_to_work_date(
+    punch: AttendancePunch,
+    *,
+    work_date: date,
+    tz: ZoneInfo,
+    shift: Shift | None,
+) -> bool:
+    if punch.work_date is not None:
+        return punch.work_date == work_date
+    local_dt = punch.punch_time_utc.astimezone(tz)
+    return (
+        attribute_work_date(
+            punch_local_dt=local_dt,
+            shift_start=shift.start_time if shift else time(9, 30),
+            shift_end=shift.end_time if shift else time(18, 30),
+            is_night_shift=bool(shift.is_night_shift) if shift else False,
+        )
+        == work_date
+    )
+
+
 async def record_punch(
     *,
     session: AsyncSession,
@@ -613,6 +888,80 @@ async def record_punch(
         is_offline_synced=payload.is_offline_synced,
     )
 
+    work_dt, shift_id, outside_window, unassigned_shift = await attribute_employee_punch(
+        session,
+        tenant_id=ctx.tenant_id,
+        employee=emp,
+        branch=branch,
+        punch_time_utc=punch_time,
+    )
+    policies = (
+        await session.execute(
+            select(AttendancePolicy).where(
+                AttendancePolicy.tenant_id == ctx.tenant_id,
+                AttendancePolicy.deleted_at.is_(None),
+            )
+        )
+    ).scalars().all()
+    policy = resolve_effective_policy(
+        list(policies),
+        employee_id=emp.id,
+        dept_id=emp.dept_id,
+        branch_id=emp.branch_id,
+    )
+    if (
+        outside_window
+        and policy is not None
+        and policy.web_strict_punch_window
+        and payload.source in {"web", "pwa"}
+    ):
+        raise ForbiddenError(
+            "This punch is outside the shift window. Submit a regularization instead.",
+            code="OUTSIDE_PUNCH_WINDOW",
+        )
+
+    last_same = (
+        await session.execute(
+            select(AttendancePunch)
+            .where(
+                AttendancePunch.tenant_id == ctx.tenant_id,
+                AttendancePunch.employee_id == emp.id,
+                AttendancePunch.punch_type == payload.punch_type,
+            )
+            .order_by(AttendancePunch.punch_time_utc.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    debounce_mins = 2
+    if shift_id is not None:
+        shift_row = (
+            await session.execute(select(Shift).where(Shift.id == shift_id, Shift.tenant_id == ctx.tenant_id))
+        ).scalar_one_or_none()
+        if shift_row is not None:
+            debounce_mins = shift_row.punch_debounce_mins
+    if last_same is not None:
+        delta_mins = abs((punch_time - last_same.punch_time_utc).total_seconds()) / 60.0
+        if delta_mins <= debounce_mins:
+            daily = await _recompute_daily_for_date(
+                session=session,
+                tenant_id=ctx.tenant_id,
+                employee=emp,
+                branch=branch,
+                work_date=last_same.work_date or work_dt,
+            )
+            return PunchResponse(
+                id=last_same.id,
+                employee_id=emp.id,
+                punch_time_utc=last_same.punch_time_utc,
+                clock_drift_mins=last_same.clock_drift_mins,
+                verification_status=last_same.verification_status,
+                work_date=daily.work_date,
+                daily_status=daily.status,
+                worked_mins=daily.worked_mins,
+            )
+
+    if outside_window or unassigned_shift:
+        ver_status = "needs_manager_review"
     punch = AttendancePunch(
         tenant_id=ctx.tenant_id,
         employee_id=emp.id,
@@ -628,12 +977,14 @@ async def record_punch(
         selfie_s3_key=payload.selfie_s3_key,
         is_wfh=payload.is_wfh,
         ip_address=client_ip,
+        work_date=work_dt,
+        shift_id=shift_id,
+        outside_window=outside_window,
+        unassigned_shift=unassigned_shift,
     )
     session.add(punch)
     await session.flush()
 
-    tz = ZoneInfo(branch.timezone or "Asia/Kolkata")
-    work_dt = punch_time.astimezone(tz).date()
     daily = await _recompute_daily_for_date(
         session=session,
         tenant_id=ctx.tenant_id,
@@ -677,7 +1028,8 @@ async def ingest_biometric_push(
 
     accepted = 0
     deduped = 0
-    for item in payload.punches:
+    ordered_punches = sorted(payload.punches, key=lambda item: (item.emp_code, item.punch_time_utc))
+    for item in ordered_punches:
         emp = (
             await session.execute(
                 select(Employee).where(
@@ -704,6 +1056,18 @@ async def ingest_biometric_push(
             deduped += 1
             continue
 
+        branch = (
+            await session.execute(
+                select(Branch).where(Branch.id == emp.branch_id, Branch.tenant_id == tenant_id)
+            )
+        ).scalar_one()
+        work_dt, shift_id, outside_window, unassigned_shift = await attribute_employee_punch(
+            session,
+            tenant_id=tenant_id,
+            employee=emp,
+            branch=branch,
+            punch_time_utc=item.punch_time_utc,
+        )
         session.add(
             AttendancePunch(
                 tenant_id=tenant_id,
@@ -712,8 +1076,22 @@ async def ingest_biometric_push(
                 punch_type=item.punch_type,
                 source="api",
                 device_id=payload.device_id,
-                verification_status="verified",
+                verification_status=(
+                    "needs_manager_review" if outside_window or unassigned_shift else "verified"
+                ),
+                work_date=work_dt,
+                shift_id=shift_id,
+                outside_window=outside_window,
+                unassigned_shift=unassigned_shift,
             )
+        )
+        await session.flush()
+        await _recompute_daily_for_date(
+            session=session,
+            tenant_id=tenant_id,
+            employee=emp,
+            branch=branch,
+            work_date=work_dt,
         )
         accepted += 1
 
@@ -849,14 +1227,7 @@ async def list_daily_attendance(
         tz = ZoneInfo((branch.timezone if branch else None) or "Asia/Kolkata")
         matched: list[AttendancePunch] = []
         for punch in punches_by_employee.get(employee.id, []):
-            local_dt = punch.punch_time_utc.astimezone(tz)
-            attributed = attribute_work_date(
-                punch_local_dt=local_dt,
-                shift_start=shift.start_time if shift else time(9, 30),
-                shift_end=shift.end_time if shift else time(18, 30),
-                is_night_shift=is_night,
-            )
-            if attributed == daily.work_date:
+            if punch_belongs_to_work_date(punch, work_date=daily.work_date, tz=tz, shift=shift):
                 matched.append(punch)
         first_in = next((punch.punch_time_utc for punch in matched if punch.punch_type == "in"), None)
         last_out = next((punch.punch_time_utc for punch in reversed(matched) if punch.punch_type == "out"), None)
@@ -1054,20 +1425,17 @@ async def export_team_attendance_xlsx(
             tz = _employee_tz(punch.employee_id)
             local_dt = punch.punch_time_utc.astimezone(tz)
             matched_date = None
-            for candidate in (local_dt.date(), local_dt.date() - timedelta(days=1)):
-                if (punch.employee_id, candidate) not in exported_keys:
-                    continue
-                daily = daily_by_key.get((punch.employee_id, candidate))
-                shift = shifts.get(daily.shift_id) if daily is not None and daily.shift_id else None
-                attributed = attribute_work_date(
-                    punch_local_dt=local_dt,
-                    shift_start=shift.start_time if shift else time(9, 30),
-                    shift_end=shift.end_time if shift else time(18, 30),
-                    is_night_shift=bool(shift.is_night_shift) if shift else False,
-                )
-                if attributed == candidate:
-                    matched_date = candidate
-                    break
+            if punch.work_date is not None and (punch.employee_id, punch.work_date) in exported_keys:
+                matched_date = punch.work_date
+            else:
+                for candidate in (local_dt.date(), local_dt.date() - timedelta(days=1)):
+                    if (punch.employee_id, candidate) not in exported_keys:
+                        continue
+                    daily = daily_by_key.get((punch.employee_id, candidate))
+                    shift = shifts.get(daily.shift_id) if daily is not None and daily.shift_id else None
+                    if punch_belongs_to_work_date(punch, work_date=candidate, tz=tz, shift=shift):
+                        matched_date = candidate
+                        break
             if matched_date is None:
                 continue
             name, code = names[punch.employee_id]
@@ -1097,55 +1465,10 @@ async def get_today_attendance(
     branch = (
         await session.execute(select(Branch).where(Branch.id == emp.branch_id, Branch.tenant_id == ctx.tenant_id))
     ).scalar_one()
-    tz = ZoneInfo(branch.timezone or "Asia/Kolkata")
-    work_date = datetime.now(tz).date()
-
-    policies = (
-        (
-            await session.execute(
-                select(AttendancePolicy).where(
-                    AttendancePolicy.tenant_id == ctx.tenant_id,
-                    AttendancePolicy.deleted_at.is_(None),
-                )
-            )
-        )
-        .scalars()
-        .all()
+    work_date, shift, tz = await resolve_active_duty(
+        session, tenant_id=ctx.tenant_id, employee=emp, branch=branch
     )
-    policy = resolve_effective_policy(
-        list(policies),
-        employee_id=emp.id,
-        dept_id=emp.dept_id,
-        branch_id=emp.branch_id,
-    )
-    roster = (
-        await session.execute(
-            select(ShiftRoster)
-            .where(
-                ShiftRoster.tenant_id == ctx.tenant_id,
-                ShiftRoster.employee_id == emp.id,
-                ShiftRoster.roster_date == work_date,
-                ShiftRoster.deleted_at.is_(None),
-            )
-            .limit(1)
-        )
-    ).scalar_one_or_none()
-    shift: Shift | None = None
-    if roster is not None:
-        shift = (
-            await session.execute(
-                select(Shift).where(Shift.id == roster.shift_id, Shift.tenant_id == ctx.tenant_id)
-            )
-        ).scalar_one_or_none()
-    if shift is None and policy and policy.shift_id:
-        shift = (
-            await session.execute(
-                select(Shift).where(Shift.id == policy.shift_id, Shift.tenant_id == ctx.tenant_id)
-            )
-        ).scalar_one_or_none()
 
-    day_start = datetime.combine(work_date, time.min, tzinfo=tz).astimezone(UTC)
-    day_end = datetime.combine(work_date + timedelta(days=1), time.min, tzinfo=tz).astimezone(UTC)
     punches = (
         (
             await session.execute(
@@ -1153,8 +1476,7 @@ async def get_today_attendance(
                 .where(
                     AttendancePunch.tenant_id == ctx.tenant_id,
                     AttendancePunch.employee_id == emp.id,
-                    AttendancePunch.punch_time_utc >= day_start,
-                    AttendancePunch.punch_time_utc < day_end,
+                    AttendancePunch.work_date == work_date,
                 )
                 .order_by(AttendancePunch.punch_time_utc.asc())
             )
@@ -1162,6 +1484,30 @@ async def get_today_attendance(
         .scalars()
         .all()
     )
+    if not punches:
+        day_start = datetime.combine(work_date, time.min, tzinfo=tz).astimezone(UTC)
+        day_end = datetime.combine(work_date + timedelta(days=2), time.min, tzinfo=tz).astimezone(UTC)
+        punches = (
+            (
+                await session.execute(
+                    select(AttendancePunch)
+                    .where(
+                        AttendancePunch.tenant_id == ctx.tenant_id,
+                        AttendancePunch.employee_id == emp.id,
+                        AttendancePunch.punch_time_utc >= day_start,
+                        AttendancePunch.punch_time_utc < day_end,
+                    )
+                    .order_by(AttendancePunch.punch_time_utc.asc())
+                )
+            )
+            .scalars()
+            .all()
+        )
+        punches = [
+            punch
+            for punch in punches
+            if punch_belongs_to_work_date(punch, work_date=work_date, tz=tz, shift=shift)
+        ]
 
     first_in = next((p.punch_time_utc for p in punches if p.punch_type == "in"), None)
     last_out = next((p.punch_time_utc for p in reversed(punches) if p.punch_type == "out"), None)
@@ -1190,6 +1536,8 @@ async def get_today_attendance(
         last_punch_type=last_type,  # type: ignore[arg-type]
         next_punch_type=next_punch,  # type: ignore[arg-type]
         worked_mins=daily.worked_mins if daily else 0,
+        crosses_midnight=crosses_midnight(shift.start_time, shift.end_time) if shift else False,
+        is_night_shift=bool(shift.is_night_shift) if shift else False,
     )
 
 
@@ -1322,6 +1670,9 @@ async def finalize_regularization_decision(
         )
     ).scalar_one()
 
+    shift, _weekly_off = await resolve_shift_for_date(
+        session, tenant_id=ctx.tenant_id, employee=emp, work_date=reg.work_date
+    )
     for ptype, ptime in (("in", reg.requested_in), ("out", reg.requested_out)):
         session.add(
             AttendancePunch(
@@ -1331,6 +1682,10 @@ async def finalize_regularization_decision(
                 punch_type=ptype,
                 source="regularization",
                 verification_status="verified",
+                work_date=reg.work_date,
+                shift_id=shift.id if shift else None,
+                outside_window=False,
+                unassigned_shift=shift is None,
             )
         )
     await session.flush()

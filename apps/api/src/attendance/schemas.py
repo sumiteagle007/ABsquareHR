@@ -14,13 +14,16 @@ class ShiftCreateRequest(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     start_time: time
     end_time: time
-    is_night_shift: bool = False
+    is_night_shift: bool | None = None
     grace_mins: int = Field(default=15, ge=0, le=120)
     min_full_day_mins: int = Field(default=480, ge=60, le=960)
     min_half_day_mins: int = Field(default=240, ge=30, le=600)
     ot_eligible: bool = False
     ot_threshold_mins: int = Field(default=30, ge=0, le=240)
     ot_multiplier: Decimal = Field(default=Decimal("1.50"), ge=Decimal("1.00"), le=Decimal("3.00"))
+    early_in_mins: int = Field(default=120, ge=0, le=360)
+    late_out_mins: int = Field(default=240, ge=0, le=480)
+    punch_debounce_mins: int = Field(default=2, ge=0, le=15)
 
 
 class ShiftResponse(BaseModel):
@@ -29,12 +32,16 @@ class ShiftResponse(BaseModel):
     start_time: time
     end_time: time
     is_night_shift: bool
+    crosses_midnight: bool = False
     grace_mins: int
     min_full_day_mins: int
     min_half_day_mins: int
     ot_eligible: bool
     ot_threshold_mins: int
     ot_multiplier: Decimal
+    early_in_mins: int = 120
+    late_out_mins: int = 240
+    punch_debounce_mins: int = 2
 
 
 class AttendancePolicyCreateRequest(BaseModel):
@@ -46,6 +53,7 @@ class AttendancePolicyCreateRequest(BaseModel):
     late_penalty_jsonb: dict[str, Any] = Field(default_factory=dict)
     ot_rules_jsonb: dict[str, Any] = Field(default_factory=dict)
     max_monthly_regularizations: int = Field(default=3, ge=0, le=31)
+    web_strict_punch_window: bool = False
 
 
 class AttendancePolicyResponse(BaseModel):
@@ -56,6 +64,7 @@ class AttendancePolicyResponse(BaseModel):
     punch_pairing_mode: str
     weekly_off_jsonb: dict[str, Any]
     max_monthly_regularizations: int
+    web_strict_punch_window: bool = False
 
 
 class HolidayCreateRequest(BaseModel):
@@ -181,6 +190,8 @@ class TodayAttendanceResponse(BaseModel):
     last_punch_type: Literal["in", "out"] | None
     next_punch_type: Literal["in", "out"]
     worked_mins: int
+    crosses_midnight: bool = False
+    is_night_shift: bool = False
 
 
 class RegularizationCreateRequest(BaseModel):
@@ -276,3 +287,19 @@ class TeamAttendanceTodayResponse(BaseModel):
     present_count: int
     total_direct_reports: int
     members: list[TeamAttendanceTodayMember]
+
+
+class ShiftAssignmentRequest(BaseModel):
+    employee_id: uuid.UUID
+    shift_id: uuid.UUID
+    effective_from: date
+    effective_to: date | None = None
+
+
+class ShiftAssignmentResponse(BaseModel):
+    id: uuid.UUID
+    employee_id: uuid.UUID
+    shift_id: uuid.UUID
+    shift_name: str | None = None
+    effective_from: date
+    effective_to: date | None

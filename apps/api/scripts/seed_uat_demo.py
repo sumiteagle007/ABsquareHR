@@ -82,6 +82,45 @@ async def _ensure_demo_consents(session: AsyncSession, tenant_id: uuid.UUID) -> 
             )
 
 
+NAMED_SHIFTS: tuple[tuple[str, time, time, bool], ...] = (
+    ("Morning", time(8, 0), time(17, 0), False),
+    ("Overlap", time(12, 0), time(21, 0), False),
+    ("Evening", time(15, 0), time(0, 0), False),
+    ("Night", time(17, 0), time(2, 0), True),
+)
+
+
+async def _ensure_named_shifts(session: AsyncSession, tenant_id: uuid.UUID) -> dict[str, Shift]:
+    await activate_tenant_rls(session, tenant_id=tenant_id)
+    existing = {
+        row.name: row
+        for row in (
+            await session.execute(
+                select(Shift).where(Shift.tenant_id == tenant_id, Shift.deleted_at.is_(None))
+            )
+        ).scalars().all()
+    }
+    created: dict[str, Shift] = {}
+    for name, start, end, night in NAMED_SHIFTS:
+        row = existing.get(name)
+        if row is None:
+            row = Shift(
+                tenant_id=tenant_id,
+                name=name,
+                start_time=start,
+                end_time=end,
+                is_night_shift=night,
+                grace_mins=15,
+                min_full_day_mins=480,
+                min_half_day_mins=240,
+                ot_eligible=True,
+            )
+            session.add(row)
+            await session.flush()
+        created[name] = row
+    return created
+
+
 async def seed_uat_workspace() -> None:
     factory = get_session_factory()
     async with factory() as session:
@@ -90,8 +129,9 @@ async def seed_uat_workspace() -> None:
         ).scalar_one_or_none()
         if existing is not None:
             await _ensure_demo_consents(session, existing.id)
+            await _ensure_named_shifts(session, existing.id)
             await session.commit()
-            print("UAT workspace 'acme-india' already exists — consents ensured.")
+            print("UAT workspace 'acme-india' already exists — consents and named shifts ensured.")
             return
 
         plan = (
@@ -238,6 +278,7 @@ async def seed_uat_workspace() -> None:
         )
         session.add(general_shift)
         await session.flush()
+        await _ensure_named_shifts(session, tenant.id)
 
         session.add(
             AttendancePolicy(

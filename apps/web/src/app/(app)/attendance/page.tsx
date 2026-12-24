@@ -52,14 +52,22 @@ function localIsoDate(value = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-function formatPunch(value: string | null): string {
+function formatPunch(value: string | null, workDate?: string): string {
   if (!value) return "--:--";
-  return new Intl.DateTimeFormat("en-IN", {
+  const localDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(value));
+  const clock = new Intl.DateTimeFormat("en-IN", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
     timeZone: "Asia/Kolkata",
   }).format(new Date(value));
+  if (workDate && localDate !== workDate) return `${clock} next day`;
+  return clock;
 }
 
 const attTone: Record<string, BadgeTone> = {
@@ -270,18 +278,23 @@ export default function AttendancePage() {
   });
 
   const regMutation = useMutation({
-    mutationFn: () =>
-      apiFetch("/attendance/regularizations", {
+    mutationFn: () => {
+      const outDate =
+        regOut <= regIn
+          ? localIsoDate(new Date(new Date(`${regDate}T12:00:00+05:30`).getTime() + 86_400_000))
+          : regDate;
+      return apiFetch("/attendance/regularizations", {
         method: "POST",
         token,
         idempotencyKey: generateId(),
         body: JSON.stringify({
           work_date: regDate,
-          requested_in: new Date(`${regDate}T${regIn}:00`).toISOString(),
-          requested_out: new Date(`${regDate}T${regOut}:00`).toISOString(),
+          requested_in: new Date(`${regDate}T${regIn}:00+05:30`).toISOString(),
+          requested_out: new Date(`${outDate}T${regOut}:00+05:30`).toISOString(),
           reason: regReason,
         }),
-      }),
+      });
+    },
     onSuccess: () => {
       setRegOpen(false);
       pushToast({ tone: "success", title: "Regularization sent to manager" });
@@ -319,25 +332,21 @@ export default function AttendancePage() {
       sortValue: (r) => r.work_date,
       render: (r) => <span className="whitespace-nowrap">{r.work_date}</span>,
     },
-    ...(scope === "team"
-      ? [
-          {
-            key: "shift",
-            header: "Shift",
-            render: (r: DailyItem) => r.shift_name ?? (r.is_night_shift ? "Night" : "Day"),
-          } satisfies DataColumn<DailyItem>,
-          {
-            key: "punch_in",
-            header: "Punch In",
-            render: (r: DailyItem) => formatPunch(r.first_in_utc),
-          } satisfies DataColumn<DailyItem>,
-          {
-            key: "punch_out",
-            header: "Punch Out",
-            render: (r: DailyItem) => formatPunch(r.last_out_utc),
-          } satisfies DataColumn<DailyItem>,
-        ]
-      : []),
+    {
+      key: "shift",
+      header: "Shift",
+      render: (r) => r.shift_name ?? (r.is_night_shift ? "Night" : "Day"),
+    },
+    {
+      key: "punch_in",
+      header: "Punch In",
+      render: (r) => formatPunch(r.first_in_utc),
+    },
+    {
+      key: "punch_out",
+      header: "Punch Out",
+      render: (r) => formatPunch(r.last_out_utc, r.work_date),
+    },
     {
       key: "status",
       header: "Status",
@@ -519,6 +528,9 @@ export default function AttendancePage() {
             <Input label="Correct In Time" type="time" required value={regIn} onChange={(e) => setRegIn(e.target.value)} />
             <Input label="Correct Out Time" type="time" required value={regOut} onChange={(e) => setRegOut(e.target.value)} />
           </div>
+          <p className="text-[12px] text-[var(--karya-text-muted)]">
+            If the out time is earlier than the in time, it is stored on the next calendar day for Evening and Night shifts.
+          </p>
           <Input
             label="Reason"
             required

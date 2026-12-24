@@ -105,11 +105,12 @@ def attribute_work_date(
     is_night_shift: bool,
 ) -> date:
     """Attribute cross-midnight Night Shift clock-outs (before shift_end + 4h buffer) to previous day."""
-    if not is_night_shift:
+    # Clock math uses timestamps. The night flag is only an HR / payroll label.
+    if shift_end > shift_start:
         return punch_local_dt.date()
 
-    # Cross-midnight shift (e.g. 22:00 -> 06:00): punches in early morning belong to shift started yesterday
-    if shift_end < shift_start:
+    # Cross-midnight shift (e.g. 22:00 -> 06:00 or 15:00 -> 00:00)
+    if shift_end <= shift_start:
         end_minutes = shift_end.hour * 60 + shift_end.minute + 240  # +4h OT buffer
         punch_minutes = punch_local_dt.hour * 60 + punch_local_dt.minute
         if punch_minutes <= end_minutes:
@@ -166,7 +167,7 @@ def compute_daily_attendance(
 
     tzinfo = ordered[0][0].tzinfo
     shift_start_dt = datetime.combine(work_date, shift_start, tzinfo=tzinfo)
-    shift_end_date = work_date + timedelta(days=1) if (is_night_shift and shift_end < shift_start) else work_date
+    shift_end_date = work_date + timedelta(days=1) if shift_end <= shift_start else work_date
     shift_end_dt = datetime.combine(shift_end_date, shift_end, tzinfo=tzinfo)
     scheduled_mins = max(0, int((shift_end_dt - shift_start_dt).total_seconds() // 60))
 

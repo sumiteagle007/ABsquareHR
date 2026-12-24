@@ -51,6 +51,7 @@ class EmployeeCreateRequest(BaseModel):
     provision_login: bool = False
     initial_password: str | None = Field(default=None, min_length=8, max_length=128)
     role_codes: list[str] = Field(default_factory=lambda: ["employee"])
+    shift_id: uuid.UUID | None = None
 
 
 class EmployeeAccessProvisionRequest(BaseModel):
@@ -77,6 +78,8 @@ class EmployeeUpdateRequest(BaseModel):
     employee_category: str | None = Field(default=None, max_length=64)
     contract_end_date: date | None = None
     custom_fields: dict[str, Any] | None = None
+    shift_id: uuid.UUID | None = None
+    shift_effective_from: date | None = None
 
 
 class JobChangeRequest(BaseModel):
@@ -187,6 +190,8 @@ class EmployeeDetailResponse(BaseModel):
     manager_name: str | None = None
     manager_status: str | None = None
     manager_needs_reassignment: bool = False
+    shift_id: uuid.UUID | None = None
+    shift_name: str | None = None
     dotted_manager_id: uuid.UUID | None
     cost_center_id: uuid.UUID | None
     pay_group_id: uuid.UUID | None

@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.attendance.duty import duty_window
 from src.attendance.models import EmployeeBreak
 from src.attendance.schemas import (
     BreakHistoryResponse,
@@ -16,7 +17,8 @@ from src.attendance.schemas import (
     BreakSessionResponse,
     BreakTodaySummary,
 )
-from src.attendance.service import TEAM_ATTENDANCE_ROLES, _get_actor_employee
+from src.attendance.service import TEAM_ATTENDANCE_ROLES, _get_actor_employee, resolve_active_duty
+from src.attendance.shift_resolve import resolve_shift_for_date
 from src.core.database import TenantContext
 from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from src.employees.models import Employee
@@ -68,7 +70,7 @@ async def close_breaks_past_midnight(
     tenant_id: uuid.UUID,
     employee_id: uuid.UUID | None = None,
 ) -> None:
-    """Close any open break at the next local midnight so a new day can start cleanly."""
+    """Close any open break when the duty window for that work date has ended."""
     stmt = select(EmployeeBreak, Employee).join(
         Employee,
         (Employee.id == EmployeeBreak.employee_id) & (Employee.tenant_id == EmployeeBreak.tenant_id),
@@ -84,14 +86,27 @@ async def close_breaks_past_midnight(
     now = datetime.now(UTC)
     for brk, emp in rows:
         tz = await _employee_timezone(session, emp)
-        local_start = brk.started_at.astimezone(tz)
-        local_today = now.astimezone(tz).date()
-        if local_start.date() >= local_today:
+        now_local = now.astimezone(tz)
+        shift, _weekly_off = await resolve_shift_for_date(
+            session, tenant_id=tenant_id, employee=emp, work_date=brk.work_date
+        )
+        if shift is not None:
+            _window_start, window_end = duty_window(
+                work_date=brk.work_date,
+                shift_start=shift.start_time,
+                shift_end=shift.end_time,
+                early_in_mins=shift.early_in_mins,
+                late_out_mins=shift.late_out_mins,
+                tz=tz,
+            )
+        else:
+            window_end = datetime.combine(brk.work_date + timedelta(days=1), time.min, tzinfo=tz)
+        if now_local <= window_end:
             continue
-        midnight = datetime.combine(local_start.date() + timedelta(days=1), time.min, tzinfo=tz).astimezone(UTC)
-        brk.ended_at = midnight
-        brk.duration_seconds = _duration_seconds(brk.started_at, midnight)
-        brk.close_reason = "midnight"
+        ended = window_end.astimezone(UTC)
+        brk.ended_at = ended
+        brk.duration_seconds = _duration_seconds(brk.started_at, ended)
+        brk.close_reason = "duty_window_end"
         brk.updated_at = now
 
 
@@ -111,12 +126,19 @@ async def start_break(session: AsyncSession, ctx: TenantContext) -> BreakSession
     if open_break is not None:
         raise ConflictError("A break is already active. End it before starting another.", code="BREAK_ACTIVE")
 
-    tz = await _employee_timezone(session, emp)
+    branch = (
+        await session.execute(
+            select(Branch).where(Branch.id == emp.branch_id, Branch.tenant_id == emp.tenant_id)
+        )
+    ).scalar_one()
     now = datetime.now(UTC)
+    work_date, _shift, _tz = await resolve_active_duty(
+        session, tenant_id=ctx.tenant_id, employee=emp, branch=branch, now_utc=now
+    )
     row = EmployeeBreak(
         tenant_id=ctx.tenant_id,
         employee_id=emp.id,
-        work_date=now.astimezone(tz).date(),
+        work_date=work_date,
         started_at=now,
         created_by=ctx.identity_id,
         updated_by=ctx.identity_id,
@@ -173,9 +195,15 @@ async def end_break(session: AsyncSession, ctx: TenantContext) -> BreakSessionRe
 async def today_break_summary(session: AsyncSession, ctx: TenantContext) -> BreakTodaySummary:
     emp = await _get_actor_employee(session, ctx)
     await close_breaks_past_midnight(session, tenant_id=ctx.tenant_id, employee_id=emp.id)
-    tz = await _employee_timezone(session, emp)
+    branch = (
+        await session.execute(
+            select(Branch).where(Branch.id == emp.branch_id, Branch.tenant_id == emp.tenant_id)
+        )
+    ).scalar_one()
     now = datetime.now(UTC)
-    work_date = now.astimezone(tz).date()
+    work_date, _shift, tz = await resolve_active_duty(
+        session, tenant_id=ctx.tenant_id, employee=emp, branch=branch, now_utc=now
+    )
     rows = (
         await session.execute(
             select(EmployeeBreak)

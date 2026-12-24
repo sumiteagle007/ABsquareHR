@@ -41,6 +41,8 @@ from src.attendance.schemas import (
     RegularizationCreateRequest,
     RegularizationResponse,
     SelfieUploadUrlResponse,
+    ShiftAssignmentRequest,
+    ShiftAssignmentResponse,
     ShiftCreateRequest,
     ShiftResponse,
     TeamAttendanceMember,
@@ -62,6 +64,7 @@ from src.attendance.service import (
     list_holidays,
     list_od_requests,
     list_policies,
+    list_shift_assignments,
     list_shifts,
     list_team_attendance_members,
     lock_attendance_cutoff,
@@ -69,6 +72,7 @@ from src.attendance.service import (
     record_punch,
     submit_od_request,
     submit_regularization,
+    upsert_employee_shift_assignment,
 )
 from src.attendance.team_today import team_attendance_today
 from src.core.database import TenantContext, activate_tenant_rls, get_platform_db
@@ -93,6 +97,31 @@ async def post_shift(
     session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> ShiftResponse:
     return await create_shift(session, ctx, payload)
+
+
+@router.get("/shift-assignments", response_model=list[ShiftAssignmentResponse])
+async def get_shift_assignments(
+    employee_id: uuid.UUID | None = None,
+    ctx: TenantContext = Depends(require_permission("attendance.view")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> list[ShiftAssignmentResponse]:
+    return await list_shift_assignments(session, ctx, employee_id=employee_id)
+
+
+@router.post("/shift-assignments", response_model=ShiftAssignmentResponse, status_code=201)
+async def post_shift_assignment(
+    payload: ShiftAssignmentRequest,
+    ctx: TenantContext = Depends(require_permission("attendance.edit")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> ShiftAssignmentResponse:
+    return await upsert_employee_shift_assignment(
+        session,
+        ctx,
+        employee_id=payload.employee_id,
+        shift_id=payload.shift_id,
+        effective_from=payload.effective_from,
+        effective_to=payload.effective_to,
+    )
 
 
 @router.get("/policies", response_model=list[AttendancePolicyResponse])
