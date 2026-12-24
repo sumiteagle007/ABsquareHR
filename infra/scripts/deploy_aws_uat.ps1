@@ -9,9 +9,9 @@ $Region = "ap-south-1"
 $command = @'
 set -euo pipefail
 cd /opt/absquarehr
-git fetch origin cursor/absquarehr-rebrand-3f8c
-git checkout cursor/absquarehr-rebrand-3f8c
-git pull --ff-only origin cursor/absquarehr-rebrand-3f8c
+git remote set-branches origin '*'
+git fetch origin
+git checkout -f --detach origin/main
 docker compose -f docker-compose.uat.yml --env-file .env up -d --build
 curl -fsS https://hrms.joinabsquare.com/health
 '@
