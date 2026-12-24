@@ -41,7 +41,7 @@ export function SearchableSelect({
       <label className="text-[13px] font-medium text-[var(--karya-text-primary)]">
         {label}
         {required && (
-          <span className="ml-1 text-[#DC2626]" aria-hidden="true">
+          <span className="ml-1 text-[var(--karya-danger-fg)]" aria-hidden="true">
             *
           </span>
         )}

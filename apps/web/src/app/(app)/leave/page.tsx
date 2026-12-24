@@ -14,6 +14,8 @@ import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { formatLabel } from "@/lib/format-label";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface LeaveBalance {
   leave_type_id: string;
@@ -177,7 +179,7 @@ export default function LeavePage() {
     {
       key: "status",
       header: "Status",
-      render: (r) => <StatusBadge tone={leaveTone[r.status] ?? "neutral"}>{r.status}</StatusBadge>,
+      render: (r) => <StatusBadge tone={leaveTone[r.status] ?? "neutral"}>{formatLabel(r.status)}</StatusBadge>,
     },
     {
       key: "action",
@@ -195,18 +197,16 @@ export default function LeavePage() {
   return (
     <AppShell>
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-[24px] font-semibold tracking-tight">Leave &amp; Ledger</h1>
-            <p className="text-[14px] text-[var(--karya-text-secondary)]">
-              Click any balance card to inspect its immutable double-entry ledger history.
-            </p>
-          </div>
-          <Button onClick={() => setApplyOpen(true)}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Apply Leave
-          </Button>
-        </div>
+        <PageHeader
+          title="Leave"
+          description="Review balances, apply for time off, and inspect ledger history."
+          actions={
+            <Button onClick={() => setApplyOpen(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Apply Leave
+            </Button>
+          }
+        />
 
         {leaveView !== "history" && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -225,6 +225,20 @@ export default function LeavePage() {
               </div>
               <p className="mt-2 tabular-nums text-[28px] font-semibold">{b.available}</p>
               <p className="text-[13px] text-[var(--karya-text-secondary)]">{b.leave_name}</p>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--karya-bg-subtle)]">
+                <div
+                  className="h-full rounded-full bg-[var(--karya-brand)]"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      (Number(b.used) / Math.max(Number(b.used) + Number(b.available), 1)) * 100
+                    )}%`,
+                  }}
+                />
+              </div>
+              <p className="mt-1 text-[11px] text-[var(--karya-text-muted)]">
+                Used {b.used} · Available {b.available}
+              </p>
             </button>
           ))}
         </div>

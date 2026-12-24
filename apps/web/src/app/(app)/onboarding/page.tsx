@@ -14,6 +14,8 @@ import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { PageHeader } from "@/components/ui/page-header";
+import { formatLabel } from "@/lib/format-label";
 
 interface PreJoinerRow {
   id: string;
@@ -310,15 +312,10 @@ export default function OnboardingPage() {
     <AppShell>
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-[22px] font-semibold tracking-tight">
-              Digital Onboarding, Assets &amp; Compliance
-            </h1>
-            <p className="text-[13px] text-[var(--karya-text-secondary)]">
-              Pre-Joiner self-service KYC pipeline, 1-click employee conversion, checklists, asset
-              register &amp; HR-Head restricted compliance vault.
-            </p>
-          </div>
+          <PageHeader
+            title="Onboarding & Assets"
+            description="Pre-joiner pipeline, checklists, and the asset register."
+          />
           <div className="flex flex-wrap gap-2">
             {canManageAssets && (
               <Button size="sm" variant="outline" onClick={() => setAssetOpen(true)}>
@@ -403,7 +400,7 @@ export default function OnboardingPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <StatusBadge tone={pjTone[p.status] ?? "neutral"}>{p.status}</StatusBadge>
+                    <StatusBadge tone={pjTone[p.status] ?? "neutral"}>{formatLabel(p.status)}</StatusBadge>
                     {p.status !== "converted" && (
                       <Button
                         size="sm"
@@ -447,7 +444,7 @@ export default function OnboardingPage() {
                   <div>
                     <div className="font-medium text-[14px]">{t.title}</div>
                     <div className="text-[12px] text-[var(--karya-text-secondary)]">
-                      Owner: {t.category} • Due: {t.due_date ?? "—"}
+                      Owner: {formatLabel(t.category)} • Due: {t.due_date ?? "—"}
                     </div>
                   </div>
                   {t.completed_at ? (
@@ -489,7 +486,7 @@ export default function OnboardingPage() {
                       {a.created_by_name ? ` • Entry by ${a.created_by_name}` : ""}
                     </div>
                   </div>
-                  <StatusBadge tone={pjTone[a.status] ?? "neutral"}>{a.status}</StatusBadge>
+                  <StatusBadge tone={pjTone[a.status] ?? "neutral"}>{formatLabel(a.status)}</StatusBadge>
                 </div>
               ))
             )}
@@ -511,9 +508,9 @@ export default function OnboardingPage() {
                 <div key={d.id} className="px-4 py-3 text-[13px]">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold">
-                      {d.emp_name} ({d.emp_code}) — {d.record_type.toUpperCase()}
+                      {d.emp_name} ({d.emp_code}) — {formatLabel(d.record_type)}
                     </span>
-                    <StatusBadge tone="warning">{d.status}</StatusBadge>
+                    <StatusBadge tone="warning">{formatLabel(d.status)}</StatusBadge>
                   </div>
                   <p className="mt-1 text-[12px] text-[var(--karya-text-secondary)]">{d.summary}</p>
                 </div>

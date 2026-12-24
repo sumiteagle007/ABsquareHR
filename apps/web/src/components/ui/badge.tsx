@@ -1,5 +1,4 @@
 import * as React from "react";
-import { AlertTriangle, CheckCircle2, Clock, Info, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type BadgeTone = "success" | "warning" | "danger" | "info" | "neutral";
@@ -17,12 +16,12 @@ const toneStyles: Record<BadgeTone, string> = {
     "bg-[var(--karya-bg-subtle)] text-[var(--karya-text-secondary)] border-[var(--karya-border-default)]",
 };
 
-const toneIcons: Record<BadgeTone, React.ComponentType<{ className?: string }>> = {
-  success: CheckCircle2,
-  warning: Clock,
-  danger: XCircle,
-  info: Info,
-  neutral: AlertTriangle,
+const toneDot: Record<BadgeTone, string> = {
+  success: "bg-[var(--karya-success-fg)]",
+  warning: "bg-[var(--karya-warning-fg)]",
+  danger: "bg-[var(--karya-danger-fg)]",
+  info: "bg-[var(--karya-info-fg)]",
+  neutral: "bg-[var(--karya-text-muted)]",
 };
 
 export function StatusBadge({
@@ -34,7 +33,6 @@ export function StatusBadge({
   children: React.ReactNode;
   className?: string;
 }) {
-  const Icon = toneIcons[tone];
   return (
     <span
       className={cn(
@@ -43,7 +41,7 @@ export function StatusBadge({
         className
       )}
     >
-      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", toneDot[tone])} aria-hidden="true" />
       <span>{children}</span>
     </span>
   );

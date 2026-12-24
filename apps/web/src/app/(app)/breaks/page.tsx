@@ -11,6 +11,7 @@ import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
 
 interface BreakSession {
   id: string;
@@ -88,6 +89,7 @@ export default function BreaksPage() {
   const [endDate, setEndDate] = React.useState(todayIso);
   const [employeeId, setEmployeeId] = React.useState("");
   const [managerId, setManagerId] = React.useState("");
+  const [now, setNow] = React.useState(() => Date.now());
 
   const historyQ = useQuery({
     queryKey: ["breaks", "history", me?.tenant_id, startDate, endDate],
@@ -121,6 +123,12 @@ export default function BreaksPage() {
     enabled: Boolean(token && me?.employee_id),
     queryFn: () => apiFetch<{ active_break: BreakSession | null }>("/attendance/breaks/today", { token }),
   });
+
+  React.useEffect(() => {
+    if (!todayQ.data?.active_break) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [todayQ.data?.active_break]);
 
   const toggleBreak = useMutation({
     mutationFn: () =>
@@ -172,20 +180,42 @@ export default function BreaksPage() {
 
   return (
     <AppShell>
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-[24px] font-semibold tracking-tight">Breaks</h1>
+      <PageShell>
+        <PageHeader
+          title="Breaks"
+          description="Start and end breaks, review your history, and monitor team break time."
+          actions={
+            me?.employee_id ? (
+              <Button
+                variant={todayQ.data?.active_break ? "destructive" : "primary"}
+                loading={toggleBreak.isPending}
+                onClick={() => toggleBreak.mutate()}
+              >
+                {todayQ.data?.active_break ? "End Break" : "Start Break"}
+              </Button>
+            ) : undefined
+          }
+        />
+
+        {!me?.employee_id ? (
+          <Card>
             <p className="text-[14px] text-[var(--karya-text-secondary)]">
-              Start and end breaks, review your history, and monitor team break time.
+              Start Break appears after this login is linked to an employee profile. Team break reports remain available for your role.
             </p>
-          </div>
-          {me?.employee_id && (
-            <Button loading={toggleBreak.isPending} onClick={() => toggleBreak.mutate()}>
-              {todayQ.data?.active_break ? "End Break" : "Start Break"}
-            </Button>
-          )}
-        </div>
+          </Card>
+        ) : todayQ.data?.active_break ? (
+          <Card>
+            <p className="text-[13px] text-[var(--karya-text-secondary)]">Break in progress</p>
+            <p className="karya-kpi-value mt-1">
+              {formatDuration(
+                Math.max(
+                  0,
+                  Math.floor((now - new Date(todayQ.data.active_break.started_at).getTime()) / 1000)
+                )
+              )}
+            </p>
+          </Card>
+        ) : null}
 
         <Tabs
           items={[
@@ -256,7 +286,7 @@ export default function BreaksPage() {
             emptyDescription="Adjust the date range, employee, or reporting manager."
           />
         )}
-      </div>
+      </PageShell>
     </AppShell>
   );
 }

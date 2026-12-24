@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface ShiftItem {
   id: string;
@@ -220,12 +221,10 @@ export default function ShiftsPage() {
     <AppShell>
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-[24px] font-semibold tracking-tight">Shifts & Rosters</h1>
-            <p className="text-[14px] text-[var(--karya-text-secondary)]">
-              Catalog, standing assignments, and day-level roster overrides.
-            </p>
-          </div>
+          <PageHeader
+            title="Shifts & Rosters"
+            description="Catalog, standing assignments, and day-level roster overrides."
+          />
           {canEdit && (
             <Button onClick={() => setAddOpen(true)}>
               <span className="inline-flex items-center gap-2">

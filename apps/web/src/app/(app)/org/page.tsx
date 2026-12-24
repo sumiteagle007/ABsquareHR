@@ -15,6 +15,8 @@ import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { PageHeader } from "@/components/ui/page-header";
+import { formatLabel } from "@/lib/format-label";
 
 interface Branch {
   id: string;
@@ -339,7 +341,7 @@ export default function OrganizationPage() {
   const pgCols: DataColumn<PayGroup>[] = [
     { key: "name", header: "Pay Group", render: (r) => r.name },
     { key: "cutoff", header: "Cutoff Window", render: (r) => `Day ${r.attendance_cutoff_start_day}–${r.attendance_cutoff_end_day}` },
-    { key: "basis", header: "Day Basis", render: (r) => <StatusBadge tone="info">{r.day_calc_basis}</StatusBadge> },
+    { key: "basis", header: "Day Basis", render: (r) => <StatusBadge tone="info">{formatLabel(r.day_calc_basis)}</StatusBadge> },
     ...(canDelete
       ? [
           {
@@ -363,12 +365,10 @@ export default function OrganizationPage() {
     <AppShell>
       <div className="min-w-0 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-[24px] font-semibold tracking-tight">Organization Structure</h1>
-            <p className="text-[14px] text-[var(--karya-text-secondary)]">
-              Branches (state-mapped for PT/LWF), departments, designations, pay groups, and progressive toggles.
-            </p>
-          </div>
+          <PageHeader
+            title="Organization"
+            description="Branches, departments, designations, and pay groups for this workspace."
+          />
           {tab !== "settings" && canCreate && (
             <Button onClick={() => setDrawerOpen(true)}>
               <Plus className="h-4 w-4" aria-hidden="true" />

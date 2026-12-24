@@ -26,6 +26,8 @@ import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { formatLabel } from "@/lib/format-label";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface PolicyCitation {
   policy_id: string;
@@ -310,7 +312,7 @@ export default function AiWorkspacePage() {
     if (!analyticsRes) return [];
     return analyticsRes.table_columns.map((col) => ({
       key: col,
-      header: col.replace(/_/g, " "),
+      header: formatLabel(col),
       render: (row) => <span className="tabular-nums">{String(row[col] ?? "—")}</span>,
     }));
   }, [analyticsRes]);
@@ -319,15 +321,10 @@ export default function AiWorkspacePage() {
     <AppShell>
       <div className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-[22px] font-semibold tracking-tight">
-              AI HR Co-Pilot &amp; Conversational Analytics
-            </h1>
-            <p className="text-[13px] text-[var(--karya-text-secondary)]">
-              RBAC-scoped operational assistant, citation-grounded Policy Q&amp;A, human-confirmed
-              drafts &amp; zero-raw-SQL natural-language analytics.
-            </p>
-          </div>
+          <PageHeader
+            title="AI Co-Pilot & Analytics"
+            description="Ask operational questions and review analytics within your permissions."
+          />
           <div className="flex items-center gap-2 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 py-1.5 text-[12px] text-[var(--karya-text-secondary)]">
             <ShieldCheck className="h-4 w-4 text-[var(--karya-success-fg)]" />
             <span>PII Masked • Zero Raw SQL • Immutable AI Audit Log</span>
@@ -526,7 +523,7 @@ export default function AiWorkspacePage() {
                             {m.intent_code}
                           </span>
                           <StatusBadge tone={guardrailTone[m.guardrail_status] ?? "neutral"}>
-                            {m.guardrail_status.replace(/_/g, " ")}
+                            {formatLabel(m.guardrail_status)}
                           </StatusBadge>
                         </div>
                       </div>
@@ -552,7 +549,7 @@ export default function AiWorkspacePage() {
                               className="rounded bg-[var(--karya-bg-subtle)] p-2.5 text-[12px]"
                             >
                               <div className="font-medium">
-                                {c.title} ({c.version_label}) • {c.category}
+                                {c.title} ({c.version_label}) • {formatLabel(c.category)}
                               </div>
                               <div className="mt-0.5 text-[var(--karya-text-secondary)]">
                                 {c.excerpt}
@@ -736,7 +733,7 @@ export default function AiWorkspacePage() {
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-[14px]">{d.title}</span>
                       <StatusBadge tone={guardrailTone[d.status] ?? "neutral"}>
-                        {d.status.replace(/_/g, " ")}
+                        {formatLabel(d.status)}
                       </StatusBadge>
                     </div>
                     {d.status === "pending_confirmation" && (

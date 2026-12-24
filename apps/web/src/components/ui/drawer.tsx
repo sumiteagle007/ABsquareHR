@@ -41,8 +41,8 @@ export function Drawer({
       <div
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "flex h-full w-full flex-col border-l border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] shadow-lg",
-          width === "lg" ? "max-w-2xl" : "max-w-lg"
+          "flex h-[100dvh] w-full flex-col border-l border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] shadow-lg sm:h-full",
+          width === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg"
         )}
       >
         <div className="flex items-start justify-between border-b border-[var(--karya-border-default)] px-5 py-4">
@@ -58,7 +58,7 @@ export function Drawer({
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="rounded-[var(--karya-radius-sm)] p-1.5 text-[var(--karya-text-muted)] hover:bg-[var(--karya-bg-subtle)]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--karya-text-muted)] hover:bg-[var(--karya-bg-subtle)] sm:h-9 sm:w-9"
           >
             <X className="h-4 w-4" />
           </button>

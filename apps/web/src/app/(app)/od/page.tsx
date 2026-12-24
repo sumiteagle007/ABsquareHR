@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { formatLabel } from "@/lib/format-label";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface OnDutyRow {
   id: string;
@@ -99,12 +101,10 @@ export default function OnDutyPage() {
   return (
     <AppShell>
       <div className="space-y-4">
-        <div>
-          <h1 className="text-[24px] font-semibold tracking-tight">OD</h1>
-          <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">
-            Request OD when you are working away from the office. Your manager approves it from OD Days Approval.
-          </p>
-        </div>
+        <PageHeader
+          title="On Duty"
+          description="Request OD when you are working away from the office. Your manager approves it from the task inbox."
+        />
 
         {canSubmit && (
           <Card>
@@ -151,7 +151,7 @@ export default function OnDutyPage() {
                     </p>
                     <p className="mt-1 text-[13px] text-[var(--karya-text-secondary)]">{row.reason}</p>
                   </div>
-                  <StatusBadge tone={statusTone[row.approval_status] ?? "neutral"}>{row.approval_status}</StatusBadge>
+                  <StatusBadge tone={statusTone[row.approval_status] ?? "neutral"}>{formatLabel(row.approval_status)}</StatusBadge>
                 </div>
               ))}
             </div>

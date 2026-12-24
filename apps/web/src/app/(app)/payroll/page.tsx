@@ -25,6 +25,8 @@ import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { formatLabel } from "@/lib/format-label";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface PayGroupItem {
   id: string;
@@ -358,7 +360,7 @@ export default function PayrollPage() {
       void queryClient.invalidateQueries({ queryKey: ["payroll"] });
       pushToast({
         tone: "success",
-        title: `Payroll transitioned to ${updated.status.replace(/_/g, " ")}.`,
+        title: `Payroll transitioned to ${formatLabel(updated.status)}.`,
       });
     },
     onError: (err: unknown) => {
@@ -545,7 +547,7 @@ export default function PayrollPage() {
       render: (r) => (
         <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
           <StatusBadge tone={statusTone[r.payout_status] ?? "neutral"}>
-            {r.payout_status.replace(/_/g, " ")}
+            {formatLabel(r.payout_status)}
           </StatusBadge>
           {canEditRun && activeRun?.status !== "disbursed_finalized" && (
             <Button
@@ -573,18 +575,14 @@ export default function PayrollPage() {
     <AppShell>
       <div className="space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-[22px] font-semibold tracking-tight text-[var(--karya-text-primary)]">
-              {topMode === "admin"
-                ? "Monthly Payroll & India Statutory Compliance"
-                : "My Payslips & Tax"}
-            </h1>
-            <p className="text-[13px] text-[var(--karya-text-secondary)]">
-              {topMode === "admin"
-                ? "Effective-dated EPF, ESI, State PT/LWF & TDS engine with 2-Stage Maker-Checker Lock."
-                : "View finalized payslips, download password-protected PDFs, and manage your ITD tax regime."}
-            </p>
-          </div>
+          <PageHeader
+            title={topMode === "admin" ? "Payroll" : "My Payslips & Tax"}
+            description={
+              topMode === "admin"
+                ? "Review, lock, and disburse payroll with statutory calculations."
+                : "View finalized payslips, download protected PDFs, and manage your tax regime."
+            }
+          />
           {canManagePayroll && (
             <div className="inline-flex rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-0.5">
               <button
@@ -643,7 +641,7 @@ export default function PayrollPage() {
                   >
                     {(payGroupsQ.data ?? []).map((pg) => (
                       <option key={pg.id} value={pg.id}>
-                        {pg.name} ({pg.day_calc_basis})
+                        {pg.name} ({formatLabel(pg.day_calc_basis)})
                       </option>
                     ))}
                   </select>
@@ -719,7 +717,7 @@ export default function PayrollPage() {
                         </span>
                       )}
                       <StatusBadge tone={statusTone[r.status] ?? "neutral"}>
-                        {r.status.replace(/_/g, " ")}
+                        {formatLabel(r.status)}
                       </StatusBadge>
                     </button>
                   ))}
@@ -770,7 +768,7 @@ export default function PayrollPage() {
                     </div>
                     <div className="mt-1">
                       <StatusBadge tone={statusTone[activeRun.status] ?? "neutral"}>
-                        {activeRun.status.replace(/_/g, " ")}
+                        {formatLabel(activeRun.status)}
                       </StatusBadge>
                     </div>
                   </Card>
@@ -844,7 +842,7 @@ export default function PayrollPage() {
                 {wizardStep === "validate" && (
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <Card className="p-5">
-                      <div className="flex items-center gap-2 text-[15px] font-semibold text-[#DC2626]">
+                      <div className="flex items-center gap-2 text-[15px] font-semibold text-[var(--karya-danger-fg)]">
                         <ShieldAlert className="h-4 w-4" />
                         <span>Critical Blockers ({blockers.length})</span>
                       </div>
@@ -1156,7 +1154,7 @@ export default function PayrollPage() {
                   </p>
                 </div>
                 <StatusBadge tone="info">
-                  {essTaxQ.data?.verification_status ?? "draft"}
+                  {formatLabel(essTaxQ.data?.verification_status ?? "draft")}
                 </StatusBadge>
               </div>
 
@@ -1266,7 +1264,7 @@ export default function PayrollPage() {
                       {ln.component_name}
                     </span>
                     <span className="ml-2 rounded bg-[var(--karya-bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--karya-text-secondary)]">
-                      {ln.category}
+                      {formatLabel(ln.category)}
                     </span>
                   </div>
                   <span className="tabular-nums font-medium">{formatInr(ln.amount)}</span>

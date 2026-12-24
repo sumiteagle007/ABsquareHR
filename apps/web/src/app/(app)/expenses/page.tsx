@@ -13,6 +13,8 @@ import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { formatLabel } from "@/lib/format-label";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface ExpenseCategory {
   id: string;
@@ -164,7 +166,7 @@ export default function ExpensesPage() {
     onSuccess: (updated) => {
       setSelectedClaim(updated);
       void queryClient.invalidateQueries({ queryKey: ["expenses", "claims"] });
-      pushToast({ tone: "success", title: `Claim ${updated.status.replace(/_/g, " ")}.` });
+      pushToast({ tone: "success", title: `Claim ${formatLabel(updated.status)}.` });
     },
   });
 
@@ -193,11 +195,11 @@ export default function ExpensesPage() {
     { key: "emp", header: "Employee", render: (r) => <span className="font-medium">{r.emp_name}</span> },
     { key: "total", header: "Claimed", align: "right", render: (r) => <span className="tabular-nums">₹{r.total_amount}</span> },
     { key: "approved", header: "Approved", align: "right", render: (r) => <span className="tabular-nums font-medium">₹{r.approved_amount}</span> },
-    { key: "mode", header: "Payout", render: (r) => r.payout_mode.replace(/_/g, " ") },
+    { key: "mode", header: "Payout", render: (r) => formatLabel(r.payout_mode) },
     {
       key: "status",
       header: "Status",
-      render: (r) => <StatusBadge tone={expTone[r.status] ?? "neutral"}>{r.status.replace(/_/g, " ")}</StatusBadge>,
+      render: (r) => <StatusBadge tone={expTone[r.status] ?? "neutral"}>{formatLabel(r.status)}</StatusBadge>,
     },
   ];
 
@@ -205,13 +207,10 @@ export default function ExpensesPage() {
     <AppShell>
       <div className="space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-[22px] font-semibold tracking-tight">Expense &amp; Reimbursement</h1>
-            <p className="text-[13px] text-[var(--karya-text-secondary)]">
-              Policy-cap guardrails, duplicate receipt checks, Manager → Finance verification &amp;
-              Payroll reimbursement integration.
-            </p>
-          </div>
+          <PageHeader
+            title="Expenses"
+            description="Submit claims, review policy limits, and track reimbursement."
+          />
           <div className="flex gap-2">
             {canCreateCat && (
               <Button variant="secondary" size="sm" onClick={() => setCatOpen(true)}>

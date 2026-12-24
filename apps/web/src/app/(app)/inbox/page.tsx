@@ -14,6 +14,9 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
+import { formatLabel } from "@/lib/format-label";
 
 interface TaskInboxItem {
   task_id: string;
@@ -52,6 +55,7 @@ export default function InboxPage() {
   const [entityFilter, setEntityFilter] = React.useState<string | null>(null);
   const [selected, setSelected] = React.useState<Record<string, boolean>>({});
   const [rejectRemarks, setRejectRemarks] = React.useState<Record<string, string>>({});
+  const [activeId, setActiveId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     const type = new URLSearchParams(window.location.search).get("type");
@@ -122,35 +126,67 @@ export default function InboxPage() {
   const selectedIds = Object.entries(selected)
     .filter(([, checked]) => checked)
     .map(([id]) => id);
+  const activeItem = filtered.find((item) => item.task_id === activeId) ?? filtered[0] ?? null;
+
+  const filterTabs = [
+    { id: "all", label: "All" },
+    { id: "leave_request", label: "Leave" },
+    { id: "od_request", label: "OD" },
+    { id: "attendance_regularization", label: "Regularization" },
+    { id: "production", label: "Production" },
+    { id: "asset", label: "Assets" },
+  ];
 
   return (
     <AppShell>
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-[24px] font-semibold tracking-tight">
-              {entityFilter === "leave_request"
-                ? "Leave Approval"
-                : entityFilter === "attendance_regularization"
-                  ? "Regularization Approval"
-                  : entityFilter === "od_request"
-                    ? "OD Days Approval"
-                    : "Task Inbox"}
-            </h1>
-            <p className="text-[14px] text-[var(--karya-text-secondary)]">
-              {entityFilter
-                ? "Approve or reject the requests waiting for you."
-                : "Centralized approvals, overdue SLA aging, probation alerts, and pending verifications."}
-            </p>
-          </div>
-          {selectedIds.length > 0 && (
-            <Button
-              loading={bulkMutation.isPending}
-              onClick={() => bulkMutation.mutate(selectedIds)}
+      <PageShell>
+        <PageHeader
+          title={
+            entityFilter === "leave_request"
+              ? "Leave Approval"
+              : entityFilter === "attendance_regularization"
+                ? "Regularization Approval"
+                : entityFilter === "od_request"
+                  ? "OD Days Approval"
+                  : "Task Inbox"
+          }
+          description={
+            entityFilter
+              ? "Approve or reject the requests waiting for you."
+              : "Approvals, overdue items, and pending verifications."
+          }
+          actions={
+            selectedIds.length > 0 ? (
+              <Button loading={bulkMutation.isPending} onClick={() => bulkMutation.mutate(selectedIds)}>
+                Approve selected ({selectedIds.length})
+              </Button>
+            ) : undefined
+          }
+        />
+
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {filterTabs.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                if (item.id === "all") {
+                  setEntityFilter(null);
+                  setTab("all");
+                } else {
+                  setEntityFilter(item.id);
+                  setTab("all");
+                }
+              }}
+              className={`min-h-11 shrink-0 rounded-full border px-3 text-[13px] ${
+                (item.id === "all" && !entityFilter) || entityFilter === item.id
+                  ? "border-[var(--karya-brand)] bg-[var(--karya-brand-soft)] text-[var(--karya-brand)]"
+                  : "border-[var(--karya-border-default)] text-[var(--karya-text-secondary)]"
+              }`}
             >
-              Approve Selected ({selectedIds.length})
-            </Button>
-          )}
+              {item.label}
+            </button>
+          ))}
         </div>
 
         <Tabs
@@ -177,103 +213,117 @@ export default function InboxPage() {
             <Skeleton className="h-20 w-full" />
           </div>
         ) : filtered.length === 0 ? (
-          <Card>
-            <p className="py-8 text-center text-[14px] text-[var(--karya-text-muted)]">
-              You&apos;re all caught up — zero pending tasks in your inbox.
-            </p>
-          </Card>
+          <EmptyState
+            title="You are all caught up"
+            description="There are no pending tasks in this queue."
+          />
         ) : (
-          <div className="space-y-3">
-            {filtered.map((item) => (
-              <Card key={item.task_id} className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-start gap-3">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
+            <div className="space-y-2">
+              {filtered.map((item) => (
+                <button
+                  key={item.task_id}
+                  type="button"
+                  onClick={() => setActiveId(item.task_id)}
+                  className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left ${
+                    activeItem?.task_id === item.task_id
+                      ? "border-[var(--karya-brand)] bg-[var(--karya-brand-soft)]"
+                      : "border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)]"
+                  }`}
+                >
                   {item.can_bulk_approve && item.instance_id && (
                     <input
                       type="checkbox"
                       aria-label={`Select ${item.title}`}
                       checked={Boolean(selected[item.instance_id])}
-                      onChange={(e) =>
+                      onChange={(event) =>
                         setSelected((prev) => ({
                           ...prev,
-                          [item.instance_id as string]: e.target.checked,
+                          [item.instance_id as string]: event.target.checked,
                         }))
                       }
+                      onClick={(event) => event.stopPropagation()}
                       className="mt-1 h-4 w-4 accent-[var(--karya-brand)]"
                     />
                   )}
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[14px] font-semibold">{item.title}</span>
-                      <StatusBadge tone={prioTone[item.priority]}>
-                        {item.aging_label}
-                      </StatusBadge>
-                    </div>
-                    <p className="mt-0.5 text-[13px] text-[var(--karya-text-secondary)]">
+                  <span className="min-w-0">
+                    <span className="block text-[14px] font-semibold">{item.title}</span>
+                    <span className="mt-1 block text-[12px] text-[var(--karya-text-secondary)]">
                       {item.subtitle}
-                    </p>
-                  </div>
-                </div>
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
 
-                {item.instance_id ? (
-                  <div className="flex flex-wrap items-center gap-2">
+            {activeItem && (
+              <Card>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="karya-section-title">{activeItem.title}</h2>
+                  <StatusBadge tone={prioTone[activeItem.priority]}>{activeItem.aging_label}</StatusBadge>
+                  <StatusBadge tone="neutral">{formatLabel(activeItem.entity_type)}</StatusBadge>
+                </div>
+                <p className="mt-2 text-[14px] text-[var(--karya-text-secondary)]">{activeItem.subtitle}</p>
+                {activeItem.instance_id ? (
+                  <div className="mt-4 space-y-3">
                     <input
-                      placeholder="Rejection remarks (if rejecting)"
-                      value={rejectRemarks[item.instance_id] ?? ""}
-                      onChange={(e) =>
+                      placeholder="Rejection remarks"
+                      value={rejectRemarks[activeItem.instance_id] ?? ""}
+                      onChange={(event) =>
                         setRejectRemarks((prev) => ({
                           ...prev,
-                          [item.instance_id as string]: e.target.value,
+                          [activeItem.instance_id as string]: event.target.value,
                         }))
                       }
-                      className="h-9 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-2.5 text-[13px]"
+                      className="h-10 w-full rounded-lg border border-[var(--karya-border-default)] px-3 text-[13px]"
                     />
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        decideMutation.mutate({
-                          instanceId: item.instance_id as string,
-                          decision: "reject",
-                          remarks: rejectRemarks[item.instance_id as string] || "Rejected",
-                        })
-                      }
-                    >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                      Reject
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        decideMutation.mutate({
-                          instanceId: item.instance_id as string,
-                          decision: "approve",
-                        })
-                      }
-                    >
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      Approve
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={() =>
+                          decideMutation.mutate({
+                            instanceId: activeItem.instance_id as string,
+                            decision: "reject",
+                            remarks: rejectRemarks[activeItem.instance_id as string] || "Rejected",
+                          })
+                        }
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        Reject
+                      </Button>
+                      <Button
+                        onClick={() =>
+                          decideMutation.mutate({
+                            instanceId: activeItem.instance_id as string,
+                            decision: "approve",
+                          })
+                        }
+                      >
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        Approve
+                      </Button>
+                    </div>
                   </div>
                 ) : (
                   <Button
-                    size="sm"
+                    className="mt-4"
                     variant="outline"
                     onClick={() =>
                       router.push(
-                        item.entity_type === "employee"
-                          ? `/employees/${item.entity_id}`
+                        activeItem.entity_type === "employee"
+                          ? `/employees/${activeItem.entity_id}`
                           : "/employees"
                       )
                     }
                   >
-                    Open Record
+                    Open record
                   </Button>
                 )}
               </Card>
-            ))}
+            )}
           </div>
         )}
-      </div>
+      </PageShell>
     </AppShell>
   );
 }

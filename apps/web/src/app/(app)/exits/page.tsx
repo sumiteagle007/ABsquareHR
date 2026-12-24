@@ -12,6 +12,8 @@ import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { formatLabel } from "@/lib/format-label";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface ExitRow {
   id: string;
@@ -211,7 +213,7 @@ export default function ExitsPage() {
   const columns: DataColumn<ExitRow>[] = [
     { key: "emp_code", header: "Emp ID", render: (r) => <span className="font-mono text-[12px]">{r.emp_code}</span> },
     { key: "emp_name", header: "Employee", render: (r) => <span className="font-medium">{r.emp_name}</span> },
-    { key: "type", header: "Type", render: (r) => r.separation_type.replace(/_/g, " ") },
+    { key: "type", header: "Type", render: (r) => formatLabel(r.separation_type) },
     { key: "lwd", header: "LWD", render: (r) => <span className="tabular-nums">{r.approved_lwd ?? r.calculated_lwd}</span> },
     {
       key: "fnf",
@@ -227,7 +229,7 @@ export default function ExitsPage() {
       key: "status",
       header: "Status",
       render: (r) => (
-        <StatusBadge tone={exitTone[r.status] ?? "neutral"}>{r.status.replace(/_/g, " ")}</StatusBadge>
+        <StatusBadge tone={exitTone[r.status] ?? "neutral"}>{formatLabel(r.status)}</StatusBadge>
       ),
     },
   ];
@@ -236,13 +238,10 @@ export default function ExitsPage() {
     <AppShell>
       <div className="space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-[22px] font-semibold tracking-tight">Exit Management & F&amp;F</h1>
-            <p className="text-[13px] text-[var(--karya-text-secondary)]">
-              HR-initiated separation, leave encashment, Gratuity, loan recovery &amp; sub-second LWD
-              access revocation.
-            </p>
-          </div>
+          <PageHeader
+            title="Exits & F&F"
+            description="Separations, settlement, and last-working-day access."
+          />
           <div className="flex flex-wrap gap-2">
             {Boolean(me?.employee_id) && (
               <Button size="sm" variant="secondary" onClick={() => setSelfResignOpen(true)}>
