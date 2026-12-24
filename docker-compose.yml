@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: karyahr_migrator_dev_secret
       POSTGRES_DB: absquarehr
     ports:
-      - "5432:5432"
+      - "5434:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/docker/init-db.sql:/docker-entrypoint-initdb.d/01-init-db.sql:ro
@@ -36,14 +36,14 @@ services:
       DEFAULT_POOL_SIZE: 25
       AUTH_TYPE: scram-sha-256
     ports:
-      - "6432:5432"
+      - "6434:5432"
 
   redis:
     image: redis:7-alpine
     container_name: absquarehr-redis
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "6380:6379"
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redisdata:/data

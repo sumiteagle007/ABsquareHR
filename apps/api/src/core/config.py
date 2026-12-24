@@ -24,14 +24,14 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
 
     database_url: str = (
-        "postgresql+asyncpg://karyahr_app:karyahr_app_dev_secret@localhost:6432/absquarehr"
+        "postgresql+asyncpg://karyahr_app:karyahr_app_dev_secret@localhost:6434/absquarehr"
     )
     migration_database_url: str = (
-        "postgresql+asyncpg://karyahr_migrator:karyahr_migrator_dev_secret@localhost:5432/absquarehr"
+        "postgresql+asyncpg://karyahr_migrator:karyahr_migrator_dev_secret@localhost:5434/absquarehr"
     )
 
-    redis_url: str = "redis://localhost:6379/0"
-    celery_broker_url: str = "redis://localhost:6379/1"
+    redis_url: str = "redis://localhost:6380/0"
+    celery_broker_url: str = "redis://localhost:6380/1"
 
     jwt_secret_key: str = Field(
         default=_DEV_JWT_DEFAULT,
@@ -46,7 +46,7 @@ class Settings(BaseSettings):
         default=_DEV_ENC_DEFAULT,
         min_length=32,
     )
-    cors_origins: list[str] = ["http://localhost:3000"]
+    cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3001"]
     cookie_secure: bool | None = None
 
     email_transport: str = "log"

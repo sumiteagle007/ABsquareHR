@@ -20,7 +20,7 @@ TASK_PREFIX = "ScopeCheck"
 def _migration_dsn() -> str:
     raw = os.environ.get(
         "MIGRATION_DATABASE_URL",
-        "postgresql+asyncpg://karyahr_migrator:karyahr_migrator_dev_secret@127.0.0.1:5432/absquarehr",
+        "postgresql+asyncpg://karyahr_migrator:karyahr_migrator_dev_secret@127.0.0.1:5434/absquarehr",
     )
     return raw.replace("postgresql+asyncpg://", "postgresql://", 1)
 
