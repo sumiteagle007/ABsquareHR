@@ -1,117 +1,21 @@
-name: KaryaHR CD — Production Release (AWS ECR + Alembic Task + ECS Fargate)
+name: ABsquareHR CD — Production disabled
+
+# This repository must never deploy KaryaHR infrastructure.
+# Tag pushes and manual runs stop here instead of assuming a KaryaHR AWS role.
 
 on:
-  push:
-    tags:
-      - "v*.*.*"
   workflow_dispatch:
-    inputs:
-      ecs_cluster:
-        description: "Production ECS Cluster name in ap-south-1"
-        required: true
-        default: "karyahr-prod-cluster"
-      healthcheck_url:
-        description: "Production HTTPS /health URL for post-deploy verification"
-        required: true
-        default: "https://api.karyahr.in/health"
-
-concurrency:
-  group: cd-production-ap-south-1
-  cancel-in-progress: false
 
 permissions:
-  id-token: write
   contents: read
 
-env:
-  AWS_REGION: ap-south-1
-
 jobs:
-  release-production:
-    name: Build ECR Images, Run Pre-Deploy Migration & Roll ECS Fargate
+  disabled:
+    name: Refuse KaryaHR production deployment
     runs-on: ubuntu-latest
-    environment: production
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Authenticate to AWS via GitHub OIDC
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ vars.AWS_PROD_ROLE_ARN || vars.AWS_CICD_ROLE_ARN || 'arn:aws:iam::717958780642:role/karyahr-github-actions-cicd-role' }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Login to Amazon ECR (ap-south-1)
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
-
-      - uses: docker/setup-buildx-action@v3
-
-      - name: Build & Push Immutable API Image (:sha) to ECR
-        uses: docker/build-push-action@v6
-        with:
-          context: ./apps/api
-          push: true
-          tags: |
-            ${{ steps.login-ecr.outputs.registry }}/karyahr-api:sha-${{ github.sha }}
-            ${{ steps.login-ecr.outputs.registry }}/karyahr-api:latest
-          cache-from: type=gha,scope=prod-api
-          cache-to: type=gha,mode=max,scope=prod-api
-
-      - name: Build & Push Immutable Web Image (:sha) to ECR
-        uses: docker/build-push-action@v6
-        with:
-          context: ./apps/web
-          push: true
-          build-args: NEXT_PUBLIC_API_URL=${{ vars.PROD_NEXT_PUBLIC_API_URL || '/api/v1' }}
-          tags: |
-            ${{ steps.login-ecr.outputs.registry }}/karyahr-web:sha-${{ github.sha }}
-            ${{ steps.login-ecr.outputs.registry }}/karyahr-web:latest
-          cache-from: type=gha,scope=prod-web
-          cache-to: type=gha,mode=max,scope=prod-web
-
-      - name: Run Dedicated Pre-Deploy Expand-and-Contract Alembic Migration Task
+      - name: Explain why this workflow does nothing
         run: |
-          CLUSTER="${{ inputs.ecs_cluster || 'karyahr-prod-cluster' }}"
-          SUBNETS="${{ vars.PROD_PRIVATE_SUBNET_IDS }}"
-          SG_ID="${{ vars.PROD_APP_SG_ID }}"
-          if [ -z "$SUBNETS" ] || [ -z "$SG_ID" ]; then
-            echo "PROD_PRIVATE_SUBNET_IDS and PROD_APP_SG_ID repository variables are required once Terraform production stack is applied."
-            exit 1
-          fi
-
-          TASK_ARN=$(aws ecs run-task \
-            --cluster "$CLUSTER" \
-            --task-definition "karyahr-prod-migrator" \
-            --launch-type FARGATE \
-            --network-configuration "awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SG_ID],assignPublicIp=DISABLED}" \
-            --query "tasks[0].taskArn" \
-            --output text)
-
-          echo "Waiting for pre-deploy migration task: $TASK_ARN"
-          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK_ARN"
-          EXIT_CODE=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK_ARN" --query "tasks[0].containers[0].exitCode" --output text)
-          if [ "$EXIT_CODE" != "0" ]; then
-            echo "Pre-deploy Alembic migration task failed with exitCode=$EXIT_CODE. Aborting rollout."
-            exit 1
-          fi
-
-      - name: Roll Out ECS Fargate Services (API, Web & 4 Isolated Celery Worker Queues)
-        run: |
-          CLUSTER="${{ inputs.ecs_cluster || 'karyahr-prod-cluster' }}"
-          SERVICES=(
-            "karyahr-prod-api"
-            "karyahr-prod-web"
-            "karyahr-prod-worker-payroll"
-            "karyahr-prod-worker-pdf"
-            "karyahr-prod-worker-notifications"
-            "karyahr-prod-worker-imports"
-          )
-          for SVC in "${SERVICES[@]}"; do
-            aws ecs update-service --cluster "$CLUSTER" --service "$SVC" --force-new-deployment >/dev/null
-          done
-          aws ecs wait services-stable --cluster "$CLUSTER" --services "${SERVICES[@]}"
-
-      - name: Verify Production Health Endpoint
-        run: |
-          URL="${{ inputs.healthcheck_url || 'https://api.karyahr.in/health' }}"
-          curl -fsS "$URL" | grep -q '"status":"ok"'
+          echo "ABsquareHR production deploy is disabled in GitHub Actions."
+          echo "Do not reuse KaryaHR ECS, ECR, or health-check targets from this repository."
+          exit 1
