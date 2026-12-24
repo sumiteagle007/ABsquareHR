@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 
@@ -51,7 +52,26 @@ interface AssetRow {
   asset_type: string;
   serial_no: string;
   issued_date: string;
+  returned_date: string | null;
   status: string;
+  created_by_name: string | null;
+}
+
+interface AssetTypeRow {
+  id: string;
+  code: string;
+  name: string;
+}
+
+interface PickerEmployee {
+  id: string;
+  emp_code: string;
+  first_name: string;
+  last_name: string;
+}
+
+function todayIso(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 }
 
 interface DisciplinaryRow {
@@ -115,9 +135,10 @@ export default function OnboardingPage() {
   const [inviteNotice, setInviteNotice] = React.useState<string | null>(null);
 
   const [assetEmpId, setAssetEmpId] = React.useState("");
-  const [assetType, setAssetType] = React.useState("MacBook Pro 14");
+  const [assetType, setAssetType] = React.useState("");
   const [assetSerial, setAssetSerial] = React.useState("");
-  const [assetIssuedDate, setAssetIssuedDate] = React.useState("2026-12-22");
+  const [assetIssuedDate, setAssetIssuedDate] = React.useState(todayIso);
+  const [assetReturnDate, setAssetReturnDate] = React.useState("");
 
   React.useEffect(() => {
     if (canManagePreJoiners) {
@@ -148,10 +169,12 @@ export default function OnboardingPage() {
   const empsQ = useQuery({
     queryKey: ["employees", "asset-picker", me?.tenant_id],
     enabled: Boolean(token && assetOpen),
-    queryFn: () =>
-      apiFetch<{
-        items: { id: string; emp_code: string; first_name: string; last_name: string }[];
-      }>("/employees?page=1&page_size=100", { token }),
+    queryFn: () => apiFetch<PickerEmployee[]>("/employees/picker?active_only=true", { token }),
+  });
+  const assetTypesQ = useQuery({
+    queryKey: ["onboarding", "asset-types", me?.tenant_id],
+    enabled: Boolean(token && (assetOpen || tab === "assets")),
+    queryFn: () => apiFetch<AssetTypeRow[]>("/onboarding/asset-types", { token }),
   });
 
   const pjQ = useQuery({
@@ -269,11 +292,14 @@ export default function OnboardingPage() {
           asset_type: assetType,
           serial_no: assetSerial,
           issued_date: assetIssuedDate,
+          returned_date: assetReturnDate || null,
         }),
       }),
     onSuccess: () => {
       setAssetOpen(false);
       setAssetSerial("");
+      setAssetReturnDate("");
+      setAssetEmpId("");
       setTab("assets");
       void queryClient.invalidateQueries({ queryKey: ["onboarding", "assets"] });
       pushToast({ tone: "success", title: "Company asset allocated to employee." });
@@ -459,6 +485,8 @@ export default function OnboardingPage() {
                     </div>
                     <div className="text-[12px] text-[var(--karya-text-secondary)]">
                       {a.emp_name} ({a.emp_code}) • Issued {a.issued_date}
+                      {a.returned_date ? ` • Returned ${a.returned_date}` : ""}
+                      {a.created_by_name ? ` • Entry by ${a.created_by_name}` : ""}
                     </div>
                   </div>
                   <StatusBadge tone={pjTone[a.status] ?? "neutral"}>{a.status}</StatusBadge>
@@ -578,43 +606,61 @@ export default function OnboardingPage() {
           }}
           className="space-y-4"
         >
+          <SearchableSelect
+            label="Assigned To"
+            required
+            value={assetEmpId}
+            placeholder="Search active employee"
+            options={(empsQ.data ?? []).map((emp) => ({
+              id: emp.id,
+              label: `${emp.emp_code} — ${emp.first_name} ${emp.last_name}`,
+              keywords: `${emp.emp_code} ${emp.first_name} ${emp.last_name}`,
+            }))}
+            onChange={setAssetEmpId}
+          />
           <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium">Employee *</label>
+            <label className="text-[13px] font-medium">Asset *</label>
             <select
-              aria-label="Employee"
+              aria-label="Asset"
               required
-              value={assetEmpId}
-              onChange={(e) => setAssetEmpId(e.target.value)}
+              value={assetType}
+              onChange={(e) => setAssetType(e.target.value)}
               className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] px-3 text-[14px]"
             >
-              <option value="">Select employee...</option>
-              {(empsQ.data?.items ?? []).map((emp) => (
-                <option key={emp.id} value={emp.id}>
-                  {emp.emp_code} — {emp.first_name} {emp.last_name}
+              <option value="">Select asset...</option>
+              {(assetTypesQ.data ?? []).map((item) => (
+                <option key={item.id} value={item.name}>
+                  {item.name}
                 </option>
               ))}
             </select>
           </div>
           <Input
-            label="Asset Type / Model"
-            required
-            placeholder="MacBook Pro 14 M3"
-            value={assetType}
-            onChange={(e) => setAssetType(e.target.value)}
-          />
-          <Input
-            label="Serial / Asset Tag Number"
+            label="Serial Number"
             required
             placeholder="SN-BLR-2026-041"
             value={assetSerial}
             onChange={(e) => setAssetSerial(e.target.value)}
           />
           <Input
-            label="Issued Date"
+            label="Issue Date"
             type="date"
             required
             value={assetIssuedDate}
             onChange={(e) => setAssetIssuedDate(e.target.value)}
+          />
+          <Input
+            label="Return Date"
+            type="date"
+            min={assetIssuedDate}
+            value={assetReturnDate}
+            onChange={(e) => setAssetReturnDate(e.target.value)}
+          />
+          <Input
+            label="Entry Made By"
+            value={me?.full_name ?? ""}
+            readOnly
+            helperText="Captured automatically from your login."
           />
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => setAssetOpen(false)}>Cancel</Button>

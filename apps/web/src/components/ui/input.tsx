@@ -11,7 +11,7 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ id, label, error, helperText, required, className, ...props }, ref) => {
+  ({ id, label, error, helperText, required, className, readOnly, ...props }, ref) => {
     const generatedId = React.useId();
     const inputId = id ?? generatedId;
     const errorId = `${inputId}-error`;
@@ -43,8 +43,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
               ? "border-[#DC2626]"
               : "border-[var(--karya-border-default)] hover:border-[var(--karya-border-strong)]",
             "disabled:cursor-not-allowed disabled:bg-[var(--karya-bg-subtle)] disabled:opacity-60",
+            readOnly && "bg-[var(--karya-bg-subtle)] text-[var(--karya-text-secondary)]",
             className
           )}
+          readOnly={readOnly}
           {...props}
         />
         {error ? (

@@ -15,6 +15,8 @@ from src.onboarding.schemas import (
     AssetCreateRequest,
     AssetResponse,
     AssetReturnRequest,
+    AssetTypeCreateRequest,
+    AssetTypeResponse,
     DisciplinaryCreateRequest,
     DisciplinaryResponse,
     ExitClearanceActionRequest,
@@ -120,6 +122,23 @@ async def complete_task(
     session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> OnboardingTaskResponse:
     return await service.complete_onboarding_task(session, ctx, task_id)
+
+
+@router.get("/asset-types", response_model=list[AssetTypeResponse])
+async def get_asset_types(
+    ctx: TenantContext = Depends(require_permission("emp.view")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> list[AssetTypeResponse]:
+    return await service.list_asset_types(session, ctx)
+
+
+@router.post("/asset-types", response_model=AssetTypeResponse, status_code=status.HTTP_201_CREATED)
+async def post_asset_type(
+    payload: AssetTypeCreateRequest,
+    ctx: TenantContext = Depends(require_permission("emp.edit")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> AssetTypeResponse:
+    return await service.create_asset_type(session, ctx, payload)
 
 
 @router.get("/assets", response_model=list[AssetResponse])

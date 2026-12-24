@@ -70,6 +70,11 @@ interface InboxSummary {
   items: Array<{ id: string }>;
 }
 
+interface TeamToday {
+  present_count: number;
+  total_direct_reports: number;
+}
+
 const CHECKLIST_LINKS: Record<string, string> = {
   legal_entity: "/org",
   org_policies: "/org",
@@ -118,6 +123,12 @@ export default function DashboardPage() {
     queryKey: ["dashboard", "leave-balances", me?.tenant_id],
     enabled: Boolean(token && permSet.has("leave.view")),
     queryFn: () => apiFetch<LeaveBalanceSummary[]>("/leave/balances", { token }),
+  });
+
+  const teamTodayQ = useQuery({
+    queryKey: ["attendance", "team-today", me?.tenant_id],
+    enabled: Boolean(token && me?.employee_id && permSet.has("attendance.view")),
+    queryFn: () => apiFetch<TeamToday>("/attendance/team-today", { token }),
   });
 
   const todayAttQ = useQuery({
@@ -280,6 +291,24 @@ export default function DashboardPage() {
                 : "Click to record web/WFH punch →"}
             </p>
           </Link>
+
+          {teamTodayQ.data && teamTodayQ.data.total_direct_reports > 0 && (
+            <a
+              href="#team-attendance-today"
+              className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4 transition-colors hover:border-[var(--karya-brand)]"
+            >
+              <div className="flex items-center justify-between text-[12px] font-medium text-[var(--karya-text-secondary)]">
+                <span>Team Attendance (Today)</span>
+                <Users className="h-4 w-4 text-[var(--karya-brand)]" aria-hidden="true" />
+              </div>
+              <p className="mt-2 tabular-nums text-[22px] font-semibold">
+                Present Today: {teamTodayQ.data.present_count} / {teamTodayQ.data.total_direct_reports}
+              </p>
+              <p className="mt-0.5 text-[12px] text-[var(--karya-text-muted)]">
+                Direct reports present vs total
+              </p>
+            </a>
+          )}
 
           <Link
             href="/leave"

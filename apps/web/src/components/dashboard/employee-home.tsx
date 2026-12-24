@@ -12,6 +12,7 @@ import {
   ClipboardList,
   Clock,
   FileText,
+  Coffee,
   History,
   Palmtree,
   UserRound,
@@ -33,8 +34,30 @@ interface TodayAttendance {
   worked_mins: number;
 }
 
+interface BreakSession {
+  id: string;
+  started_at: string;
+  ended_at: string | null;
+  duration_seconds: number;
+  is_active: boolean;
+}
+
+interface BreakToday {
+  work_date: string;
+  break_count: number;
+  total_seconds: number;
+  active_break: BreakSession | null;
+  sessions: BreakSession[];
+}
+
 interface InboxItem {
   entity_type: string;
+}
+
+interface TeamToday {
+  present_count: number;
+  total_direct_reports: number;
+  members: Array<{ employee_id: string; employee_name: string; emp_code: string; status: string }>;
 }
 
 interface QuickLink {
@@ -73,6 +96,12 @@ function formatPunchTime(value: string | null): string {
   }).format(new Date(value));
 }
 
+function formatDuration(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins}m ${secs.toString().padStart(2, "0")}s`;
+}
+
 function formatDay(value: string): string {
   const date = new Date(`${value}T00:00:00+05:30`);
   const day = new Intl.DateTimeFormat("en-GB", { day: "2-digit", timeZone: "Asia/Kolkata" }).format(date);
@@ -99,10 +128,45 @@ export function EmployeeHome() {
     queryFn: () => apiFetch<TodayAttendance>("/attendance/today", { token }),
   });
 
+  const breaksQ = useQuery({
+    queryKey: ["breaks", "today", me?.tenant_id],
+    enabled: Boolean(token && me?.employee_id && permSet.has("attendance.view")),
+    queryFn: () => apiFetch<BreakToday>("/attendance/breaks/today", { token }),
+    refetchInterval: 15000,
+  });
+
+  const teamTodayQ = useQuery({
+    queryKey: ["attendance", "team-today", me?.tenant_id],
+    enabled: Boolean(token && me?.employee_id && permSet.has("attendance.view")),
+    queryFn: () => apiFetch<TeamToday>("/attendance/team-today", { token }),
+  });
+
   const inboxQ = useQuery({
     queryKey: ["dashboard", "inbox-items", me?.tenant_id],
     enabled: Boolean(token && (canApproveLeave || canApproveAttendance)),
     queryFn: () => apiFetch<{ items: InboxItem[] }>("/inbox", { token }),
+  });
+
+  const breakMut = useMutation({
+    mutationFn: () =>
+      apiFetch(breaksQ.data?.active_break ? "/attendance/breaks/end" : "/attendance/breaks/start", {
+        method: "POST",
+        token,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["breaks"] });
+      pushToast({
+        tone: "success",
+        title: breaksQ.data?.active_break ? "Break ended" : "Break started",
+      });
+    },
+    onError: (err: unknown) => {
+      pushToast({
+        tone: "error",
+        title: "Could not update break",
+        description: err instanceof ApiError ? err.message : undefined,
+      });
+    },
   });
 
   const punchMut = useMutation({
@@ -173,6 +237,15 @@ export function EmployeeHome() {
       links: [
         { href: "/od", label: "OD", icon: Briefcase, tone: "bg-orange-50 text-orange-700" },
         { href: "/od?view=history", label: "OD Log History", icon: History, tone: "bg-sky-50 text-sky-700" },
+      ],
+    });
+    groups.push({
+      id: "breaks",
+      title: "Breaks",
+      icon: Coffee,
+      links: [
+        { href: "/breaks", label: "Start / End Break", icon: Coffee, tone: "bg-amber-50 text-amber-700" },
+        { href: "/breaks?tab=history", label: "View Break Details", icon: History, tone: "bg-sky-50 text-sky-700" },
       ],
     });
   }
@@ -344,6 +417,64 @@ export function EmployeeHome() {
               </p>
             )}
           </section>
+
+          <section className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[15px] font-semibold text-[var(--karya-brand)]">Today&apos;s Break Summary</h2>
+              <Button
+                variant={breaksQ.data?.active_break ? "destructive" : "outline"}
+                size="sm"
+                loading={breakMut.isPending}
+                onClick={() => breakMut.mutate()}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Coffee className="h-4 w-4" aria-hidden="true" />
+                  {breaksQ.data?.active_break ? "End Break" : "Start Break"}
+                </span>
+              </Button>
+            </div>
+            <p className="mt-2 text-[13px] text-[var(--karya-text-secondary)]">
+              {breaksQ.data
+                ? `${breaksQ.data.break_count} break${breaksQ.data.break_count === 1 ? "" : "s"} • ${formatDuration(breaksQ.data.total_seconds)} total`
+                : "No breaks recorded today"}
+            </p>
+            <ul className="mt-2 space-y-1 text-[13px]">
+              {(breaksQ.data?.sessions ?? []).slice(-5).map((session, index) => (
+                <li key={session.id} className="flex justify-between gap-3">
+                  <span>Break {index + 1}</span>
+                  <span className="tabular-nums">
+                    {session.is_active ? `Active • ${formatDuration(session.duration_seconds)}` : formatDuration(session.duration_seconds)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <Link href="/breaks" className="mt-2 inline-block text-[12px] text-[var(--karya-brand)]">
+              View break details →
+            </Link>
+          </section>
+
+          {teamTodayQ.data && teamTodayQ.data.total_direct_reports > 0 && (
+            <section
+              id="team-attendance-today"
+              className="rounded-[var(--karya-radius-md)] border border-[var(--karya-border-default)] bg-[var(--karya-bg-surface)] p-4"
+            >
+              <h2 className="text-[15px] font-semibold text-[var(--karya-brand)]">Team Attendance (Today)</h2>
+              <p className="mt-2 text-[22px] font-semibold tabular-nums">
+                Present Today: {teamTodayQ.data.present_count} / {teamTodayQ.data.total_direct_reports}
+              </p>
+              <ul className="mt-2 space-y-1 text-[13px]">
+                {teamTodayQ.data.members.map((member) => (
+                  <li key={member.employee_id} className="flex justify-between gap-3">
+                    <span>
+                      {member.employee_name}{" "}
+                      <span className="font-mono text-[12px] text-[var(--karya-text-muted)]">{member.emp_code}</span>
+                    </span>
+                    <span className="capitalize">{member.status.replace("_", " ")}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </>
       )}
 
@@ -371,7 +502,7 @@ export function EmployeeHome() {
                   {group.links.map((link) => {
                     const Icon = link.icon;
                     return (
-                      <Link key={link.href} href={link.href} className="flex flex-col items-center gap-2 text-center">
+                      <Link key={`${link.href}-${link.label}`} href={link.href} className="flex flex-col items-center gap-2 text-center">
                         <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${link.tone}`}>
                           <Icon className="h-5 w-5" aria-hidden="true" />
                         </span>

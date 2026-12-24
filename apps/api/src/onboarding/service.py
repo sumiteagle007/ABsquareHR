@@ -34,6 +34,7 @@ from src.identity.rbac import DataScope, RoleGrantTuple
 from src.identity.service import write_audit_log
 from src.notifications.mailer import send_transactional_email
 from src.onboarding.models import (
+    AssetType,
     EmployeeAsset,
     EmployeeDisciplinaryRecord,
     ExitClearance,
@@ -46,6 +47,8 @@ from src.onboarding.schemas import (
     AssetCreateRequest,
     AssetResponse,
     AssetReturnRequest,
+    AssetTypeCreateRequest,
+    AssetTypeResponse,
     DisciplinaryCreateRequest,
     DisciplinaryResponse,
     ExitClearanceActionRequest,
@@ -679,6 +682,101 @@ async def complete_onboarding_task(
     return _task_response(task, can_complete=False)
 
 
+_SERIAL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{1,119}$")
+_DEFAULT_ASSET_TYPES: tuple[tuple[str, str], ...] = (
+    ("LAPTOP", "Laptop"),
+    ("MONITOR", "Monitor"),
+    ("MOBILE", "Mobile"),
+    ("ID_CARD", "ID Card"),
+    ("ACCESSORIES", "Accessories"),
+)
+_ACTIVE_EMPLOYEE_STATUSES = frozenset({"probation", "active", "notice"})
+
+
+async def _ensure_default_asset_types(session: AsyncSession, ctx: TenantContext) -> None:
+    existing = (
+        await session.execute(
+            select(AssetType.id).where(
+                AssetType.tenant_id == ctx.tenant_id,
+                AssetType.deleted_at.is_(None),
+            ).limit(1)
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        return
+    for code, name in _DEFAULT_ASSET_TYPES:
+        session.add(
+            AssetType(
+                tenant_id=ctx.tenant_id,
+                code=code,
+                name=name,
+                is_active=True,
+                created_by=ctx.identity_id,
+                updated_by=ctx.identity_id,
+            )
+        )
+    await session.flush()
+
+
+async def list_asset_types(session: AsyncSession, ctx: TenantContext) -> list[AssetTypeResponse]:
+    await _ensure_default_asset_types(session, ctx)
+    rows = (
+        await session.execute(
+            select(AssetType)
+            .where(
+                AssetType.tenant_id == ctx.tenant_id,
+                AssetType.deleted_at.is_(None),
+                AssetType.is_active.is_(True),
+            )
+            .order_by(AssetType.name)
+        )
+    ).scalars().all()
+    return [AssetTypeResponse(id=row.id, code=row.code, name=row.name, is_active=row.is_active) for row in rows]
+
+
+async def create_asset_type(
+    session: AsyncSession, ctx: TenantContext, payload: AssetTypeCreateRequest
+) -> AssetTypeResponse:
+    await _ensure_default_asset_types(session, ctx)
+    name = payload.name.strip()
+    code = (payload.code or name).strip().upper().replace(" ", "_")
+    if not re.fullmatch(r"[A-Z0-9_]{2,64}", code):
+        raise ValidationError("Asset type code must be letters, numbers, or underscores.")
+    dup = (
+        await session.execute(
+            select(AssetType).where(
+                AssetType.tenant_id == ctx.tenant_id,
+                AssetType.code == code,
+                AssetType.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if dup is not None:
+        raise ConflictError(f"Asset type '{name}' already exists.", code="DUPLICATE_ASSET_TYPE")
+    row = AssetType(
+        tenant_id=ctx.tenant_id,
+        code=code,
+        name=name,
+        is_active=True,
+        created_by=ctx.identity_id,
+        updated_by=ctx.identity_id,
+    )
+    session.add(row)
+    await session.flush()
+    return AssetTypeResponse(id=row.id, code=row.code, name=row.name, is_active=row.is_active)
+
+
+async def _creator_names(
+    session: AsyncSession, identity_ids: set[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    if not identity_ids:
+        return {}
+    rows = (
+        await session.execute(select(Identity).where(Identity.id.in_(identity_ids)))
+    ).scalars().all()
+    return {row.id: row.full_name for row in rows}
+
+
 async def list_assets(session: AsyncSession, ctx: TenantContext) -> list[AssetResponse]:
     visible_ids = await list_visible_employee_ids(session, ctx, "emp.view")
     if not visible_ids:
@@ -699,6 +797,9 @@ async def list_assets(session: AsyncSession, ctx: TenantContext) -> list[AssetRe
             .order_by(EmployeeAsset.issued_date.desc())
         )
     ).all()
+    creators = await _creator_names(
+        session, {a.created_by for a, _e in rows if a.created_by is not None}
+    )
     return [
         AssetResponse(
             id=a.id,
@@ -711,6 +812,7 @@ async def list_assets(session: AsyncSession, ctx: TenantContext) -> list[AssetRe
             returned_date=a.returned_date,
             return_condition=a.return_condition,
             status=a.status,
+            created_by_name=creators.get(a.created_by) if a.created_by else None,
         )
         for a, e in rows
     ]
@@ -728,23 +830,66 @@ async def issue_asset(
     ).scalar_one_or_none()
     if emp is None:
         raise NotFoundError("Employee not found.")
+    if emp.status not in _ACTIVE_EMPLOYEE_STATUSES:
+        raise ValidationError("Assets can be assigned only to an active employee.")
     grants = await load_actor_grants(session, ctx)
     if not _has_non_self_permission(grants, "emp.edit"):
         raise ForbiddenError("You cannot issue assets for this employee.")
     if not await actor_can_access_employee(session, ctx, emp, "emp.edit"):
         raise ForbiddenError("You cannot issue assets for this employee.")
+
+    serial = payload.serial_no.strip().upper()
+    if not _SERIAL_RE.fullmatch(serial):
+        raise ValidationError(
+            "Serial number must be 2 to 120 letters, numbers, dots, slashes, underscores, or hyphens."
+        )
+    if payload.returned_date is not None and payload.returned_date < payload.issued_date:
+        raise ValidationError("Return date must be on or after the issue date.")
+
+    await _ensure_default_asset_types(session, ctx)
+    asset_type = (
+        await session.execute(
+            select(AssetType).where(
+                AssetType.tenant_id == ctx.tenant_id,
+                AssetType.deleted_at.is_(None),
+                AssetType.is_active.is_(True),
+                (AssetType.name == payload.asset_type.strip())
+                | (AssetType.code == payload.asset_type.strip().upper()),
+            )
+        )
+    ).scalar_one_or_none()
+    if asset_type is None:
+        raise ValidationError("Select an asset type from the configured list.")
+
+    dup = (
+        await session.execute(
+            select(EmployeeAsset.id).where(
+                EmployeeAsset.tenant_id == ctx.tenant_id,
+                EmployeeAsset.serial_no == serial,
+                EmployeeAsset.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if dup is not None:
+        raise ConflictError(f"Serial number '{serial}' is already in use.", code="DUPLICATE_SERIAL")
+
+    returned = payload.returned_date is not None
     asset = EmployeeAsset(
         tenant_id=ctx.tenant_id,
         employee_id=emp.id,
-        asset_type=payload.asset_type.strip(),
-        serial_no=payload.serial_no.strip(),
+        asset_type=asset_type.name,
+        serial_no=serial,
         issued_date=payload.issued_date,
-        status="issued",
+        returned_date=payload.returned_date,
+        status="returned" if returned else "issued",
         created_by=ctx.identity_id,
         updated_by=ctx.identity_id,
     )
     session.add(asset)
     await session.flush()
+    creator = (
+        await session.execute(select(Identity).where(Identity.id == ctx.identity_id))
+    ).scalar_one_or_none()
     return AssetResponse(
         id=asset.id,
         employee_id=emp.id,
@@ -756,6 +901,7 @@ async def issue_asset(
         returned_date=asset.returned_date,
         return_condition=asset.return_condition,
         status=asset.status,
+        created_by_name=creator.full_name if creator else None,
     )
 
 
@@ -784,6 +930,8 @@ async def return_asset(
         raise ForbiddenError("You cannot return this asset.")
     if not await actor_can_access_employee(session, ctx, emp, "emp.edit"):
         raise ForbiddenError("You cannot return this asset.")
+    if payload.returned_date < asset.issued_date:
+        raise ValidationError("Return date must be on or after the issue date.")
     asset.returned_date = payload.returned_date
     asset.return_condition = payload.return_condition
     asset.status = "returned" if payload.return_condition == "good" else payload.return_condition

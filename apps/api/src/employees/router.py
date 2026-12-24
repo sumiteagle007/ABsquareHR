@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.database import TenantContext
 from src.core.redis import AuthVersionStore, get_auth_store
 from src.employees.bulk_import import generate_employee_import_template
+from src.employees.hierarchy import build_org_chart, list_employee_picker
 from src.employees.schemas import (
     BulkImportCommitRequest,
     BulkImportCommitResponse,
@@ -20,8 +21,10 @@ from src.employees.schemas import (
     EmployeeCreateRequest,
     EmployeeDetailResponse,
     EmployeeListResponse,
+    EmployeePickerItem,
     EmployeeUpdateRequest,
     JobChangeRequest,
+    OrgChartNode,
     ProbationActionRequest,
 )
 from src.employees.service import (
@@ -106,6 +109,23 @@ async def post_import_commit(
     session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> BulkImportCommitResponse:
     return await commit_bulk_import(session=session, ctx=ctx, payload=payload)
+
+
+@router.get("/picker", response_model=list[EmployeePickerItem])
+async def get_employee_picker(
+    active_only: bool = True,
+    ctx: TenantContext = Depends(require_permission("emp.view")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> list[EmployeePickerItem]:
+    return await list_employee_picker(session, ctx, active_only=active_only)
+
+
+@router.get("/org-chart", response_model=list[OrgChartNode])
+async def get_org_chart(
+    ctx: TenantContext = Depends(require_permission("org.view")),
+    session: AsyncSession = Depends(get_tenant_db, scope="function"),
+) -> list[OrgChartNode]:
+    return await build_org_chart(session, ctx)
 
 
 @router.get("/{employee_id}", response_model=EmployeeDetailResponse)

@@ -34,6 +34,7 @@ class Employee(TenantScopedMixin, Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_employees_tenant_id"),
         UniqueConstraint("tenant_id", "legal_entity_id", "emp_code", name="uq_employees_entity_emp_code"),
+        UniqueConstraint("tenant_id", "emp_code", name="uq_employees_tenant_emp_code"),
         UniqueConstraint("tenant_id", "work_email", name="uq_employees_tenant_work_email"),
         ForeignKeyConstraint(
             ["tenant_id", "legal_entity_id"],

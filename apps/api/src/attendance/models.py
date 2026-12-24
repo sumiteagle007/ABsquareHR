@@ -241,6 +241,30 @@ class AttendanceRegularization(TenantScopedMixin, Base):
     )
 
 
+class EmployeeBreak(TenantScopedMixin, Base):
+    """One employee break session with start, end, and calculated duration."""
+
+    __tablename__ = "employee_breaks"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "employee_id"],
+            ["employees.tenant_id", "employees.id"],
+            name="fk_employee_breaks_emp",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid7)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False
+    )
+    employee_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    work_date: Mapped[date] = mapped_column(Date, nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    close_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+
 class OnDutyRequest(TenantScopedMixin, Base):
     """Official on-duty request for a day worked away from the usual punch location."""
 
