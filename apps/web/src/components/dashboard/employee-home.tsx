@@ -86,14 +86,22 @@ function initials(name: string): string {
   return letters.join("") || "KH";
 }
 
-function formatPunchTime(value: string | null): string {
+function formatPunchTime(value: string | null, workDate?: string): string {
   if (!value) return "--:--";
-  return new Intl.DateTimeFormat("en-IN", {
+  const localDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(value));
+  const clock = new Intl.DateTimeFormat("en-IN", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
     timeZone: "Asia/Kolkata",
   }).format(new Date(value));
+  if (workDate && localDate !== workDate) return `${clock} next day`;
+  return clock;
 }
 
 function formatDuration(seconds: number): string {
@@ -387,14 +395,14 @@ export function EmployeeHome() {
                   <ArrowDown className="h-3.5 w-3.5 text-[var(--karya-success-fg)]" aria-hidden="true" />
                   <span className="text-[var(--karya-success-fg)]">Punch In</span>
                   <span className="text-[var(--karya-text-secondary)]"> : </span>
-                  <span className="font-semibold tabular-nums">{formatPunchTime(today?.first_in_utc ?? null)}</span>
+                  <span className="font-semibold tabular-nums">{formatPunchTime(today?.first_in_utc ?? null, today?.work_date)}</span>
                 </p>
                 <p className="flex items-center gap-1.5">
                   <ArrowUp className="h-3.5 w-3.5 text-[var(--karya-warning-fg)]" aria-hidden="true" />
                   <span className="text-[var(--karya-warning-fg)]">Punch Out</span>
                   <span className="text-[var(--karya-text-secondary)]"> : </span>
                   <span className="font-semibold tabular-nums">
-                    {formatPunchTime(today?.last_punch_type === "out" ? today.last_out_utc : null)}
+                    {formatPunchTime(today?.last_punch_type === "out" ? today.last_out_utc : null, today?.work_date)}
                   </span>
                 </p>
               </div>

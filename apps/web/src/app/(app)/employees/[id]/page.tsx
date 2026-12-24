@@ -49,6 +49,8 @@ interface EmployeeDetail {
   manager_id: string | null;
   manager_name: string | null;
   manager_needs_reassignment: boolean;
+  shift_id: string | null;
+  shift_name: string | null;
   sensitive_data: {
     pan?: string | null;
     aadhaar_last4?: string | null;
@@ -79,6 +81,8 @@ export default function Employee360Page() {
   const [editOpen, setEditOpen] = React.useState(false);
   const [editCode, setEditCode] = React.useState("");
   const [editManagerId, setEditManagerId] = React.useState("");
+  const [editShiftId, setEditShiftId] = React.useState("");
+  const [editShiftFrom, setEditShiftFrom] = React.useState("");
 
   const canEditManager = Boolean(
     me?.role_codes.some((role) =>
@@ -94,6 +98,11 @@ export default function Employee360Page() {
         { token }
       ),
   });
+  const shiftsQ = useQuery({
+    queryKey: ["attendance", "shifts", me?.tenant_id],
+    enabled: Boolean(token && editOpen && canEditManager),
+    queryFn: () => apiFetch<{ id: string; name: string }[]>("/attendance/shifts", { token }),
+  });
   const saveEdit = useMutation({
     mutationFn: () =>
       apiFetch(`/employees/${params.id}`, {
@@ -102,6 +111,9 @@ export default function Employee360Page() {
         body: JSON.stringify({
           emp_code: editCode,
           ...(canEditManager ? { manager_id: editManagerId || null } : {}),
+          ...(canEditManager && editShiftId
+            ? { shift_id: editShiftId, shift_effective_from: editShiftFrom || undefined }
+            : {}),
         }),
       }),
     onSuccess: () => {
@@ -252,6 +264,8 @@ export default function Employee360Page() {
                 onClick={() => {
                   setEditCode(emp.emp_code);
                   setEditManagerId(emp.manager_id ?? "");
+                  setEditShiftId(emp.shift_id ?? "");
+                  setEditShiftFrom(new Date().toISOString().slice(0, 10));
                   setEditOpen(true);
                 }}
               >
@@ -293,6 +307,10 @@ export default function Employee360Page() {
                 <div className="flex justify-between gap-3">
                   <dt className="text-[var(--karya-text-secondary)]">Reporting Manager</dt>
                   <dd className="text-right font-medium">{emp.manager_name ?? "Not assigned"}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-[var(--karya-text-secondary)]">Default Shift</dt>
+                  <dd className="text-right font-medium">{emp.shift_name ?? "Policy / unassigned"}</dd>
                 </div>
                 {emp.manager_needs_reassignment && (
                   <p className="rounded bg-[var(--karya-warning-bg, #FEF3C7)] px-2 py-1 text-[12px] text-[var(--karya-warning-fg)]">
@@ -430,6 +448,34 @@ export default function Employee360Page() {
             <p className="text-[13px] text-[var(--karya-text-secondary)]">
               Reporting manager: {emp.manager_name ?? "Not assigned"}
             </p>
+          )}
+          {canEditManager && (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="edit-shift" className="text-[13px] font-medium">
+                  Default Shift
+                </label>
+                <select
+                  id="edit-shift"
+                  value={editShiftId}
+                  onChange={(e) => setEditShiftId(e.target.value)}
+                  className="h-10 rounded-[var(--karya-radius-sm)] border border-[var(--karya-border-default)] px-2 text-[13px]"
+                >
+                  <option value="">Keep current / policy shift</option>
+                  {(shiftsQ.data ?? []).map((shift) => (
+                    <option key={shift.id} value={shift.id}>
+                      {shift.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Input
+                label="Shift effective from"
+                type="date"
+                value={editShiftFrom}
+                onChange={(e) => setEditShiftFrom(e.target.value)}
+              />
+            </>
           )}
           <div className="flex justify-end gap-2 pt-3">
             <Button variant="outline" onClick={() => setEditOpen(false)}>Cancel</Button>

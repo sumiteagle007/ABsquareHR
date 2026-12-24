@@ -98,6 +98,7 @@ export function MobileMenu({
       show: permSet.has("leave.approve"),
     },
     { href: "/holidays", label: "Holiday List", icon: Palmtree, show: permSet.has("attendance.view") },
+    { href: "/shifts", label: "Shifts & Rosters", icon: Clock, show: permSet.has("attendance.edit") },
     {
       href: "/attendance",
       label: "Attendance Summary",

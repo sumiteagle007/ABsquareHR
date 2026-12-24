@@ -116,6 +116,7 @@ def test_openapi_schema_exports_sprint1_routes() -> None:
         "/api/v1/attendance/breaks/history",
         "/api/v1/attendance/breaks/report",
         "/api/v1/attendance/team-today",
+        "/api/v1/attendance/shift-assignments",
         "/api/v1/onboarding/disciplinary",
         "/api/v1/onboarding/shift-rosters/bulk",
         "/api/v1/onboarding/letter-templates",

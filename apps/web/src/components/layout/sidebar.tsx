@@ -118,6 +118,14 @@ export const NAV_ITEMS: NavItem[] = [
     availableInSprint1: true,
   },
   {
+    id: "shifts",
+    label: "Shifts & Rosters",
+    href: "/shifts",
+    icon: Clock,
+    requiredPermissions: ["attendance.edit"],
+    availableInSprint1: true,
+  },
+  {
     id: "od",
     label: "OD",
     href: "/od",

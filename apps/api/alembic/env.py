@@ -53,10 +53,12 @@ def run_migrations_offline() -> None:
 
 def _do_run_migrations(connection: Connection) -> None:
     context.configure(connection=connection, target_metadata=target_metadata)
-    # Lock safety: fail fast rather than queueing live API queries
-    connection.execute(text("SET LOCAL lock_timeout = '5s'"))
-    connection.execute(text("SET LOCAL statement_timeout = '60s'"))
     with context.begin_transaction():
+        # Lock safety: fail fast rather than queueing live API queries.
+        # Keep SET LOCAL inside Alembic's transaction so concurrent index
+        # migrations can open an autocommit block.
+        connection.execute(text("SET LOCAL lock_timeout = '5s'"))
+        connection.execute(text("SET LOCAL statement_timeout = '60s'"))
         context.run_migrations()
 
 
@@ -72,6 +74,9 @@ async def run_async_migrations() -> None:
 
     async with connectable.connect() as connection:
         await connection.execute(text("SELECT pg_advisory_lock(hashtext('karyahr_alembic'))"))
+        # Session-level advisory locks survive COMMIT. End this transaction so
+        # Alembic can own the migration transaction and open autocommit blocks.
+        await connection.commit()
         try:
             await connection.run_sync(_do_run_migrations)
             await connection.commit()
