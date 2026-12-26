@@ -20,7 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.attendance.models import AttendancePolicy, Shift
@@ -45,6 +45,10 @@ from src.platform.models import Subscription, SubscriptionPlan, Tenant
 
 def _demo_credential() -> str:
     return os.environ.get("UAT_DEMO_CREDENTIAL", "ABsquareUAT#2026")
+
+
+def _demo_mfa_secret() -> str:
+    return os.environ.get("UAT_DEMO_MFA_SECRET", "JBSWY3DPEHPK3PXP")
 
 
 async def _ensure_demo_consents(session: AsyncSession, tenant_id: uuid.UUID) -> None:
@@ -124,6 +128,7 @@ async def _ensure_named_shifts(session: AsyncSession, tenant_id: uuid.UUID) -> d
 async def seed_uat_workspace() -> None:
     factory = get_session_factory()
     async with factory() as session:
+        await session.execute(text("SELECT set_config('app.identity_auth_lookup', 'on', true)"))
         existing = (
             await session.execute(select(Tenant).where(Tenant.slug == "acme-india"))
         ).scalar_one_or_none()
@@ -429,11 +434,16 @@ async def seed_uat_workspace() -> None:
             annual_ctc,
             pan_val,
         ) in enumerate(personas, start=1):
+            role_requires_mfa = next(
+                tpl.requires_mfa for tpl in DEFAULT_ROLE_TEMPLATES if tpl.code == primary_role
+            )
             ident = Identity(
                 email=email,
                 full_name=f"{fname} {lname}",
                 password_hash=pw_hash,
-                mfa_enabled=False,
+                mfa_enabled=role_requires_mfa,
+                mfa_secret_enc=encrypt_secret(_demo_mfa_secret()) if role_requires_mfa else None,
+                email_verified_at=datetime.now(UTC),
             )
             session.add(ident)
             await session.flush()

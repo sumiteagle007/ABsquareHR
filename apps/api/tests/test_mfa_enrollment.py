@@ -25,11 +25,15 @@ class _IdentitySession:
     def __init__(self, identity: SimpleNamespace) -> None:
         self.identity = identity
 
-    async def execute(self, stmt: object) -> SimpleNamespace:
+    async def execute(self, stmt: object, params: object | None = None) -> SimpleNamespace:
+        _ = (stmt, params)
         return SimpleNamespace(
             scalar_one=lambda: self.identity,
             scalar_one_or_none=lambda: self.identity,
         )
+
+    def add(self, _obj: object) -> None:
+        return None
 
 
 def _identity(*, mfa_enabled: bool = False) -> SimpleNamespace:
@@ -41,6 +45,7 @@ def _identity(*, mfa_enabled: bool = False) -> SimpleNamespace:
         mfa_enabled=mfa_enabled,
         mfa_secret_enc=None,
         deleted_at=None,
+        email_verified_at=True,
     )
 
 
@@ -68,7 +73,15 @@ async def test_unfinished_setup_can_still_be_confirmed() -> None:
 
     setup = await setup_mfa_for_identity(session, identity.id, store)  # type: ignore[arg-type]
     resumed = await setup_mfa_for_identity(session, identity.id, store)  # type: ignore[arg-type]
-    await confirm_mfa_setup(session, identity.id, pyotp.TOTP(resumed.secret).now(), store)  # type: ignore[arg-type]
+    async def _workspaces(_session: object, _identity_id: uuid.UUID) -> list[object]:
+        return []
+
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(service, "_load_workspaces_for_identity", _workspaces)
+    try:
+        await confirm_mfa_setup(session, identity.id, pyotp.TOTP(resumed.secret).now(), store)  # type: ignore[arg-type]
+    finally:
+        monkeypatch.undo()
 
     assert identity.mfa_enabled is True
     assert identity.mfa_secret_enc
@@ -106,7 +119,11 @@ async def test_new_sign_in_restarts_mfa_enrollment(monkeypatch: pytest.MonkeyPat
     async def _workspaces(_session: object, _identity_id: uuid.UUID) -> list[WorkspaceSummary]:
         return [workspace]
 
+    async def _no_sso(_session: object, _tenant_id: uuid.UUID) -> bool:
+        return False
+
     monkeypatch.setattr(service, "_load_workspaces_for_identity", _workspaces)
+    monkeypatch.setattr(service, "workspace_requires_sso_only", _no_sso)
 
     first_login, _ = await login_with_password(
         session=session,  # type: ignore[arg-type]
@@ -138,6 +155,7 @@ async def test_new_sign_in_restarts_mfa_enrollment(monkeypatch: pytest.MonkeyPat
             pyotp.TOTP(first_setup.secret).now(),
             store,
         )
+    monkeypatch.setattr(service, "_load_workspaces_for_identity", _workspaces)
     await confirm_mfa_setup(
         session,  # type: ignore[arg-type]
         identity.id,

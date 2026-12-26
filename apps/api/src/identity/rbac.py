@@ -137,7 +137,7 @@ DEFAULT_ROLE_TEMPLATES: tuple[RoleTemplate, ...] = (
         code="hr_head",
         name="HR Head",
         default_scope=DataScope.TENANT_ALL,
-        requires_mfa=False,
+        requires_mfa=True,
         permissions=(
             "org.view", "org.create", "org.edit",
             "roles.view", "roles.create",
@@ -477,18 +477,7 @@ def assert_can_assign_workspace_roles(
             code="PRIVILEGE_ESCALATION_BLOCKED",
         )
 
-    if target_is_system_template or code in SYSTEM_ROLE_CODES:
-        is_owner = "company_owner" in actor_role_codes
-        if not is_owner:
-            owner_only = target_permissions & OWNER_RESTRICTED_PERMISSIONS
-            if owner_only:
-                raise ForbiddenError(
-                    "Only a Company Owner may grant restricted payroll/compensation permissions: "
-                    f"{', '.join(sorted(owner_only))}.",
-                    code="PRIVILEGE_ESCALATION_BLOCKED",
-                )
-        return
-
+    _ = target_is_system_template
     assert_no_privilege_escalation(
         actor_role_codes=actor_role_codes,
         actor_permissions=actor_permissions,

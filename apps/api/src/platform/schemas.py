@@ -21,13 +21,19 @@ class TenantSignupRequest(BaseModel):
 
 
 class TenantSignupResponse(BaseModel):
+    status: str = "verification_required"
     tenant_id: uuid.UUID
     tenant_slug: str
     legal_entity_id: uuid.UUID
     membership_id: uuid.UUID
     plan_code: str
-    access_token: str
+    access_token: str | None = None
     expires_in_seconds: int = 900
+
+
+class TenantSignupVerifyRequest(BaseModel):
+    email: EmailStr
+    code: str = Field(min_length=6, max_length=128)
 
 
 class PlanSummary(BaseModel):

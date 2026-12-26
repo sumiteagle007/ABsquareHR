@@ -42,16 +42,9 @@ def client() -> httpx.Client:
 
 
 def _login(client: httpx.Client, email: str) -> str:
-    response = client.post(
-        "/api/v1/auth/login",
-        json={"email": email, "password": DEMO_PASSWORD, "tenant_slug": TENANT_SLUG},
-    )
-    assert response.status_code == 200, response.text
-    body = response.json()
-    assert body["status"] == "authenticated", body
-    token = body["access_token"]
-    assert token
-    return str(token)
+    from tests.auth_helpers import login
+
+    return login(client, email)
 
 
 def _auth(token: str) -> dict[str, str]:

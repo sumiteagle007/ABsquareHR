@@ -68,6 +68,9 @@ async def get_platform_db() -> AsyncIterator[AsyncSession]:
     factory = get_session_factory()
     async with factory() as session:
         async with session.begin():
+            dialect = getattr(getattr(session, "bind", None), "dialect", None)
+            if dialect is None or dialect.name == "postgresql":
+                await session.execute(text("SELECT set_config('app.identity_auth_lookup', 'on', true)"))
             yield session
 
 

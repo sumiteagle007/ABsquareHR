@@ -112,5 +112,5 @@ class LeaveAdjustmentRequest(BaseModel):
     employee_id: uuid.UUID
     leave_type_id: uuid.UUID
     leave_year: int
-    delta_days: Decimal
+    delta_days: Decimal = Field(ge=Decimal("-30"), le=Decimal("30"))
     reason: str = Field(min_length=5, max_length=500)

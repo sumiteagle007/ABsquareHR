@@ -217,6 +217,83 @@ async def _issue_tokens_for_workspace(
     )
 
 
+async def complete_federated_login(
+    *,
+    session: AsyncSession,
+    auth_store: AuthVersionStore,
+    email: str,
+    tenant_id: uuid.UUID,
+) -> tuple[AuthTokenResponse, str | None]:
+    """Issue a workspace session after a verified Enterprise SSO assertion."""
+    identity = (
+        await session.execute(
+            select(Identity).where(
+                Identity.email == email.strip().lower(),
+                Identity.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if identity is None or identity.status != "active" or identity.email_verified_at is None:
+        raise UnauthorizedError("SSO account is not available.", code="SSO_ACCOUNT_UNAVAILABLE")
+
+    workspaces = await _load_workspaces_for_identity(session, identity.id)
+    selected = next((workspace for workspace in workspaces if workspace.tenant_id == tenant_id), None)
+    if selected is None:
+        raise ForbiddenError("You do not belong to the requested workspace.", code="WORKSPACE_NOT_FOUND")
+
+    active_role = resolve_requested_role(selected.role_codes, None)
+    mfa_required = identity.mfa_enabled or selected.requires_mfa
+    if mfa_required:
+        challenge = await _issue_bound_mfa_challenge(
+            auth_store,
+            identity_id=identity.id,
+            tenant_id=selected.tenant_id,
+            active_role=active_role,
+        )
+        if not identity.mfa_enabled or not identity.mfa_secret_enc:
+            await auth_store.clear_mfa_pending_secret(identity.id)
+            return (
+                AuthTokenResponse(
+                    status="mfa_enrollment_required",
+                    mfa_challenge_token=challenge,
+                    workspaces=[selected],
+                ),
+                None,
+            )
+        return (
+            AuthTokenResponse(
+                status="mfa_required",
+                mfa_challenge_token=challenge,
+                workspaces=[selected],
+            ),
+            None,
+        )
+    return await _issue_tokens_for_workspace(
+        session=session,
+        auth_store=auth_store,
+        identity=identity,
+        workspace=selected,
+        active_role=active_role,
+    )
+
+
+async def workspace_requires_sso_only(session: AsyncSession, tenant_id: uuid.UUID) -> bool:
+    from src.integrations.models import SsoIdentityProvider
+
+    await activate_tenant_rls(session, tenant_id=tenant_id)
+    sso_only = (
+        await session.execute(
+            select(SsoIdentityProvider.id).where(
+                SsoIdentityProvider.tenant_id == tenant_id,
+                SsoIdentityProvider.is_active.is_(True),
+                SsoIdentityProvider.enforce_sso_only.is_(True),
+                SsoIdentityProvider.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    return sso_only is not None
+
+
 async def login_with_password(
     *,
     session: AsyncSession,
@@ -242,10 +319,27 @@ async def login_with_password(
         )
     ).scalar_one_or_none()
 
-    if identity is None or identity.status != "active" or not verify_password(password, identity.password_hash):
+    if (
+        identity is None
+        or identity.status != "active"
+        or identity.email_verified_at is None
+        or not verify_password(password, identity.password_hash)
+    ):
         await auth_store.record_failed_attempt(
             "login", rl_bucket, ttl_seconds=AUTH_LOCKOUT_WINDOW_SECONDS
         )
+        if identity is not None:
+            failed_workspaces = await _load_workspaces_for_identity(session, identity.id)
+            for ws in failed_workspaces:
+                await write_audit_log(
+                    session=session,
+                    tenant_id=ws.tenant_id,
+                    actor_identity_id=identity.id,
+                    action="auth.login_failure",
+                    entity_type="identity",
+                    entity_id=identity.id,
+                    ip_address=client_ip,
+                )
         raise UnauthorizedError("Invalid email or password.", code="INVALID_CREDENTIALS")
 
     await auth_store.clear_failed_attempts("login", rl_bucket)
@@ -287,6 +381,12 @@ async def login_with_password(
             None,
         )
 
+    if await workspace_requires_sso_only(session, selected.tenant_id):
+        raise ForbiddenError(
+            "This workspace requires single sign-on.",
+            code="SSO_REQUIRED",
+        )
+
     mfa_required = identity.mfa_enabled or selected.requires_mfa
     if mfa_required:
         challenge = await _issue_bound_mfa_challenge(
@@ -315,13 +415,23 @@ async def login_with_password(
             None,
         )
 
-    return await _issue_tokens_for_workspace(
+    tokens = await _issue_tokens_for_workspace(
         session=session,
         auth_store=auth_store,
         identity=identity,
         workspace=selected,
         active_role=active_role,
     )
+    await write_audit_log(
+        session=session,
+        tenant_id=selected.tenant_id,
+        actor_identity_id=identity.id,
+        action="auth.login_success",
+        entity_type="identity",
+        entity_id=identity.id,
+        ip_address=client_ip,
+    )
+    return tokens
 
 
 async def verify_mfa_challenge(
@@ -352,7 +462,10 @@ async def verify_mfa_challenge(
     if identity is None or not identity.mfa_secret_enc:
         raise UnauthorizedError("MFA is not configured for this account.")
 
-    secret = decrypt_secret(identity.mfa_secret_enc)
+    try:
+        secret = decrypt_secret(identity.mfa_secret_enc)
+    except InvalidToken as exc:
+        raise UnauthorizedError("MFA is not configured for this account.") from exc
     if not verify_totp(secret, code):
         await auth_store.record_failed_attempt(
             "mfa", rl_bucket, ttl_seconds=AUTH_LOCKOUT_WINDOW_SECONDS
@@ -469,7 +582,14 @@ async def confirm_mfa_setup(
     identity_id: uuid.UUID,
     code: str,
     auth_store: AuthVersionStore,
+    client_ip: str = "unknown",
 ) -> None:
+    rl_bucket = f"{client_ip}:{identity_id}"
+    if await auth_store.get_failed_attempts("mfa_confirm", rl_bucket) >= AUTH_MAX_FAILED_ATTEMPTS:
+        raise RateLimitError(
+            "Too many invalid authenticator attempts. Please wait 5 minutes before trying again.",
+            retry_after_seconds=AUTH_LOCKOUT_WINDOW_SECONDS,
+        )
     identity = (
         await session.execute(select(Identity).where(Identity.id == identity_id))
     ).scalar_one()
@@ -477,10 +597,25 @@ async def confirm_mfa_setup(
     if not pending:
         raise UnauthorizedError("Initialize MFA setup before verifying.")
     if not verify_totp(decrypt_secret(pending), code):
+        await auth_store.record_failed_attempt(
+            "mfa_confirm", rl_bucket, ttl_seconds=AUTH_LOCKOUT_WINDOW_SECONDS
+        )
         raise UnauthorizedError("Invalid verification code.", code="INVALID_MFA_CODE")
     identity.mfa_secret_enc = pending
     identity.mfa_enabled = True
     await auth_store.clear_mfa_pending_secret(identity_id)
+    await auth_store.clear_failed_attempts("mfa_confirm", rl_bucket)
+    workspaces = await _load_workspaces_for_identity(session, identity_id)
+    for ws in workspaces:
+        await write_audit_log(
+            session=session,
+            tenant_id=ws.tenant_id,
+            actor_identity_id=identity_id,
+            action="auth.mfa_enabled",
+            entity_type="identity",
+            entity_id=identity_id,
+            ip_address=client_ip,
+        )
 
 
 async def request_password_reset(
@@ -648,13 +783,73 @@ async def reset_password_with_token(
     return {"status": "password_reset"}
 
 
+async def _assert_session_auth_version(
+    session: AsyncSession,
+    *,
+    membership_id: uuid.UUID,
+    tenant_id: uuid.UUID,
+    token_auth_version: int,
+) -> None:
+    await activate_tenant_rls(session, tenant_id=tenant_id)
+    membership = (
+        await session.execute(
+            select(TenantMembership).where(
+                TenantMembership.id == membership_id,
+                TenantMembership.tenant_id == tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if membership is None or membership.status != "active" or membership.auth_version != token_auth_version:
+        raise UnauthorizedError("Session revoked. Please sign in again.", code="SESSION_REVOKED")
+
+
+async def revoke_session_family(
+    *,
+    session: AsyncSession,
+    auth_store: AuthVersionStore,
+    identity_id: uuid.UUID,
+    tenant_id: uuid.UUID,
+    membership_id: uuid.UUID,
+) -> None:
+    await activate_tenant_rls(session, tenant_id=tenant_id)
+    membership = (
+        await session.execute(
+            select(TenantMembership).where(
+                TenantMembership.id == membership_id,
+                TenantMembership.tenant_id == tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if membership is not None:
+        membership.auth_version += 1
+        await auth_store.set_auth_version(tenant_id, identity_id, membership.auth_version)
+    await auth_store.revoke_all_refresh_jtis(identity_id)
+    await write_audit_log(
+        session=session,
+        tenant_id=tenant_id,
+        actor_identity_id=identity_id,
+        action="auth.logout",
+        entity_type="identity",
+        entity_id=identity_id,
+    )
+
+
 async def switch_tenant_workspace(
     *,
     session: AsyncSession,
     auth_store: AuthVersionStore,
     identity_id: uuid.UUID,
     target_tenant_id: uuid.UUID,
+    current_membership_id: uuid.UUID,
+    current_tenant_id: uuid.UUID,
+    token_auth_version: int,
 ) -> tuple[AuthTokenResponse, str | None]:
+    await _assert_session_auth_version(
+        session,
+        membership_id=current_membership_id,
+        tenant_id=current_tenant_id,
+        token_auth_version=token_auth_version,
+    )
     identity = (await session.execute(select(Identity).where(Identity.id == identity_id))).scalar_one()
     workspaces = await _load_workspaces_for_identity(session, identity_id)
     selected = next((w for w in workspaces if w.tenant_id == target_tenant_id), None)
@@ -691,7 +886,15 @@ async def switch_account_role(
     identity_id: uuid.UUID,
     tenant_id: uuid.UUID,
     role_code: str,
+    current_membership_id: uuid.UUID,
+    token_auth_version: int,
 ) -> tuple[AuthTokenResponse, str]:
+    await _assert_session_auth_version(
+        session,
+        membership_id=current_membership_id,
+        tenant_id=tenant_id,
+        token_auth_version=token_auth_version,
+    )
     identity = (await session.execute(select(Identity).where(Identity.id == identity_id))).scalar_one()
     workspaces = await _load_workspaces_for_identity(session, identity_id)
     selected = next((w for w in workspaces if w.tenant_id == tenant_id), None)
@@ -717,11 +920,18 @@ async def refresh_session(
 ) -> tuple[AuthTokenResponse, str]:
     payload = decode_token(refresh_token, expected_type="refresh")
     old_jti = str(payload["jti"])
-    if not await auth_store.is_refresh_jti_active(old_jti):
-        raise UnauthorizedError("Refresh session expired or revoked.", code="REFRESH_REVOKED")
-
     identity_id = uuid.UUID(str(payload["sub"]))
     tenant_id = uuid.UUID(str(payload["tid"]))
+    membership_id = uuid.UUID(str(payload["mid"]))
+    if not await auth_store.is_refresh_jti_active(old_jti):
+        await revoke_session_family(
+            session=session,
+            auth_store=auth_store,
+            identity_id=identity_id,
+            tenant_id=tenant_id,
+            membership_id=membership_id,
+        )
+        raise UnauthorizedError("Refresh session expired or revoked.", code="REFRESH_REVOKED")
     token_av = int(payload["av"])
     await auth_store.revoke_refresh_jti(old_jti)
 

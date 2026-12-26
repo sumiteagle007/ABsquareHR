@@ -11,7 +11,12 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.database import TenantContext, activate_tenant_rls, get_session_factory
+from src.core.database import (
+    TenantContext,
+    activate_identity_rls,
+    activate_tenant_rls,
+    get_session_factory,
+)
 from src.core.exceptions import ForbiddenError, UnauthorizedError
 from src.core.redis import AuthVersionStore, get_auth_store
 from src.core.security import decode_token
@@ -46,13 +51,16 @@ async def get_current_context(
     role_raw = payload.get("role")
     active_role = str(role_raw).strip().lower() if role_raw else None
 
-    # Sub-second revocation check against Redis auth_version
+    # Sub-second revocation check against Redis auth_version. Fail closed if Redis is down.
     try:
         current_av = await auth_store.get_auth_version(tenant_id, identity_id)
-    except Exception:
-        current_av = None
+    except Exception as exc:
+        raise UnauthorizedError(
+            "Session verification is temporarily unavailable. Please sign in again.",
+            code="SESSION_STORE_UNAVAILABLE",
+        ) from exc
 
-    if current_av is not None and current_av != token_av:
+    if current_av is None or current_av != token_av:
         raise UnauthorizedError(
             "Your session permissions were updated or revoked. Please sign in again.",
             code="SESSION_REVOKED",
@@ -94,6 +102,7 @@ async def get_tenant_db(
                 tenant_id=ctx.tenant_id,
                 support_grant_id=ctx.support_grant_id,
             )
+            await activate_identity_rls(session, identity_id=ctx.identity_id)
             if ctx.support_grant_id is not None:
                 # BUG-110: Platform Super Admin consented support session (grant validated in activate_tenant_rls)
                 sup_ident = (

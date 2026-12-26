@@ -745,6 +745,23 @@ async def adjust_leave_balance(
     if lt is None:
         raise NotFoundError("Leave type not found.")
 
+    emp = (
+        await session.execute(
+            select(Employee).where(
+                Employee.id == payload.employee_id,
+                Employee.tenant_id == ctx.tenant_id,
+                Employee.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if emp is None:
+        raise NotFoundError("Employee not found.")
+    if not await actor_can_access_employee(session, ctx, emp, "leave.edit"):
+        raise ForbiddenError(
+            "You cannot adjust leave for this employee.",
+            code="LEAVE_SCOPE_FORBIDDEN",
+        )
+
     bal = await LeaveLedgerService.apply_hr_adjustment(
         session=session,
         tenant_id=ctx.tenant_id,

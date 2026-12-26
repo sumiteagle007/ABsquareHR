@@ -35,6 +35,9 @@ export default function SignupPage() {
   const { setToken } = useAuth();
   const { pushToast } = useToast();
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [pendingEmail, setPendingEmail] = React.useState<string | null>(null);
+  const [verifyCode, setVerifyCode] = React.useState("");
+  const [verifyBusy, setVerifyBusy] = React.useState(false);
 
   const {
     register,
@@ -48,7 +51,7 @@ export default function SignupPage() {
   const onSubmit = async (values: SignupForm) => {
     setServerError(null);
     try {
-      const res = await apiFetch<{ access_token: string; tenant_slug: string }>(
+      const res = await apiFetch<{ status: string; tenant_slug: string }>(
         "/platform/signup",
         {
           method: "POST",
@@ -58,13 +61,12 @@ export default function SignupPage() {
           }),
         }
       );
-      setToken(res.access_token);
+      setPendingEmail(values.owner_email.trim().toLowerCase());
       pushToast({
         tone: "success",
-        title: "Workspace created",
-        description: `Provisioned ${res.tenant_slug} with 10 default RBAC templates.`,
+        title: "Check your email",
+        description: `Workspace ${res.tenant_slug} is reserved. Enter the verification code to continue.`,
       });
-      router.replace("/dashboard");
     } catch (err) {
       setServerError(
         err instanceof ApiError ? err.message : "Could not complete workspace signup."
@@ -98,6 +100,52 @@ export default function SignupPage() {
             </div>
           )}
 
+          {pendingEmail ? (
+            <form
+              className="space-y-4"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                setServerError(null);
+                setVerifyBusy(true);
+                try {
+                  const res = await apiFetch<{ access_token?: string; tenant_slug: string }>(
+                    "/platform/signup/verify",
+                    {
+                      method: "POST",
+                      body: JSON.stringify({ email: pendingEmail, code: verifyCode.trim() }),
+                    }
+                  );
+                  if (!res.access_token) {
+                    throw new Error("Verification did not return a session.");
+                  }
+                  setToken(res.access_token);
+                  pushToast({
+                    tone: "success",
+                    title: "Workspace created",
+                    description: `Provisioned ${res.tenant_slug} with 10 default RBAC templates.`,
+                  });
+                  router.replace("/dashboard");
+                } catch (err) {
+                  setServerError(
+                    err instanceof ApiError ? err.message : "Could not verify this email."
+                  );
+                } finally {
+                  setVerifyBusy(false);
+                }
+              }}
+            >
+              <Input
+                label="Verification code"
+                required
+                value={verifyCode}
+                onChange={(event) => setVerifyCode(event.target.value)}
+                helperText="Enter the code sent to your work email."
+              />
+              <Button type="submit" size="lg" className="w-full" loading={verifyBusy}>
+                Verify email
+              </Button>
+            </form>
+          ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <div className="grid gap-4 sm:grid-cols-2">
               <Input
@@ -168,6 +216,7 @@ export default function SignupPage() {
               Provision Workspace
             </Button>
           </form>
+          )}
         </Card>
 
         <p className="text-center text-[13px] text-[var(--absquare-text-secondary)]">

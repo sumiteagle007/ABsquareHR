@@ -7,12 +7,16 @@ from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 from src.ai.router import router as ai_router
 from src.attendance.router import router as attendance_router
 from src.builders.router import router as builders_router
+from src.core.client_ip import extract_client_ip
 from src.core.config import settings
+from src.core.database import get_session_factory
 from src.core.exceptions import register_exception_handlers
+from src.core.redis import get_auth_store, get_redis_client
 from src.employees.router import router as employees_router
 from src.ess.router import router as ess_router
 from src.exits.router import router as exits_router
@@ -45,14 +49,6 @@ def create_app() -> FastAPI:
     )
     app.openapi_version = "3.1.0"
 
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
-
     @app.middleware("http")
     async def attach_request_id(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
@@ -61,13 +57,82 @@ def create_app() -> FastAPI:
         request.state.request_id = req_id
         response = await call_next(request)
         response.headers["X-Request-ID"] = req_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
         return response
+
+    @app.middleware("http")
+    async def rate_limit_requests(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        if request.url.path in {"/health"}:
+            return await call_next(request)
+        client_ip = extract_client_ip(request)
+        store = get_auth_store()
+        try:
+            count = await store.record_failed_attempt("global", client_ip, ttl_seconds=60)
+        except Exception:
+            strict = settings.app_env.strip().lower() not in {"development", "dev", "test", "local"}
+            if strict and (
+                request.url.path.startswith("/api/v1/auth") or request.url.path.endswith("/signup")
+            ):
+                return Response(
+                    content='{"code":"RATE_LIMIT_UNAVAILABLE","message":"Request throttling is unavailable."}',
+                    status_code=503,
+                    media_type="application/json",
+                )
+            return await call_next(request)
+        path = request.url.path
+        if path.startswith("/api/v1/auth") or path.endswith("/signup"):
+            limit = 120
+        elif "/public/" in path:
+            limit = 60
+        else:
+            limit = 600
+        if count > limit:
+            return Response(
+                content='{"code":"RATE_LIMITED","message":"Too many requests. Please wait and try again."}',
+                status_code=429,
+                media_type="application/json",
+                headers={"Retry-After": "60"},
+            )
+        return await call_next(request)
+
+    # CORS must wrap rate-limit and header middleware so 429/503 responses
+    # still include Access-Control-Allow-Origin for credentialed browser calls.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
     register_exception_handlers(app)
 
     @app.get("/health", tags=["Health"])
-    async def health() -> dict[str, str]:
-        return {"status": "ok", "service": settings.app_name}
+    async def health() -> Response:
+        try:
+            factory = get_session_factory()
+            async with factory() as session:
+                await session.execute(text("SELECT 1"))
+            redis_client = get_redis_client()
+            pong = redis_client.ping()
+            if hasattr(pong, "__await__"):
+                await pong
+        except Exception:
+            if settings.app_env.strip().lower() not in {"development", "dev", "test", "local"}:
+                return Response(
+                    content='{"status":"unavailable"}',
+                    status_code=503,
+                    media_type="application/json",
+                )
+        return Response(
+            content=f'{{"status":"ok","service":"{settings.app_name}"}}',
+            media_type="application/json",
+        )
 
     app.include_router(identity_router, prefix=settings.api_v1_prefix)
     app.include_router(platform_router, prefix=settings.api_v1_prefix)

@@ -75,8 +75,10 @@ from src.attendance.service import (
     upsert_employee_shift_assignment,
 )
 from src.attendance.team_today import team_attendance_today
+from src.core.client_ip import extract_client_ip
 from src.core.database import TenantContext, activate_tenant_rls, get_platform_db
 from src.core.redis import AuthVersionStore, get_auth_store
+from src.core.uploads import assert_spreadsheet_magic, read_upload_limited
 from src.identity.dependencies import get_tenant_db, require_permission
 
 router = APIRouter(prefix="/attendance", tags=["Attendance & Shifts"])
@@ -184,9 +186,11 @@ async def post_holiday_import_preview(
     ctx: TenantContext = Depends(require_permission("attendance.edit")),
     session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> HolidayImportPreviewResponse:
-    return await preview_holiday_import(
-        session, ctx, await file.read(), file.filename or "holidays.xlsx"
-    )
+    file_bytes = await read_upload_limited(file)
+    filename = file.filename or "holidays.xlsx"
+    if not filename.lower().endswith(".csv"):
+        assert_spreadsheet_magic(file_bytes)
+    return await preview_holiday_import(session, ctx, file_bytes, filename)
 
 
 @router.post("/holidays/import/commit", response_model=HolidayImportCommitResponse, status_code=201)
@@ -248,17 +252,27 @@ async def post_punch(
 
 @router.post("/biometric/push", response_model=BiometricPushResponse)
 async def biometric_push(
-    payload: BiometricPushRequest,
+    request: Request,
     tenant_id: uuid.UUID = Header(..., alias="X-Tenant-ID"),
     api_key: str = Header(..., alias="X-Biometric-Key"),
+    timestamp: str = Header(..., alias="X-Biometric-Timestamp"),
+    signature: str = Header(..., alias="X-Biometric-Signature"),
     session: AsyncSession = Depends(get_platform_db, scope="function"),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> BiometricPushResponse:
+    raw_body = await request.body()
+    payload = BiometricPushRequest.model_validate_json(raw_body)
     await activate_tenant_rls(session, tenant_id=tenant_id)
     return await ingest_biometric_push(
         session=session,
         tenant_id=tenant_id,
         raw_api_key=api_key,
         payload=payload,
+        raw_body=raw_body,
+        timestamp_header=timestamp,
+        signature_header=signature,
+        client_ip=extract_client_ip(request),
+        auth_store=auth_store,
     )
 
 
@@ -414,7 +428,7 @@ async def post_regularization(
 @router.post("/cutoff-lock", response_model=CutoffLockResponse)
 async def post_cutoff_lock(
     payload: CutoffLockRequest,
-    ctx: TenantContext = Depends(require_permission("attendance.edit")),
+    ctx: TenantContext = Depends(require_permission("attendance.approve")),
     session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> CutoffLockResponse:
     return await lock_attendance_cutoff(session=session, ctx=ctx, payload=payload)

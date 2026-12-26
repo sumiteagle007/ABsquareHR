@@ -5,11 +5,13 @@ from __future__ import annotations
 import asyncio
 import calendar
 import csv
+import http.client
 import io
 import ipaddress
 import json
 import secrets
 import socket
+import ssl
 import urllib.error
 import urllib.request
 import uuid
@@ -21,8 +23,11 @@ from urllib.parse import urlparse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.config import settings
+from src.core.csv_safe import write_csv_row
 from src.core.database import TenantContext, activate_tenant_rls
-from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
+from src.core.redis import AuthVersionStore
 from src.core.security import decrypt_secret, encrypt_secret
 from src.employees.models import Employee, EmployeeSensitiveData
 from src.identity.dependencies import load_actor_grants
@@ -623,6 +628,7 @@ async def create_webhook(
     payload: WebhookEndpointCreateRequest,
 ) -> WebhookEndpointResponse:
     checked_url = validate_webhook_target_url(payload.target_url)
+    _assert_webhook_host_resolves_public(checked_url)
     checked_events = validate_webhook_events(payload.subscribed_events)
     raw_signing_key = f"whsec_{secrets.token_urlsafe(28)}"
 
@@ -694,22 +700,56 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def _post_webhook_ping(url: str, body: bytes, signature_header: str) -> str:
-    request = urllib.request.Request(  # noqa: S310
-        url,
-        data=body,
-        method="POST",
-        headers={
-            "Content-Type": "application/json",
-            "X-ABsquareHR-Signature": signature_header,
-            "User-Agent": "ABsquareHR-Webhook/1.0",
-        },
-    )
-    opener = urllib.request.build_opener(_NoRedirect)
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").strip().lower()
+    port = parsed.port or 443
+    path = parsed.path or "/"
+    if parsed.query:
+        path = f"{path}?{parsed.query}"
     try:
-        with opener.open(request, timeout=8) as response:
-            if 200 <= int(response.status) < 300:
-                return "delivered"
-    except (urllib.error.URLError, TimeoutError, ValueError):
+        addrinfo = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror:
+        return "failed"
+    pinned_ip: str | None = None
+    for info in addrinfo:
+        ip_obj = ipaddress.ip_address(info[4][0])
+        if (
+            ip_obj.is_private
+            or ip_obj.is_loopback
+            or ip_obj.is_link_local
+            or ip_obj.is_multicast
+            or ip_obj.is_reserved
+            or ip_obj.is_unspecified
+        ):
+            return "failed"
+        if pinned_ip is None:
+            pinned_ip = str(info[4][0])
+    if pinned_ip is None:
+        return "failed"
+    try:
+        context = ssl.create_default_context()
+        raw_sock = socket.create_connection((pinned_ip, port), timeout=8)
+        tls_sock = context.wrap_socket(raw_sock, server_hostname=host)
+        conn = http.client.HTTPSConnection(host, port, timeout=8, context=context)
+        conn.sock = tls_sock
+        conn.request(
+            "POST",
+            path,
+            body=body,
+            headers={
+                "Host": host,
+                "Content-Type": "application/json",
+                "X-ABsquareHR-Signature": signature_header,
+                "User-Agent": "ABsquareHR-Webhook/1.0",
+            },
+        )
+        response = conn.getresponse()
+        status_code = int(response.status)
+        response.read()
+        conn.close()
+        if 200 <= status_code < 300:
+            return "delivered"
+    except (OSError, TimeoutError, ValueError, ssl.SSLError):
         return "failed"
     return "failed"
 
@@ -896,9 +936,9 @@ async def export_custom_report_csv(
     res = await execute_custom_report(session, ctx, definition_id)
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
-    writer.writerow(res.columns)
+    write_csv_row(writer, res.columns)
     for row in res.rows:
-        writer.writerow([str(row.get(c, "")) for c in res.columns])
+        write_csv_row(writer, [str(row.get(c, "")) for c in res.columns])
     return buf.getvalue()
 
 
@@ -1189,6 +1229,7 @@ async def upsert_sso_provider(
 async def discover_public_sso(
     session: AsyncSession,
     payload: SsoDiscoverRequest,
+    auth_store: AuthVersionStore,
 ) -> SsoDiscoverResponse:
     tenant = (
         await session.execute(
@@ -1220,12 +1261,54 @@ async def discover_public_sso(
         (p for p in providers if domain in set(p.allowed_domains_jsonb or [])),
         providers[0],
     )
-    auth_url, state = build_sso_authorization_url(
+    redirect_uri = payload.redirect_uri.strip()
+    allowed_redirects = {
+        f"{settings.public_app_url.rstrip('/')}/login",
+        f"{settings.public_app_url.rstrip('/')}/auth/sso/callback",
+    }
+    if settings.app_env.strip().lower() in {"development", "dev", "test", "local"}:
+        allowed_redirects.update(
+            {
+                "http://localhost:3000/login",
+                "http://127.0.0.1:3000/login",
+                "http://localhost:3001/login",
+                "http://localhost:3000/auth/sso/callback",
+                "http://127.0.0.1:3000/auth/sso/callback",
+                "http://localhost:3001/auth/sso/callback",
+                "http://127.0.0.1:3001/auth/sso/callback",
+                "http://localhost:3002/auth/sso/callback",
+                "http://127.0.0.1:3002/auth/sso/callback",
+            }
+        )
+    if redirect_uri not in allowed_redirects:
+        raise ForbiddenError(
+            "SSO redirect URI is not on the allowlist.",
+            code="SSO_REDIRECT_BLOCKED",
+        )
+    auth_url, state, nonce, code_verifier = build_sso_authorization_url(
         authorization_endpoint=matched.authorization_endpoint,
         client_id=matched.client_id,
-        redirect_uri=payload.redirect_uri.strip(),
+        redirect_uri=redirect_uri,
         email=email_str,
         allowed_domains=list(matched.allowed_domains_jsonb or []),
+    )
+    if matched.provider_type == "saml2":
+        raise ForbiddenError(
+            "SAML sign-in is not available. Configure an OIDC provider.",
+            code="SSO_SAML_UNSUPPORTED",
+        )
+    await auth_store.store_sso_state(
+        state,
+        json.dumps(
+            {
+                "tenant_id": str(tenant.id),
+                "provider_id": str(matched.id),
+                "email": email_str,
+                "redirect_uri": redirect_uri,
+                "nonce": nonce,
+                "code_verifier": code_verifier,
+            }
+        ),
     )
     return SsoDiscoverResponse(
         provider_type=matched.provider_type,
@@ -1233,4 +1316,102 @@ async def discover_public_sso(
         enforce_sso_only=matched.enforce_sso_only,
         authorization_url=auth_url,
         state=state,
+    )
+
+
+def _fetch_oidc_discovery(issuer_url: str) -> dict[str, Any]:
+    checked = validate_webhook_target_url(issuer_url.rstrip("/") + "/.well-known/openid-configuration")
+    _assert_webhook_host_resolves_public(checked)
+    request = urllib.request.Request(checked, method="GET", headers={"Accept": "application/json"})  # noqa: S310
+    opener = urllib.request.build_opener(_NoRedirect)
+    with opener.open(request, timeout=8) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    if not isinstance(payload, dict):
+        raise ForbiddenError("OIDC discovery document is invalid.", code="SSO_DISCOVERY_INVALID")
+    return payload
+
+
+async def complete_public_sso(
+    session: AsyncSession,
+    auth_store: AuthVersionStore,
+    *,
+    code: str,
+    state: str,
+) -> tuple[Any, str | None]:
+    """Exchange an OIDC authorization code and mint a workspace session."""
+    import httpx
+    import jwt
+    from jwt import PyJWKClient
+
+    from src.identity.service import complete_federated_login
+
+    raw_state = await auth_store.pop_sso_state(state)
+    if raw_state is None:
+        raise UnauthorizedError("SSO state is invalid or expired.", code="SSO_STATE_INVALID")
+    stored = json.loads(raw_state)
+    tenant_id = uuid.UUID(str(stored["tenant_id"]))
+    provider_id = uuid.UUID(str(stored["provider_id"]))
+    await activate_tenant_rls(session, tenant_id=tenant_id)
+    provider = (
+        await session.execute(
+            select(SsoIdentityProvider).where(
+                SsoIdentityProvider.tenant_id == tenant_id,
+                SsoIdentityProvider.id == provider_id,
+                SsoIdentityProvider.is_active.is_(True),
+                SsoIdentityProvider.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if provider is None:
+        raise UnauthorizedError("SSO provider is not available.", code="SSO_PROVIDER_UNAVAILABLE")
+
+    discovery = await asyncio.to_thread(_fetch_oidc_discovery, provider.issuer_url)
+    token_endpoint = str(discovery.get("token_endpoint") or "")
+    jwks_uri = str(discovery.get("jwks_uri") or "")
+    issuer = str(discovery.get("issuer") or provider.issuer_url)
+    validate_webhook_target_url(token_endpoint)
+    validate_webhook_target_url(jwks_uri)
+    _assert_webhook_host_resolves_public(token_endpoint)
+    _assert_webhook_host_resolves_public(jwks_uri)
+
+    client_secret = decrypt_secret(provider.client_secret_enc)
+    async with httpx.AsyncClient(timeout=8.0, follow_redirects=False) as client:
+        token_response = await client.post(
+            token_endpoint,
+            data={
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": stored["redirect_uri"],
+                "client_id": provider.client_id,
+                "client_secret": client_secret,
+                "code_verifier": stored["code_verifier"],
+            },
+            headers={"Accept": "application/json"},
+        )
+    if token_response.status_code >= 400:
+        raise UnauthorizedError("SSO token exchange failed.", code="SSO_TOKEN_EXCHANGE_FAILED")
+    token_payload = token_response.json()
+    id_token = str(token_payload.get("id_token") or "")
+    if not id_token:
+        raise UnauthorizedError("SSO identity token is missing.", code="SSO_ID_TOKEN_MISSING")
+
+    jwk_client = PyJWKClient(jwks_uri)
+    signing_key = await asyncio.to_thread(jwk_client.get_signing_key_from_jwt, id_token)
+    claims = jwt.decode(
+        id_token,
+        signing_key.key,
+        algorithms=["RS256", "RS384", "RS512", "ES256"],
+        audience=provider.client_id,
+        issuer=issuer,
+    )
+    if str(claims.get("nonce") or "") != str(stored["nonce"]):
+        raise UnauthorizedError("SSO nonce mismatch.", code="SSO_NONCE_MISMATCH")
+    email = str(claims.get("email") or "").strip().lower()
+    if email != str(stored["email"]).strip().lower():
+        raise UnauthorizedError("SSO email does not match the sign-in request.", code="SSO_EMAIL_MISMATCH")
+    return await complete_federated_login(
+        session=session,
+        auth_store=auth_store,
+        email=email,
+        tenant_id=tenant_id,
     )
