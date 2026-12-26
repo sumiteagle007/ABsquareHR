@@ -110,6 +110,15 @@ export default function PlatformConsolePage() {
             onClick={async () => {
               await platformFetch("/platform/auth/logout", { method: "POST" });
               writePlatformAccessToken(null);
+              try {
+                await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1"}/auth/logout`, {
+                  method: "POST",
+                  credentials: "include",
+                });
+              } catch {
+                // Console sign-out still continues if the workspace session is already gone.
+              }
+              setToken(null);
               router.replace("/platform/login");
             }}
           >

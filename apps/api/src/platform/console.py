@@ -44,7 +44,7 @@ from src.platform.schemas import (
     TenantSignupRequest,
     TenantSignupResponse,
 )
-from src.platform.service import signup_tenant
+from src.platform.service import retired_workspace_slug, signup_tenant
 
 logger = logging.getLogger(__name__)
 
@@ -486,6 +486,8 @@ async def delete_console_workspace(
     tenant.status = DELETED_TENANT_STATUS
     tenant.deleted_at = datetime.now(UTC)
     tenant.updated_at = tenant.deleted_at
+    # Free the public slug so the founder can recreate a workspace with the same URL.
+    tenant.slug = retired_workspace_slug(tenant.slug, tenant.id)
     await _revoke_tenant_sessions(session, auth_store, tenant.id)
     await activate_tenant_rls(session, tenant_id=tenant.id)
     await write_audit_log(

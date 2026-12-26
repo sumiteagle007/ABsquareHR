@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import uuid
+
 from fastapi.testclient import TestClient
 
 from src.identity.models import Identity
 from src.main import app
 from src.platform.console import founder_email, is_founder_identity
+from src.platform.service import retired_workspace_slug
 
 
 def test_public_signup_requires_founder_session() -> None:
@@ -54,3 +57,14 @@ def test_only_configured_founder_email_is_treated_as_founder() -> None:
     )
     assert is_founder_identity(founder) is True
     assert is_founder_identity(other) is False
+
+
+def test_deleted_workspace_slug_is_rewritten_within_column_limit() -> None:
+    tenant_id = uuid.UUID("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
+    rewritten = retired_workspace_slug("browser-console", tenant_id)
+    assert rewritten == "browser-console-deleted-aaaaaaaabbbbccccddddeeeeeeeeeeee"
+    assert rewritten != "browser-console"
+    long_slug = "a" * 100
+    truncated = retired_workspace_slug(long_slug, tenant_id)
+    assert len(truncated) == 100
+    assert truncated.endswith("-deleted-aaaaaaaabbbbccccddddeeeeeeeeeeee")

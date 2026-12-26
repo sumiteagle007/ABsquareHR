@@ -31,6 +31,14 @@ from src.platform.schemas import (
     TenantSignupVerifyRequest,
 )
 
+DELETED_SLUG_MARKER = "-deleted-"
+
+
+def retired_workspace_slug(slug: str, tenant_id: uuid.UUID) -> str:
+    """Rewrite a deleted workspace slug so the original public URL can be reused."""
+    suffix = f"{DELETED_SLUG_MARKER}{tenant_id.hex}"
+    return f"{slug[: 100 - len(suffix)]}{suffix}"
+
 
 async def signup_tenant(
     *,
@@ -44,10 +52,14 @@ async def signup_tenant(
         await session.execute(select(Tenant).where(Tenant.slug == payload.company_slug))
     ).scalar_one_or_none()
     if existing_slug is not None:
-        raise ConflictError(
-            "Unable to create this workspace. Check the details or sign in.",
-            code="SIGNUP_UNAVAILABLE",
-        )
+        if existing_slug.deleted_at is not None or existing_slug.status == "deleted":
+            existing_slug.slug = retired_workspace_slug(existing_slug.slug, existing_slug.id)
+            await session.flush()
+        else:
+            raise ConflictError(
+                "Unable to create this workspace. Check the details or sign in.",
+                code="SIGNUP_UNAVAILABLE",
+            )
 
     plan = (
         await session.execute(
