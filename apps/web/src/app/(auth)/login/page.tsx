@@ -18,7 +18,7 @@ import { BrandLogo } from "@/components/brand/logo";
 const loginSchema = z.object({
   email: z.string().email("Enter a valid work email address."),
   password: z.string().min(8, "Password must be at least 8 characters."),
-  tenant_slug: z.string().optional(),
+  tenant_slug: z.string().trim().min(1, "Enter the workspace ID or name."),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -133,7 +133,7 @@ export default function LoginPage() {
         body: JSON.stringify({
           email: values.email,
           password: values.password,
-          tenant_slug: values.tenant_slug?.trim() || undefined,
+          tenant_slug: values.tenant_slug.trim(),
         }),
       });
       await handleAuthResult(res);
@@ -171,7 +171,7 @@ export default function LoginPage() {
         body: JSON.stringify({
           email: values.email,
           password: values.password,
-          tenant_slug: selectedSlug || values.tenant_slug?.trim() || undefined,
+          tenant_slug: selectedSlug || values.tenant_slug.trim(),
           role_code: roleCode,
         }),
       });
@@ -282,10 +282,10 @@ export default function LoginPage() {
             <BrandLogo href="/" priority className="h-12" />
           </div>
           <h1 className="mt-4 text-[24px] font-semibold tracking-tight text-[var(--absquare-text-primary)]">
-            Sign in to ABsquareHR
+            Employee login
           </h1>
           <p className="mt-1 text-[14px] text-[var(--absquare-text-secondary)]">
-            Compliance-ready HR &amp; Payroll for growing SMEs
+            Enter your work email, password, and workspace ID or name.
           </p>
         </div>
 
@@ -307,7 +307,7 @@ export default function LoginPage() {
                 type="email"
                 required
                 autoComplete="email"
-                placeholder="founder@acmeservices.in"
+                placeholder="name@company.com"
                 error={errors.email?.message}
                 {...register("email")}
               />
@@ -333,9 +333,11 @@ export default function LoginPage() {
                 </button>
               </div>
               <Input
-                label="Workspace Slug (Optional)"
-                placeholder="acme-india"
-                helperText="Leave blank to choose from your linked workspaces."
+                label="Workspace ID/name"
+                required
+                placeholder="Workspace ID or name"
+                helperText="The workspace slug is the workspace ID. You can also enter the workspace name."
+                error={errors.tenant_slug?.message}
                 {...register("tenant_slug")}
               />
               <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
@@ -350,7 +352,7 @@ export default function LoginPage() {
                   const values = getValues();
                   const slug = values.tenant_slug?.trim();
                   if (!values.email || !slug) {
-                    setServerError("Enter your work email and workspace slug to use SSO.");
+                    setServerError("Enter your work email and workspace ID or name to use SSO.");
                     return;
                   }
                   try {
@@ -480,7 +482,7 @@ export default function LoginPage() {
                 label="Work Email"
                 type="email"
                 required
-                placeholder="founder@acmeservices.in"
+                placeholder="name@company.com"
                 value={resetEmail}
                 onChange={(e) => setResetEmail(e.target.value)}
               />
@@ -546,9 +548,14 @@ export default function LoginPage() {
         </Card>
 
         <p className="text-center text-[13px] text-[var(--absquare-text-secondary)]">
-          New company?{" "}
+          Need to verify a new workspace email?{" "}
           <Link href="/signup" className="font-medium text-[var(--absquare-brand)] hover:underline">
-            Create your SME workspace
+            Enter the verification code
+          </Link>
+        </p>
+        <p className="text-center text-[13px] text-[var(--absquare-text-secondary)]">
+          <Link href="/" className="font-medium text-[var(--absquare-brand)] hover:underline">
+            Back to sign-in options
           </Link>
         </p>
       </div>

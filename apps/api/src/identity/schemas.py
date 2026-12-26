@@ -11,7 +11,7 @@ from pydantic import BaseModel, EmailStr, Field
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
-    tenant_slug: str | None = None
+    tenant_slug: str = Field(min_length=1, max_length=200)
     role_code: str | None = Field(default=None, max_length=64)
 
 
@@ -110,3 +110,4 @@ class AuthMeResponse(BaseModel):
     workspaces: list[WorkspaceSummary]
     setup_checklist: list[SetupChecklistItem]
     server_time_utc: datetime
+    platform_session: bool = False

@@ -30,6 +30,8 @@ def test_openapi_schema_exports_sprint1_routes() -> None:
         "/api/v1/auth/me",
         "/api/v1/platform/plans",
         "/api/v1/platform/signup",
+        "/api/v1/platform/auth/login",
+        "/api/v1/platform/console/workspaces",
         "/api/v1/support-access",
         "/api/v1/org/branches",
         "/api/v1/org/departments",

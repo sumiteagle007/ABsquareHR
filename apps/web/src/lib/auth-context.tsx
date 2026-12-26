@@ -56,6 +56,7 @@ export interface AuthMe {
   workspaces: WorkspaceSummary[];
   setup_checklist: SetupChecklistItem[];
   server_time_utc: string;
+  platform_session?: boolean;
 }
 
 interface AuthContextValue {

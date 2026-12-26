@@ -31,6 +31,7 @@ class TenantContext:
     auth_version: int
     support_grant_id: uuid.UUID | None = None
     active_role: str | None = None
+    platform_admin: bool = False
 
 
 _engine: AsyncEngine | None = None

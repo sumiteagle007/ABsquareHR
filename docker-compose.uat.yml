@@ -88,6 +88,8 @@ services:
       S3_UPLOAD_BUCKET: ${S3_UPLOAD_BUCKET:-}
       S3_REGION: ${S3_REGION:-ap-south-1}
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://hrms.joinabsquare.com}
+      PLATFORM_FOUNDER_EMAIL: ${PLATFORM_FOUNDER_EMAIL:-sumit.chowdhary@spekkatech.com}
+      PLATFORM_FOUNDER_PASSWORD: ${PLATFORM_FOUNDER_PASSWORD:-}
 
   worker:
     build:

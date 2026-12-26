@@ -20,7 +20,7 @@ from decimal import Decimal
 from typing import Any
 from urllib.parse import urlparse
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import settings
@@ -1226,19 +1226,50 @@ async def upsert_sso_provider(
     )
 
 
+async def _resolve_public_workspace(session: AsyncSession, identifier: str) -> Tenant | None:
+    """Resolve a workspace by slug, UUID, or unique name for public SSO discovery."""
+    raw = identifier.strip()
+    if not raw:
+        return None
+    lowered = raw.lower()
+    try:
+        tenant_id = uuid.UUID(raw)
+    except ValueError:
+        tenant_id = None
+    if tenant_id is not None:
+        tenant = (
+            await session.execute(
+                select(Tenant).where(Tenant.id == tenant_id, Tenant.deleted_at.is_(None))
+            )
+        ).scalar_one_or_none()
+        if tenant is not None:
+            return tenant
+    tenant = (
+        await session.execute(
+            select(Tenant).where(Tenant.slug == lowered, Tenant.deleted_at.is_(None))
+        )
+    ).scalar_one_or_none()
+    if tenant is not None:
+        return tenant
+    matches = (
+        await session.execute(
+            select(Tenant).where(
+                func.lower(Tenant.name) == lowered,
+                Tenant.deleted_at.is_(None),
+            )
+        )
+    ).scalars().all()
+    if len(matches) == 1:
+        return matches[0]
+    return None
+
+
 async def discover_public_sso(
     session: AsyncSession,
     payload: SsoDiscoverRequest,
     auth_store: AuthVersionStore,
 ) -> SsoDiscoverResponse:
-    tenant = (
-        await session.execute(
-            select(Tenant).where(
-                Tenant.slug == payload.tenant_slug.strip().lower(),
-                Tenant.deleted_at.is_(None),
-            )
-        )
-    ).scalar_one_or_none()
+    tenant = await _resolve_public_workspace(session, payload.tenant_slug)
     if tenant is None:
         raise NotFoundError("Workspace not found.")
 

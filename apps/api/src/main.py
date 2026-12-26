@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Awaitable, Callable
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -36,6 +37,30 @@ from src.reports.router import router as reports_router
 from src.workflows.router import router as workflows_router
 
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Provision the founder console account when the database is reachable."""
+    try:
+        factory = get_session_factory()
+        async with factory() as session:
+            async with session.begin():
+                bind = session.get_bind()
+                if bind.dialect.name == "postgresql":
+                    await session.execute(
+                        text("SELECT set_config('app.identity_auth_lookup', 'on', true)")
+                    )
+                from src.platform.console import ensure_platform_founder
+
+                await ensure_platform_founder(session)
+    except Exception:
+        if settings.app_env.strip().lower() not in {"development", "dev", "test", "local"}:
+            raise
+        import logging
+
+        logging.getLogger(__name__).exception("Platform founder bootstrap skipped.")
+    yield
+
+
 def create_app() -> FastAPI:
     """Construct and configure the ABsquareHR FastAPI modular monolith."""
     docs_enabled = settings.app_env.strip().lower() in {"development", "dev", "test", "local"}
@@ -46,6 +71,7 @@ def create_app() -> FastAPI:
         docs_url="/docs" if docs_enabled else None,
         redoc_url="/redoc" if docs_enabled else None,
         openapi_url="/openapi.json" if docs_enabled else None,
+        lifespan=lifespan,
     )
     app.openapi_version = "3.1.0"
 
@@ -76,7 +102,9 @@ def create_app() -> FastAPI:
         except Exception:
             strict = settings.app_env.strip().lower() not in {"development", "dev", "test", "local"}
             if strict and (
-                request.url.path.startswith("/api/v1/auth") or request.url.path.endswith("/signup")
+                request.url.path.startswith("/api/v1/auth")
+                or request.url.path.startswith("/api/v1/platform/auth")
+                or request.url.path.endswith("/signup")
             ):
                 return Response(
                     content='{"code":"RATE_LIMIT_UNAVAILABLE","message":"Request throttling is unavailable."}',
@@ -85,7 +113,11 @@ def create_app() -> FastAPI:
                 )
             return await call_next(request)
         path = request.url.path
-        if path.startswith("/api/v1/auth") or path.endswith("/signup"):
+        if (
+            path.startswith("/api/v1/auth")
+            or path.startswith("/api/v1/platform/auth")
+            or path.endswith("/signup")
+        ):
             limit = 120
         elif "/public/" in path:
             limit = 60

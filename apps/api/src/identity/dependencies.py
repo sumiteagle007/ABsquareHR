@@ -50,6 +50,7 @@ async def get_current_context(
     support_grant_id = uuid.UUID(str(support_grant_raw)) if support_grant_raw else None
     role_raw = payload.get("role")
     active_role = str(role_raw).strip().lower() if role_raw else None
+    platform_admin = bool(payload.get("padmin"))
 
     # Sub-second revocation check against Redis auth_version. Fail closed if Redis is down.
     try:
@@ -73,6 +74,7 @@ async def get_current_context(
         auth_version=token_av,
         support_grant_id=support_grant_id,
         active_role=active_role,
+        platform_admin=platform_admin,
     )
 
 
@@ -103,6 +105,37 @@ async def get_tenant_db(
                 support_grant_id=ctx.support_grant_id,
             )
             await activate_identity_rls(session, identity_id=ctx.identity_id)
+            if ctx.platform_admin:
+                from src.platform.console import is_founder_identity
+                from src.platform.models import Tenant
+
+                founder = (
+                    await session.execute(select(Identity).where(Identity.id == ctx.identity_id))
+                ).scalar_one_or_none()
+                if not is_founder_identity(founder) or founder is None or not founder.mfa_enabled:
+                    raise ForbiddenError(
+                        "Only the platform founder may manage this workspace.",
+                        code="PLATFORM_FOUNDER_REQUIRED",
+                    )
+                tenant = (
+                    await session.execute(select(Tenant).where(Tenant.id == ctx.tenant_id))
+                ).scalar_one_or_none()
+                if tenant is None or tenant.deleted_at is not None or tenant.status == "deleted":
+                    raise UnauthorizedError("This workspace is no longer available.")
+                yield session
+                return
+
+            from src.platform.models import Tenant
+
+            tenant = (
+                await session.execute(select(Tenant).where(Tenant.id == ctx.tenant_id))
+            ).scalar_one_or_none()
+            if tenant is None or tenant.deleted_at is not None or tenant.status in {"disabled", "deleted"}:
+                raise UnauthorizedError(
+                    "This workspace is disabled. Contact the platform founder.",
+                    code="WORKSPACE_DISABLED",
+                )
+
             if ctx.support_grant_id is not None:
                 # BUG-110: Platform Super Admin consented support session (grant validated in activate_tenant_rls)
                 sup_ident = (
@@ -162,6 +195,17 @@ async def load_actor_grants(
     ctx: TenantContext,
 ) -> list[RoleGrantTuple]:
     """Load all (role, data_scope) tuples for the authenticated membership or active support grant."""
+    if ctx.platform_admin:
+        owner_tpl = next(t for t in DEFAULT_ROLE_TEMPLATES if t.code == "company_owner")
+        return [
+            RoleGrantTuple(
+                role_code="company_owner",
+                permissions=frozenset(owner_tpl.permissions),
+                sensitive_flags=frozenset(owner_tpl.sensitive_flags),
+                data_scope=DataScope.TENANT_ALL,
+            )
+        ]
+
     if ctx.support_grant_id is not None:
         from src.platform.models import SupportAccessGrant
 
