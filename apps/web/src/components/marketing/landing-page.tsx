@@ -35,36 +35,36 @@ export function LandingPage() {
         <div className="pointer-events-none absolute -right-24 top-24 h-72 w-[42rem] rotate-[-18deg] rounded-full bg-gradient-to-r from-cyan-300/0 via-[#00A8D8]/35 to-[#F04419]/0 blur-2xl" />
         <div className="pointer-events-none absolute -left-16 bottom-0 h-56 w-[36rem] rotate-[12deg] rounded-full bg-gradient-to-r from-[#F04419]/0 via-[#FF7448]/25 to-[#00A8D8]/0 blur-2xl" />
 
-        <header className="relative z-10 mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-8">
+        <header className="relative z-10 mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8 sm:py-5">
           <span className="rounded-2xl bg-white px-3 py-1.5 shadow-lg shadow-indigo-950/20">
             <BrandLogo href="/" priority className="h-9 sm:h-10" />
           </span>
         </header>
 
-        <section className="relative z-10 mx-auto max-w-6xl px-5 pb-20 pt-8 sm:px-8 lg:pt-12">
+        <section className="relative z-10 mx-auto max-w-6xl px-5 pb-16 pt-4 sm:px-8 sm:pb-20 sm:pt-8 lg:pt-12">
           <p className="text-sm font-medium uppercase tracking-[0.22em] text-[#FF7448]">
             ABsquare Solutions Pvt Ltd
           </p>
-          <h1 className="mt-4 max-w-2xl text-4xl font-semibold tracking-tight text-white sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]">
+          <h1 className="mt-3 max-w-2xl text-4xl font-semibold tracking-tight text-white sm:mt-4 sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]">
             Choose how you sign in
           </h1>
-          <p className="mt-5 max-w-2xl text-base leading-7 text-slate-200 sm:text-lg">
+          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-200 sm:mt-5 sm:text-lg">
             Employees, HR, and managers open a workspace with its ID or name. The platform owner
             uses a separate console to manage every workspace.
           </p>
 
-          <div className="mt-10 grid gap-4 md:grid-cols-2">
+          <div className="mt-6 grid gap-4 sm:mt-10 md:grid-cols-2">
             <Link
               href="/login"
-              className="group rounded-[28px] border border-white/10 bg-white/5 p-6 shadow-2xl shadow-indigo-950/40 backdrop-blur-md transition hover:border-white/25 hover:bg-white/10"
+              className="group rounded-[28px] border border-white/10 bg-white/5 p-5 shadow-2xl shadow-indigo-950/40 backdrop-blur-md transition hover:border-white/25 hover:bg-white/10 sm:p-6"
             >
               <p className="text-sm font-medium text-cyan-100">Workspace access</p>
-              <h2 className="mt-3 text-2xl font-semibold tracking-tight">Employee login</h2>
-              <p className="mt-3 text-sm leading-6 text-indigo-50/90">
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:mt-3">Employee login</h2>
+              <p className="mt-2 text-sm leading-6 text-indigo-50/90 sm:mt-3">
                 Sign in with your work email, password, and the workspace ID or name. The workspace
                 slug is the workspace ID.
               </p>
-              <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white">
+              <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-white sm:mt-6">
                 Continue to employee login
                 <ArrowRight size={16} aria-hidden="true" className="transition group-hover:translate-x-0.5" />
               </span>
@@ -72,15 +72,15 @@ export function LandingPage() {
 
             <Link
               href="/platform/login"
-              className="group rounded-[28px] border border-white/10 bg-white p-6 text-[#071426] shadow-2xl shadow-indigo-950/40 transition hover:bg-[#fff8f2]"
+              className="group rounded-[28px] border border-white/10 bg-white p-5 text-[#071426] shadow-2xl shadow-indigo-950/40 transition hover:bg-[#fff8f2] sm:p-6"
             >
               <p className="text-sm font-medium text-[#F04419]">Platform administration</p>
-              <h2 className="mt-3 text-2xl font-semibold tracking-tight">Platform owner login</h2>
-              <p className="mt-3 text-sm leading-6 text-slate-600">
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:mt-3">Platform owner login</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600 sm:mt-3">
                 Sign in as the ABsquareHR platform owner to create, enable, disable, and manage
                 workspaces.
               </p>
-              <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#071426]">
+              <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#071426] sm:mt-6">
                 Continue to platform owner login
                 <ArrowRight size={16} aria-hidden="true" className="transition group-hover:translate-x-0.5" />
               </span>

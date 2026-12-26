@@ -307,7 +307,7 @@ export default function LoginPage() {
                 type="email"
                 required
                 autoComplete="email"
-                placeholder="founder@acmeservices.in"
+                placeholder="name@company.com"
                 error={errors.email?.message}
                 {...register("email")}
               />
@@ -482,7 +482,7 @@ export default function LoginPage() {
                 label="Work Email"
                 type="email"
                 required
-                placeholder="founder@acmeservices.in"
+                placeholder="name@company.com"
                 value={resetEmail}
                 onChange={(e) => setResetEmail(e.target.value)}
               />
