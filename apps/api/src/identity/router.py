@@ -83,7 +83,7 @@ async def login(
         auth_store=auth_store,
         email=payload.email,
         password=payload.password,
-        tenant_slug=payload.tenant_slug,
+        tenant_slug=payload.tenant_slug.strip(),
         role_code=payload.role_code,
         client_ip=_extract_client_ip(request),
     )

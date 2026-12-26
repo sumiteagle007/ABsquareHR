@@ -101,6 +101,29 @@ def account_choices(role_codes: list[str]) -> list[AccountChoice]:
     ]
 
 
+def match_workspace_identifier(
+    workspaces: list[WorkspaceSummary], identifier: str
+) -> WorkspaceSummary | None:
+    """Match a workspace by slug, UUID, or exact name among the caller's memberships."""
+    raw = identifier.strip()
+    if not raw:
+        return None
+    lowered = raw.lower()
+    compact = lowered.replace("-", "")
+    name_matches: list[WorkspaceSummary] = []
+    for workspace in workspaces:
+        if workspace.tenant_slug.lower() == lowered:
+            return workspace
+        tenant_id = str(workspace.tenant_id).lower()
+        if tenant_id == lowered or tenant_id.replace("-", "") == compact:
+            return workspace
+        if workspace.tenant_name.strip().lower() == lowered:
+            name_matches.append(workspace)
+    if len(name_matches) == 1:
+        return name_matches[0]
+    return None
+
+
 def resolve_requested_role(role_codes: list[str], requested: str | None) -> str | None:
     """Return the chosen account, or None when the caller must pick among several."""
     accounts = selectable_account_roles(role_codes)
@@ -301,7 +324,7 @@ async def login_with_password(
     auth_store: AuthVersionStore,
     email: str,
     password: str,
-    tenant_slug: str | None,
+    tenant_slug: str,
     role_code: str | None = None,
     client_ip: str = "unknown",
 ) -> tuple[AuthTokenResponse, str | None]:
@@ -355,27 +378,9 @@ async def login_with_password(
     if not workspaces:
         raise ForbiddenError("No active company workspace found for this account.", code="NO_WORKSPACE")
 
-    selected: WorkspaceSummary | None = None
-    if tenant_slug:
-        selected = next((w for w in workspaces if w.tenant_slug == tenant_slug), None)
-        if selected is None:
-            raise ForbiddenError("You do not belong to the requested workspace.", code="WORKSPACE_NOT_FOUND")
-    elif len(workspaces) == 1:
-        selected = workspaces[0]
-
+    selected = match_workspace_identifier(workspaces, tenant_slug)
     if selected is None:
-        # Multi-tenant user picks a workspace; issue challenge token to complete switch cleanly
-        challenge = await _issue_bound_mfa_challenge(
-            auth_store, identity_id=identity.id, tenant_id=None
-        )
-        return (
-            AuthTokenResponse(
-                status="select_workspace",
-                mfa_challenge_token=challenge,
-                workspaces=workspaces,
-            ),
-            None,
-        )
+        raise ForbiddenError("You do not belong to the requested workspace.", code="WORKSPACE_NOT_FOUND")
 
     active_role = resolve_requested_role(selected.role_codes, role_code)
     if active_role is None and len(selectable_account_roles(selected.role_codes)) > 1:

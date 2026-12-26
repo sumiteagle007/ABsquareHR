@@ -119,7 +119,7 @@ jobs:
           import json, urllib.request, pyotp
           req = urllib.request.Request(
               "http://127.0.0.1:8000/api/v1/auth/login",
-              data=json.dumps({"email":"hr@acmeindia.in","password":"ABsquareCI@2026"}).encode(),
+              data=json.dumps({"email":"hr@acmeindia.in","password":"ABsquareCI@2026","tenant_slug":"acme-india"}).encode(),
               headers={"Content-Type":"application/json"},
               method="POST",
           )

@@ -7,6 +7,8 @@ import uuid
 from fastapi.testclient import TestClient
 
 from src.identity.models import Identity
+from src.identity.schemas import WorkspaceSummary
+from src.identity.service import match_workspace_identifier
 from src.main import app
 from src.platform.console import founder_email, is_founder_identity
 from src.platform.service import retired_workspace_slug
@@ -38,6 +40,31 @@ def test_platform_login_rejects_empty_body() -> None:
     client = TestClient(app)
     response = client.post("/api/v1/platform/auth/login", json={})
     assert response.status_code == 422
+
+
+def test_employee_login_requires_workspace_identifier() -> None:
+    client = TestClient(app)
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"email": "employee@acmeindia.in", "password": "ABsquareUAT#2026"},
+    )
+    assert response.status_code == 422
+
+
+def test_workspace_identifier_matches_slug_name_or_id() -> None:
+    tenant_id = uuid.UUID("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
+    workspace = WorkspaceSummary(
+        tenant_id=tenant_id,
+        tenant_slug="acme-india",
+        tenant_name="Acme Technologies India Pvt Ltd",
+        membership_id=uuid.UUID("bbbbbbbb-cccc-dddd-eeee-ffffffffffff"),
+        role_codes=["employee"],
+        requires_mfa=False,
+    )
+    assert match_workspace_identifier([workspace], "acme-india") is workspace
+    assert match_workspace_identifier([workspace], "Acme Technologies India Pvt Ltd") is workspace
+    assert match_workspace_identifier([workspace], str(tenant_id)) is workspace
+    assert match_workspace_identifier([workspace], "other-workspace") is None
 
 
 def test_only_configured_founder_email_is_treated_as_founder() -> None:

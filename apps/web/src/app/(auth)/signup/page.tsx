@@ -102,7 +102,7 @@ export default function SignupPage() {
         <p className="text-center text-[13px] text-[var(--absquare-text-secondary)]">
           Already have a workspace?{" "}
           <Link href="/login" className="font-medium text-[var(--absquare-brand)] hover:underline">
-            Sign in
+            Employee login
           </Link>
         </p>
       </div>

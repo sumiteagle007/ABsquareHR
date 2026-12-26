@@ -166,7 +166,7 @@ export default function PlatformConsolePage() {
               }}
             >
               <Input label="Company name" required value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} />
-              <Input label="Workspace slug" required value={form.company_slug} onChange={(e) => setForm({ ...form, company_slug: e.target.value })} />
+              <Input label="Workspace ID/name" required value={form.company_slug} onChange={(e) => setForm({ ...form, company_slug: e.target.value })} />
               <Input label="Owner name" required value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} />
               <Input label="Owner email" type="email" required value={form.owner_email} onChange={(e) => setForm({ ...form, owner_email: e.target.value })} />
               <Input label="Owner password" type="password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ShieldWarning } from "@phosphor-icons/react";
 import { BrandLogo } from "@/components/brand/logo";
@@ -46,7 +47,7 @@ export default function PlatformLoginPage() {
           <div className="mb-4 flex justify-center">
             <BrandLogo href="/" priority className="h-12" />
           </div>
-          <h1 className="text-[24px] font-semibold tracking-tight">Platform console</h1>
+          <h1 className="text-[24px] font-semibold tracking-tight">Platform owner login</h1>
           <p className="mt-1 text-[14px] text-[var(--absquare-text-secondary)]">
             Founder sign-in for workspace administration.
           </p>
@@ -155,6 +156,11 @@ export default function PlatformLoginPage() {
             </form>
           )}
         </Card>
+        <p className="text-center text-[13px] text-[var(--absquare-text-secondary)]">
+          <Link href="/" className="font-medium text-[var(--absquare-brand)] hover:underline">
+            Back to sign-in options
+          </Link>
+        </p>
       </div>
     </main>
   );
