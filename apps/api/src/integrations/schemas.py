@@ -217,3 +217,8 @@ class SsoDiscoverResponse(BaseModel):
     enforce_sso_only: bool
     authorization_url: str
     state: str
+
+
+class SsoCallbackRequest(BaseModel):
+    code: str = Field(..., min_length=4, max_length=2048)
+    state: str = Field(..., min_length=8, max_length=256)

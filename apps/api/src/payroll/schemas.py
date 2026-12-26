@@ -207,6 +207,7 @@ class Stage1UnlockRequest(BaseModel):
 
 class FinalizeStage2Request(BaseModel):
     password_protect_pdfs: bool = True
+    mfa_code: str = Field(..., min_length=6, max_length=8)
 
 
 class HoldReleaseBatchRequest(BaseModel):

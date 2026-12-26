@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import csv
 import hashlib
 import hmac
@@ -16,6 +17,7 @@ from typing import Any
 from urllib.parse import urlencode, urlparse
 from xml.sax.saxutils import escape as xml_escape
 
+from src.core.csv_safe import write_csv_row
 from src.core.exceptions import ConflictError, ForbiddenError, ValidationError
 from src.integrations.schemas import JournalVoucherLine
 
@@ -254,7 +256,7 @@ def render_zoho_books_jv_csv(
     """Render Zoho Books Manual Journal CSV import format."""
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
-    writer.writerow(
+    write_csv_row(writer, 
         [
             "Journal Date",
             "Reference Number",
@@ -269,7 +271,7 @@ def render_zoho_books_jv_csv(
     for ln in lines:
         debit_str = f"{ln.amount:.2f}" if ln.entry_side == "debit" else "0.00"
         credit_str = f"{ln.amount:.2f}" if ln.entry_side == "credit" else "0.00"
-        writer.writerow(
+        write_csv_row(writer, 
             [
                 dt_iso,
                 voucher_number,
@@ -499,7 +501,7 @@ def validate_api_key_scopes(
 def mint_scoped_api_key() -> tuple[str, str, str]:
     """Generate `(raw_key, key_prefix, sha256_hash)` for a new Public REST API key."""
     random_part = secrets.token_urlsafe(32)
-    raw_key = f"khr_live_{random_part}"
+    raw_key = f"absq_live_{random_part}"
     prefix = raw_key[:16]
     key_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
     return raw_key, prefix, key_hash
@@ -559,7 +561,7 @@ def build_sso_authorization_url(
     redirect_uri: str,
     email: str,
     allowed_domains: list[str],
-) -> tuple[str, str]:
+) -> tuple[str, str, str, str]:
     """Validate user email domain against IdP allowlist and construct state-bound OIDC redirect URL."""
     validate_webhook_target_url(authorization_endpoint)
     domain = email.strip().lower().split("@")[-1]
@@ -572,6 +574,9 @@ def build_sso_authorization_url(
 
     state = secrets.token_urlsafe(24)
     nonce = secrets.token_urlsafe(16)
+    code_verifier = secrets.token_urlsafe(48)
+    code_challenge = hashlib.sha256(code_verifier.encode("utf-8")).digest()
+    challenge = base64.urlsafe_b64encode(code_challenge).decode("ascii").rstrip("=")
     params = urlencode(
         {
             "response_type": "code",
@@ -581,7 +586,9 @@ def build_sso_authorization_url(
             "login_hint": email.strip().lower(),
             "state": state,
             "nonce": nonce,
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
         }
     )
     sep = "&" if "?" in authorization_endpoint else "?"
-    return f"{authorization_endpoint}{sep}{params}", state
+    return f"{authorization_endpoint}{sep}{params}", state, nonce, code_verifier

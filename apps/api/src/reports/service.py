@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.attendance.models import AttendanceDaily
+from src.core.csv_safe import write_csv_row
 from src.core.database import TenantContext
 from src.core.exceptions import ForbiddenError, NotFoundError
 from src.employees.models import Employee, EmployeeDocument
@@ -126,9 +127,9 @@ def render_report_csv(report: ReportDataResponse) -> str:
     """Serialize any ReportDataResponse into clean RFC-4180 CSV text."""
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
-    writer.writerow(report.columns)
+    write_csv_row(writer, list(report.columns))
     for row in report.rows:
-        writer.writerow([str(row.get(col, "")) for col in report.columns])
+        write_csv_row(writer, [str(row.get(col, "")) for col in report.columns])
     return buf.getvalue()
 
 

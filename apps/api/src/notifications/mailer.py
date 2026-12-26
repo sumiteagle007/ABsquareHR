@@ -32,7 +32,7 @@ def send_transactional_email(
     if transport == "ses":
         return _send_ses(to_email=to_email, subject=subject, text_body=text_body, html_body=html_body)
     _write_outbox(to_email=to_email, subject=subject, text_body=text_body)
-    logger.info("Transactional email written to local outbox for %s", to_email)
+    logger.info("Transactional email written to local outbox")
     return MailDeliveryResult(status="logged")
 
 

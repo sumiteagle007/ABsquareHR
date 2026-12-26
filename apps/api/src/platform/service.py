@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -10,12 +12,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import settings
 from src.core.database import TenantContext, activate_tenant_rls
-from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
 from src.core.redis import AuthVersionStore
 from src.core.security import create_access_token, hash_password
 from src.identity.models import Identity, Role, TenantMembership, UserRoleAssignment
 from src.identity.rbac import DEFAULT_ROLE_TEMPLATES, DataScope
 from src.identity.service import write_audit_log
+from src.notifications.mailer import send_transactional_email
 from src.org.models import LegalEntity
 from src.platform.models import Subscription, SubscriptionPlan, SupportAccessGrant, Tenant
 from src.platform.schemas import (
@@ -25,6 +28,7 @@ from src.platform.schemas import (
     SupportAccessGrantResponse,
     TenantSignupRequest,
     TenantSignupResponse,
+    TenantSignupVerifyRequest,
 )
 
 
@@ -41,8 +45,8 @@ async def signup_tenant(
     ).scalar_one_or_none()
     if existing_slug is not None:
         raise ConflictError(
-            f"Workspace URL '{payload.company_slug}' is already taken. Please choose another.",
-            code="SLUG_TAKEN",
+            "Unable to create this workspace. Check the details or sign in.",
+            code="SIGNUP_UNAVAILABLE",
         )
 
     plan = (
@@ -59,8 +63,8 @@ async def signup_tenant(
     ).scalar_one_or_none()
     if identity is not None:
         raise ConflictError(
-            "An account with this email already exists. Please sign in to create a new workspace.",
-            code="EMAIL_EXISTS",
+            "Unable to create this workspace. Check the details or sign in.",
+            code="SIGNUP_UNAVAILABLE",
         )
 
     identity = Identity(
@@ -158,15 +162,97 @@ async def signup_tenant(
         ip_address=ip_address,
     )
 
+    verify_code = secrets.token_urlsafe(24)
+    await auth_store.store_email_verify_hash(
+        normalized_email,
+        hashlib.sha256(verify_code.encode("utf-8")).hexdigest(),
+    )
+    send_transactional_email(
+        to_email=normalized_email,
+        subject="Verify your ABsquareHR workspace email",
+        text_body=(
+            "Use this verification code to activate your ABsquareHR workspace:\n\n"
+            f"{verify_code}\n\n"
+            "This code expires in 24 hours."
+        ),
+        html_body=(
+            "<p>Use this verification code to activate your ABsquareHR workspace:</p>"
+            f"<p><strong>{verify_code}</strong></p>"
+            "<p>This code expires in 24 hours.</p>"
+        ),
+    )
+
+    return TenantSignupResponse(
+        status="verification_required",
+        tenant_id=tenant.id,
+        tenant_slug=tenant.slug,
+        legal_entity_id=legal_entity.id,
+        membership_id=membership.id,
+        plan_code=plan.code,
+        access_token=None,
+        expires_in_seconds=settings.access_token_ttl_minutes * 60,
+    )
+
+
+async def verify_signup_email(
+    *,
+    session: AsyncSession,
+    auth_store: AuthVersionStore,
+    payload: TenantSignupVerifyRequest,
+) -> TenantSignupResponse:
+    """Activate a newly signed-up owner after the emailed verification code is confirmed."""
+    normalized_email = payload.email.strip().lower()
+    expected = await auth_store.get_email_verify_hash(normalized_email)
+    presented = hashlib.sha256(payload.code.strip().encode("utf-8")).hexdigest()
+    if expected is None or not secrets.compare_digest(expected, presented):
+        raise UnauthorizedError("Invalid or expired verification code.", code="EMAIL_VERIFY_INVALID")
+
+    identity = (
+        await session.execute(select(Identity).where(Identity.email == normalized_email))
+    ).scalar_one_or_none()
+    if identity is None:
+        raise UnauthorizedError("Invalid or expired verification code.", code="EMAIL_VERIFY_INVALID")
+
+    identity.email_verified_at = datetime.now(UTC)
+    from src.core.database import activate_identity_rls
+
+    await activate_identity_rls(session, identity_id=identity.id)
+    membership = (
+        await session.execute(
+            select(TenantMembership).where(TenantMembership.identity_id == identity.id)
+        )
+    ).scalars().first()
+    if membership is None:
+        raise NotFoundError("Workspace membership was not found.")
+    await activate_tenant_rls(session, tenant_id=membership.tenant_id)
+    tenant = (
+        await session.execute(select(Tenant).where(Tenant.id == membership.tenant_id))
+    ).scalar_one()
+    subscription = (
+        await session.execute(select(Subscription).where(Subscription.tenant_id == tenant.id))
+    ).scalar_one()
+    plan = (
+        await session.execute(select(SubscriptionPlan).where(SubscriptionPlan.id == subscription.plan_id))
+    ).scalar_one()
+    legal_entity = (
+        await session.execute(
+            select(LegalEntity).where(
+                LegalEntity.tenant_id == tenant.id,
+                LegalEntity.is_default.is_(True),
+            )
+        )
+    ).scalar_one()
+
     await auth_store.set_auth_version(tenant.id, identity.id, membership.auth_version)
+    await auth_store.clear_email_verify_hash(normalized_email)
     access_token = create_access_token(
         identity_id=identity.id,
         tenant_id=tenant.id,
         membership_id=membership.id,
         auth_version=membership.auth_version,
     )
-
     return TenantSignupResponse(
+        status="authenticated",
         tenant_id=tenant.id,
         tenant_slug=tenant.slug,
         legal_entity_id=legal_entity.id,

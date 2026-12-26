@@ -59,10 +59,12 @@ class MfaSetupResponse(BaseModel):
 
 class MfaSetupRequest(BaseModel):
     current_code: str | None = Field(default=None, min_length=6, max_length=8)
+    mfa_challenge_token: str | None = None
 
 
 class MfaConfirmSetupRequest(BaseModel):
     code: str = Field(min_length=6, max_length=8)
+    mfa_challenge_token: str | None = None
 
 
 class ForgotPasswordRequest(BaseModel):
