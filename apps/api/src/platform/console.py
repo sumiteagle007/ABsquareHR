@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
+import html
 import logging
+import secrets
 import uuid
 from datetime import UTC, datetime
 
@@ -11,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import settings
 from src.core.database import activate_identity_rls, activate_tenant_rls
-from src.core.exceptions import ForbiddenError, NotFoundError, UnauthorizedError
+from src.core.exceptions import ForbiddenError, NotFoundError, RateLimitError, UnauthorizedError
 from src.core.redis import AuthVersionStore
 from src.core.security import (
     create_access_token,
@@ -27,14 +31,17 @@ from src.core.security import (
 )
 from src.identity.lookup import load_identity_by_email
 from src.identity.models import Identity, TenantMembership
-from src.identity.schemas import MfaSetupResponse
+from src.identity.schemas import ForgotPasswordResponse, MfaSetupResponse
 from src.identity.service import (
     AUTH_LOCKOUT_WINDOW_SECONDS,
     AUTH_MAX_FAILED_ATTEMPTS,
+    apply_new_password_and_revoke_sessions,
+    change_password_with_current,
     confirm_mfa_setup,
     setup_mfa_for_identity,
     write_audit_log,
 )
+from src.notifications.mailer import send_transactional_email
 from src.platform.models import Subscription, SubscriptionPlan, Tenant
 from src.platform.schemas import (
     PlatformAuthResponse,
@@ -137,12 +144,20 @@ async def assert_platform_mfa_challenge(
     return identity_id
 
 
+async def current_platform_auth_version(
+    auth_store: AuthVersionStore, identity_id: uuid.UUID
+) -> int:
+    current = await auth_store.get_auth_version(PLATFORM_SCOPE_ID, identity_id)
+    return current if current is not None else PLATFORM_AUTH_VERSION
+
+
 async def _issue_platform_session(
     *,
     auth_store: AuthVersionStore,
     identity: Identity,
 ) -> tuple[PlatformAuthResponse, str]:
-    await auth_store.set_auth_version(PLATFORM_SCOPE_ID, identity.id, PLATFORM_AUTH_VERSION)
+    auth_version = await current_platform_auth_version(auth_store, identity.id)
+    await auth_store.set_auth_version(PLATFORM_SCOPE_ID, identity.id, auth_version)
     refresh_jti = str(uuid.uuid4())
     await auth_store.store_refresh_jti(
         refresh_jti,
@@ -156,13 +171,13 @@ async def _issue_platform_session(
             status="authenticated",
             access_token=create_platform_access_token(
                 identity_id=identity.id,
-                auth_version=PLATFORM_AUTH_VERSION,
+                auth_version=auth_version,
             ),
             expires_in_seconds=settings.access_token_ttl_minutes * 60,
         ),
         create_platform_refresh_token(
             identity_id=identity.id,
-            auth_version=PLATFORM_AUTH_VERSION,
+            auth_version=auth_version,
             jti=refresh_jti,
         ),
     )
@@ -524,7 +539,11 @@ async def enter_console_workspace(
 ) -> tuple[str, str]:
     tenant = await _load_console_tenant(session, tenant_id)
     await activate_identity_rls(session, identity_id=actor.id)
-    await auth_store.set_auth_version(tenant.id, actor.id, PLATFORM_AUTH_VERSION)
+    current_workspace_av = await auth_store.get_auth_version(tenant.id, actor.id)
+    workspace_auth_version = (
+        current_workspace_av if current_workspace_av is not None else PLATFORM_AUTH_VERSION
+    )
+    await auth_store.set_auth_version(tenant.id, actor.id, workspace_auth_version)
     refresh_jti = str(uuid.uuid4())
     await auth_store.store_refresh_jti(
         refresh_jti,
@@ -547,7 +566,7 @@ async def enter_console_workspace(
         identity_id=actor.id,
         tenant_id=tenant.id,
         membership_id=actor.id,
-        auth_version=PLATFORM_AUTH_VERSION,
+        auth_version=workspace_auth_version,
         active_role="company_owner",
         platform_admin=True,
     )
@@ -555,9 +574,154 @@ async def enter_console_workspace(
         identity_id=actor.id,
         tenant_id=tenant.id,
         membership_id=actor.id,
-        auth_version=PLATFORM_AUTH_VERSION,
+        auth_version=workspace_auth_version,
         jti=refresh_jti,
         active_role="company_owner",
         platform_admin=True,
     )
     return access, refresh
+
+
+def _platform_reset_key(email_norm: str) -> str:
+    return f"platform:{email_norm}"
+
+
+async def _deliver_platform_password_reset_email(*, to_email: str, reset_code: str) -> bool:
+    safe_code = html.escape(reset_code)
+    subject = "Your ABsquareHR platform password reset code"
+    text_body = (
+        "A password reset was requested for your ABsquareHR platform owner account.\n\n"
+        f"Reset code: {reset_code}\n\n"
+        "This code expires in 15 minutes. If you did not request a reset, you can ignore this email.\n"
+    )
+    html_body = (
+        "<p>A password reset was requested for your ABsquareHR platform owner account.</p>"
+        f"<p>Reset code: <strong>{safe_code}</strong></p>"
+        "<p>This code expires in 15 minutes. If you did not request a reset, you can ignore this email.</p>"
+    )
+    result = await asyncio.to_thread(
+        send_transactional_email,
+        to_email=to_email,
+        subject=subject,
+        text_body=text_body,
+        html_body=html_body,
+    )
+    return result.status in {"sent", "logged"}
+
+
+async def request_platform_password_reset(
+    *,
+    session: AsyncSession,
+    auth_store: AuthVersionStore,
+    email: str,
+    client_ip: str = "unknown",
+) -> ForgotPasswordResponse:
+    normalized = email.strip().lower()
+    rl_bucket = f"{client_ip}:{normalized}"
+    if await auth_store.get_failed_attempts("platform_forgot_pw", rl_bucket) >= 10:
+        raise RateLimitError(
+            "Too many password reset requests. Please wait 5 minutes before trying again.",
+            retry_after_seconds=AUTH_LOCKOUT_WINDOW_SECONDS,
+        )
+    await auth_store.record_failed_attempt(
+        "platform_forgot_pw", rl_bucket, ttl_seconds=AUTH_LOCKOUT_WINDOW_SECONDS
+    )
+
+    generic_msg = (
+        "If an active platform owner account exists for this email, "
+        "a password reset code has been sent to that address."
+    )
+    identity = await load_identity_by_email(session, normalized)
+    if (
+        is_founder_identity(identity)
+        and identity is not None
+        and identity.email_verified_at is not None
+    ):
+        raw_token = secrets.token_urlsafe(24)
+        token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+        await auth_store.store_password_reset_hash(
+            _platform_reset_key(normalized), token_hash, ttl_seconds=900
+        )
+        delivered = await _deliver_platform_password_reset_email(
+            to_email=identity.email, reset_code=raw_token
+        )
+        if not delivered:
+            await auth_store.clear_password_reset_hash(_platform_reset_key(normalized))
+            logger.warning("Platform password reset email delivery failed")
+
+    return ForgotPasswordResponse(
+        status="reset_dispatched",
+        message=generic_msg,
+        expires_in_seconds=900,
+        debug_reset_token=None,
+    )
+
+
+async def reset_platform_password_with_token(
+    *,
+    session: AsyncSession,
+    auth_store: AuthVersionStore,
+    email: str,
+    reset_token: str,
+    new_password: str,
+    client_ip: str = "unknown",
+) -> dict[str, str]:
+    normalized = email.strip().lower()
+    rl_bucket = f"{client_ip}:{normalized}"
+    if (
+        await auth_store.get_failed_attempts("platform_pw_reset_verify", rl_bucket)
+        >= AUTH_MAX_FAILED_ATTEMPTS
+    ):
+        raise RateLimitError(
+            "Too many invalid password reset attempts. Please wait 5 minutes before trying again.",
+            retry_after_seconds=AUTH_LOCKOUT_WINDOW_SECONDS,
+        )
+
+    stored_hash = await auth_store.get_password_reset_hash(_platform_reset_key(normalized))
+    candidate_hash = hashlib.sha256(reset_token.strip().encode("utf-8")).hexdigest()
+    if stored_hash is None or not secrets.compare_digest(stored_hash, candidate_hash):
+        await auth_store.record_failed_attempt(
+            "platform_pw_reset_verify", rl_bucket, ttl_seconds=AUTH_LOCKOUT_WINDOW_SECONDS
+        )
+        raise UnauthorizedError("Invalid or expired password reset token.", code="INVALID_RESET_TOKEN")
+
+    identity = await load_identity_by_email(session, normalized)
+    if not is_founder_identity(identity) or identity is None:
+        raise UnauthorizedError("Invalid or expired password reset token.", code="INVALID_RESET_TOKEN")
+
+    await apply_new_password_and_revoke_sessions(
+        session=session,
+        auth_store=auth_store,
+        identity=identity,
+        new_password=new_password,
+        client_ip=client_ip,
+        audit_action="platform.password_reset_completed",
+    )
+    await auth_store.clear_password_reset_hash(_platform_reset_key(normalized))
+    await auth_store.clear_failed_attempts("platform_pw_reset_verify", rl_bucket)
+    await auth_store.clear_failed_attempts("platform_login", rl_bucket)
+    return {"status": "password_reset"}
+
+
+async def change_platform_password(
+    *,
+    session: AsyncSession,
+    auth_store: AuthVersionStore,
+    identity_id: uuid.UUID,
+    current_password: str,
+    new_password: str,
+    client_ip: str = "unknown",
+) -> dict[str, str]:
+    identity = (
+        await session.execute(select(Identity).where(Identity.id == identity_id))
+    ).scalar_one_or_none()
+    if not is_founder_identity(identity) or identity is None:
+        raise ForbiddenError("Only the platform founder may use this console.")
+    return await change_password_with_current(
+        session=session,
+        auth_store=auth_store,
+        identity_id=identity_id,
+        current_password=current_password,
+        new_password=new_password,
+        client_ip=client_ip,
+    )

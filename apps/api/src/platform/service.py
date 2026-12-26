@@ -179,17 +179,20 @@ async def signup_tenant(
         normalized_email,
         hashlib.sha256(verify_code.encode("utf-8")).hexdigest(),
     )
+    verify_url = f"{settings.public_app_url.rstrip('/')}/signup"
     send_transactional_email(
         to_email=normalized_email,
         subject="Verify your ABsquareHR workspace email",
         text_body=(
             "Use this verification code to activate your ABsquareHR workspace:\n\n"
             f"{verify_code}\n\n"
+            f"Open {verify_url} and enter this code. "
             "This code expires in 24 hours."
         ),
         html_body=(
             "<p>Use this verification code to activate your ABsquareHR workspace:</p>"
             f"<p><strong>{verify_code}</strong></p>"
+            f"<p>Open <a href=\"{verify_url}\">{verify_url}</a> and enter this code.</p>"
             "<p>This code expires in 24 hours.</p>"
         ),
     )

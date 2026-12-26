@@ -16,8 +16,9 @@ from src.core.redis import AuthVersionStore, get_auth_store
 from src.core.security import decode_token
 from src.identity.dependencies import get_current_context, get_tenant_db, require_permission
 from src.identity.models import Identity
-from src.identity.schemas import MfaSetupResponse
+from src.identity.schemas import ForgotPasswordResponse, MfaSetupResponse
 from src.platform.console import (
+    change_platform_password,
     confirm_platform_mfa,
     console_me,
     create_console_workspace,
@@ -27,6 +28,8 @@ from src.platform.console import (
     load_platform_founder,
     login_platform_founder,
     refresh_platform_session,
+    request_platform_password_reset,
+    reset_platform_password_with_token,
     set_console_workspace_status,
     setup_platform_mfa,
     verify_platform_mfa,
@@ -35,10 +38,13 @@ from src.platform.dependencies import PlatformAdminContext, get_platform_admin_c
 from src.platform.schemas import (
     PlanSummary,
     PlatformAuthResponse,
+    PlatformChangePasswordRequest,
     PlatformConsoleMe,
+    PlatformForgotPasswordRequest,
     PlatformLoginRequest,
     PlatformMfaRequest,
     PlatformMfaSetupRequest,
+    PlatformResetPasswordRequest,
     PlatformWorkspaceCreateRequest,
     PlatformWorkspaceEnterResponse,
     PlatformWorkspaceSummary,
@@ -62,6 +68,16 @@ from src.platform.takeout import export_tenant_data_takeout_zip
 router = APIRouter(tags=["Platform & Support Access"])
 
 _PLATFORM_REFRESH_COOKIE = "absquarehr_platform_refresh_token"
+
+
+def _clear_platform_refresh_cookie(response: Response) -> None:
+    response.delete_cookie(
+        key=_PLATFORM_REFRESH_COOKIE,
+        path="/api/v1/platform/auth",
+        secure=settings.use_secure_cookies,
+        httponly=True,
+        samesite="lax",
+    )
 
 
 def _set_platform_refresh_cookie(response: Response, refresh_token: str | None) -> None:
@@ -193,14 +209,65 @@ async def platform_logout(
             await auth_store.revoke_refresh_jti(str(payload["jti"]))
         except UnauthorizedError:
             pass
-    response.delete_cookie(
-        key=_PLATFORM_REFRESH_COOKIE,
-        path="/api/v1/platform/auth",
-        secure=settings.use_secure_cookies,
-        httponly=True,
-        samesite="lax",
-    )
+    _clear_platform_refresh_cookie(response)
     return {"status": "logged_out"}
+
+
+@router.post("/platform/auth/forgot-password", response_model=ForgotPasswordResponse)
+async def platform_forgot_password(
+    payload: PlatformForgotPasswordRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
+) -> ForgotPasswordResponse:
+    return await request_platform_password_reset(
+        session=session,
+        auth_store=auth_store,
+        email=payload.email,
+        client_ip=extract_client_ip(request),
+    )
+
+
+@router.post("/platform/auth/reset-password")
+async def platform_reset_password(
+    payload: PlatformResetPasswordRequest,
+    request: Request,
+    response: Response,
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
+) -> dict[str, str]:
+    result = await reset_platform_password_with_token(
+        session=session,
+        auth_store=auth_store,
+        email=payload.email,
+        reset_token=payload.reset_token,
+        new_password=payload.new_password,
+        client_ip=extract_client_ip(request),
+    )
+    _clear_platform_refresh_cookie(response)
+    return result
+
+
+@router.post("/platform/auth/change-password")
+async def platform_change_password(
+    payload: PlatformChangePasswordRequest,
+    request: Request,
+    response: Response,
+    ctx: PlatformAdminContext = Depends(get_platform_admin_context),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
+) -> dict[str, str]:
+    await _require_founder(ctx, session, auth_store)
+    result = await change_platform_password(
+        session=session,
+        auth_store=auth_store,
+        identity_id=ctx.identity_id,
+        current_password=payload.current_password,
+        new_password=payload.new_password,
+        client_ip=extract_client_ip(request),
+    )
+    _clear_platform_refresh_cookie(response)
+    return result
 
 
 @router.get("/platform/console/me", response_model=PlatformConsoleMe)
