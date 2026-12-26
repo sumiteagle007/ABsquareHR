@@ -103,6 +103,8 @@ jobs:
       - name: Check the public site
         run: |
           curl -fsS https://hrms.joinabsquare.com/health | grep -q '"status":"ok"'
-          curl -fsS https://hrms.joinabsquare.com/login | grep -q 'Sign in to ABsquareHR'
+          curl -fsS https://hrms.joinabsquare.com/ | grep -q 'Choose how you sign in'
+          curl -fsS https://hrms.joinabsquare.com/login | grep -q 'Employee login'
+          curl -fsS https://hrms.joinabsquare.com/login | grep -q 'Workspace ID/name'
           curl -fsS https://hrms.joinabsquare.com/robots.txt | grep -q 'Disallow: /'
           test "$(curl -sS -o /dev/null -w '%{http_code}' https://hrms.joinabsquare.com/openapi.json)" = "404"
