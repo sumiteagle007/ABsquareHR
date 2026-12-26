@@ -129,6 +129,7 @@ async def _load_workspaces_for_identity(
             TenantMembership.status == "active",
             TenantMembership.deleted_at.is_(None),
             Tenant.deleted_at.is_(None),
+            Tenant.status.notin_(("disabled", "deleted")),
         )
     )
     rows = (await session.execute(stmt)).all()
@@ -341,6 +342,12 @@ async def login_with_password(
                     ip_address=client_ip,
                 )
         raise UnauthorizedError("Invalid email or password.", code="INVALID_CREDENTIALS")
+
+    if getattr(identity, "is_platform_admin", False):
+        raise ForbiddenError(
+            "Use the platform console to sign in.",
+            code="PLATFORM_CONSOLE_REQUIRED",
+        )
 
     await auth_store.clear_failed_attempts("login", rl_bucket)
 
@@ -936,6 +943,39 @@ async def refresh_session(
     await auth_store.revoke_refresh_jti(old_jti)
 
     identity = (await session.execute(select(Identity).where(Identity.id == identity_id))).scalar_one()
+    if payload.get("padmin"):
+        from src.platform.console import enter_console_workspace, is_founder_identity
+
+        if not is_founder_identity(identity) or not identity.mfa_enabled:
+            raise UnauthorizedError("Refresh session expired or revoked.", code="REFRESH_REVOKED")
+        access, new_refresh = await enter_console_workspace(
+            session=session,
+            auth_store=auth_store,
+            actor=identity,
+            tenant_id=tenant_id,
+            ip_address=None,
+            audit=False,
+        )
+        tenant = (await session.execute(select(Tenant).where(Tenant.id == tenant_id))).scalar_one()
+        return (
+            AuthTokenResponse(
+                status="authenticated",
+                access_token=access,
+                expires_in_seconds=settings.access_token_ttl_minutes * 60,
+                workspaces=[
+                    WorkspaceSummary(
+                        tenant_id=tenant.id,
+                        tenant_slug=tenant.slug,
+                        tenant_name=tenant.name,
+                        membership_id=identity.id,
+                        role_codes=["company_owner"],
+                        requires_mfa=True,
+                    )
+                ],
+            ),
+            new_refresh,
+        )
+
     workspaces = await _load_workspaces_for_identity(session, identity_id)
     selected = next((w for w in workspaces if w.tenant_id == tenant_id), None)
     if selected is None:
@@ -1001,41 +1041,47 @@ async def build_auth_me(
         perms.update(g.permissions)
         flags.update(g.sensitive_flags)
 
-    assigned_role_codes = list(
-        (
-            await tenant_session.execute(
-                select(Role.code)
-                .join(
-                    UserRoleAssignment,
-                    (UserRoleAssignment.role_id == Role.id)
-                    & (UserRoleAssignment.tenant_id == Role.tenant_id),
+    assigned_role_codes = (
+        ["company_owner"]
+        if ctx.platform_admin
+        else list(
+            (
+                await tenant_session.execute(
+                    select(Role.code)
+                    .join(
+                        UserRoleAssignment,
+                        (UserRoleAssignment.role_id == Role.id)
+                        & (UserRoleAssignment.tenant_id == Role.tenant_id),
+                    )
+                    .where(
+                        UserRoleAssignment.tenant_id == ctx.tenant_id,
+                        UserRoleAssignment.membership_id == ctx.membership_id,
+                        UserRoleAssignment.deleted_at.is_(None),
+                        Role.deleted_at.is_(None),
+                    )
                 )
-                .where(
-                    UserRoleAssignment.tenant_id == ctx.tenant_id,
-                    UserRoleAssignment.membership_id == ctx.membership_id,
-                    UserRoleAssignment.deleted_at.is_(None),
-                    Role.deleted_at.is_(None),
-                )
-            )
-        ).scalars().all()
+            ).scalars().all()
+        )
     )
     accounts = account_choices(assigned_role_codes)
     active_role = ctx.active_role
     if active_role is None and len(accounts) == 1:
         active_role = accounts[0].role_code
 
-    linked_emp_id = (
-        await tenant_session.execute(
-            select(Employee.id)
-            .where(
-                Employee.tenant_id == ctx.tenant_id,
-                Employee.membership_id == ctx.membership_id,
-                Employee.deleted_at.is_(None),
+    linked_emp_id = None
+    if not ctx.platform_admin:
+        linked_emp_id = (
+            await tenant_session.execute(
+                select(Employee.id)
+                .where(
+                    Employee.tenant_id == ctx.tenant_id,
+                    Employee.membership_id == ctx.membership_id,
+                    Employee.deleted_at.is_(None),
+                )
+                .limit(1)
             )
-            .limit(1)
-        )
-    ).scalar_one_or_none()
-    if linked_emp_id is None:
+        ).scalar_one_or_none()
+    if linked_emp_id is None and not ctx.platform_admin:
         unlinked_emp = (
             await tenant_session.execute(
                 select(Employee)
@@ -1158,6 +1204,7 @@ async def build_auth_me(
         ],
         setup_checklist=checklist,
         server_time_utc=datetime.now(UTC),
+        platform_session=ctx.platform_admin,
     )
 
 

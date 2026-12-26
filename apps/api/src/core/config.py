@@ -65,6 +65,11 @@ class Settings(BaseSettings):
     selfie_storage_dir: str = "var/absquarehr-selfies"
     dpdp_notice_version: str = "2026-12-01"
 
+    # Only this identity may open the platform console. Password is used once
+    # to create the founder account when it does not already exist.
+    platform_founder_email: str = "sumit.chowdhary@spekkatech.com"
+    platform_founder_password: str = ""
+
     @property
     def use_secure_cookies(self) -> bool:
         if self.cookie_secure is not None:

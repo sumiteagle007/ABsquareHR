@@ -25,6 +25,7 @@ import { useAuth } from "@/lib/auth-context";
 import { Sidebar } from "@/components/layout/sidebar";
 import { MobileMenu } from "@/components/layout/mobile-menu";
 import { BrandLogo } from "@/components/brand/logo";
+import { Button } from "@/components/ui/button";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { CopilotDrawer } from "@/components/layout/copilot-drawer";
 import { navLabelForPath } from "@/config/navigation";
@@ -286,7 +287,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </select>
             )}
 
-            {me && me.workspaces.length > 1 && (
+            {me?.platform_session && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => router.push("/platform")}
+              >
+                Platform console
+              </Button>
+            )}
+
+            {me && !me.platform_session && me.workspaces.length > 1 && (
               <select
                 aria-label="Switch workspace"
                 value={me.tenant_id}

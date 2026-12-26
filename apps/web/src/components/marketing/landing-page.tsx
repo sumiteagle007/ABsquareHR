@@ -47,10 +47,10 @@ export function LandingPage() {
               Sign in
             </Link>
             <Link
-              href="/signup"
+              href="/login"
               className="whitespace-nowrap rounded-full bg-white px-3 py-2 text-sm font-semibold text-[#071426] shadow-lg shadow-black/20 hover:bg-[#fff8f2] sm:px-4"
             >
-              Start a workspace
+              Open your workspace
             </Link>
           </nav>
         </header>
@@ -69,17 +69,11 @@ export function LandingPage() {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/signup"
+                href="/login"
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[#F04419] px-5 py-3 text-sm font-semibold text-white hover:bg-[#FF7448]"
               >
-                Create your workspace
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-              <Link
-                href="/login"
-                className="inline-flex items-center justify-center rounded-full border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10"
-              >
                 Employee and HR sign in
+                <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>
           </div>

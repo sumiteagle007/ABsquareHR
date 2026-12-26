@@ -110,3 +110,4 @@ class AuthMeResponse(BaseModel):
     workspaces: list[WorkspaceSummary]
     setup_checklist: list[SetupChecklistItem]
     server_time_utc: datetime
+    platform_session: bool = False

@@ -546,9 +546,9 @@ export default function LoginPage() {
         </Card>
 
         <p className="text-center text-[13px] text-[var(--absquare-text-secondary)]">
-          New company?{" "}
+          Need to verify a new workspace email?{" "}
           <Link href="/signup" className="font-medium text-[var(--absquare-brand)] hover:underline">
-            Create your SME workspace
+            Enter the verification code
           </Link>
         </p>
       </div>

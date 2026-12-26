@@ -67,3 +67,61 @@ class SupportAccessAssumeResponse(BaseModel):
     expires_at: datetime
     access_token: str
     expires_in_seconds: int
+
+
+class PlatformLoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+
+class PlatformMfaRequest(BaseModel):
+    mfa_challenge_token: str
+    code: str = Field(min_length=6, max_length=8)
+
+
+class PlatformMfaSetupRequest(BaseModel):
+    mfa_challenge_token: str
+
+
+class PlatformAuthResponse(BaseModel):
+    status: str
+    access_token: str | None = None
+    token_type: str = "bearer"  # noqa: S105
+    expires_in_seconds: int = 900
+    mfa_challenge_token: str | None = None
+
+
+class PlatformConsoleMe(BaseModel):
+    identity_id: uuid.UUID
+    email: str
+    full_name: str
+    mfa_enabled: bool
+
+
+class PlatformWorkspaceCreateRequest(BaseModel):
+    company_name: str = Field(min_length=2, max_length=200)
+    company_slug: str = Field(min_length=2, max_length=80, pattern=r"^[a-z0-9-]+$")
+    owner_name: str = Field(min_length=2, max_length=200)
+    owner_email: EmailStr
+    password: str = Field(min_length=10, max_length=128)
+    plan_code: Literal["starter", "growth", "scale"] = "growth"
+    gstin: str | None = Field(default=None, max_length=32)
+
+
+class PlatformWorkspaceSummary(BaseModel):
+    tenant_id: uuid.UUID
+    slug: str
+    name: str
+    status: str
+    plan_code: str | None
+    member_count: int
+    created_at: datetime
+    deleted_at: datetime | None = None
+
+
+class PlatformWorkspaceEnterResponse(BaseModel):
+    access_token: str
+    expires_in_seconds: int
+    tenant_id: uuid.UUID
+    tenant_slug: str
+    tenant_name: str
