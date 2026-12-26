@@ -74,6 +74,21 @@ class PlatformLoginRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
 
 
+class PlatformForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class PlatformResetPasswordRequest(BaseModel):
+    email: EmailStr
+    reset_token: str = Field(min_length=6, max_length=128)
+    new_password: str = Field(min_length=10, max_length=128)
+
+
+class PlatformChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=8, max_length=128)
+    new_password: str = Field(min_length=10, max_length=128)
+
+
 class PlatformMfaRequest(BaseModel):
     mfa_challenge_token: str
     code: str = Field(min_length=6, max_length=8)

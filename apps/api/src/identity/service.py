@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import settings
 from src.core.database import TenantContext, activate_identity_rls, activate_tenant_rls
-from src.core.exceptions import ForbiddenError, RateLimitError, UnauthorizedError
+from src.core.exceptions import AppError, ForbiddenError, RateLimitError, UnauthorizedError, ValidationError
 from src.core.redis import AuthVersionStore
 from src.core.security import (
     create_access_token,
@@ -793,6 +793,115 @@ async def reset_password_with_token(
 
     await auth_store.revoke_all_refresh_jtis(identity.id)
     return {"status": "password_reset"}
+
+
+async def _bump_platform_sessions_after_password_change(
+    session: AsyncSession,
+    auth_store: AuthVersionStore,
+    identity: Identity,
+) -> None:
+    """Revoke founder console and entered-workspace sessions after a password change."""
+    from src.platform.console import PLATFORM_AUTH_VERSION, PLATFORM_SCOPE_ID
+
+    current_platform = await auth_store.get_auth_version(PLATFORM_SCOPE_ID, identity.id)
+    next_platform = (current_platform if current_platform is not None else PLATFORM_AUTH_VERSION) + 1
+    await auth_store.set_auth_version(PLATFORM_SCOPE_ID, identity.id, next_platform)
+
+    tenant_ids = (await session.execute(select(Tenant.id))).scalars().all()
+    for tenant_id in tenant_ids:
+        current_tenant = await auth_store.get_auth_version(tenant_id, identity.id)
+        if current_tenant is not None:
+            await auth_store.set_auth_version(tenant_id, identity.id, current_tenant + 1)
+
+
+async def apply_new_password_and_revoke_sessions(
+    *,
+    session: AsyncSession,
+    auth_store: AuthVersionStore,
+    identity: Identity,
+    new_password: str,
+    client_ip: str,
+    audit_action: str,
+) -> None:
+    """Store a new password hash and invalidate every active session for this identity."""
+    identity.password_hash = hash_password(new_password)
+    workspaces = await _load_workspaces_for_identity(session, identity.id)
+    for ws in workspaces:
+        await activate_tenant_rls(session, tenant_id=ws.tenant_id)
+        membership = (
+            await session.execute(
+                select(TenantMembership).where(
+                    TenantMembership.id == ws.membership_id,
+                    TenantMembership.tenant_id == ws.tenant_id,
+                )
+            )
+        ).scalar_one()
+        membership.auth_version += 1
+        await auth_store.set_auth_version(ws.tenant_id, identity.id, membership.auth_version)
+        await write_audit_log(
+            session=session,
+            tenant_id=ws.tenant_id,
+            actor_identity_id=identity.id,
+            action=audit_action,
+            entity_type="identity",
+            entity_id=identity.id,
+            ip_address=client_ip,
+        )
+    if identity.is_platform_admin:
+        await _bump_platform_sessions_after_password_change(session, auth_store, identity)
+    await auth_store.revoke_all_refresh_jtis(identity.id)
+
+
+async def change_password_with_current(
+    *,
+    session: AsyncSession,
+    auth_store: AuthVersionStore,
+    identity_id: uuid.UUID,
+    current_password: str,
+    new_password: str,
+    client_ip: str = "unknown",
+) -> dict[str, str]:
+    """Change a signed-in user's password after verifying the current password."""
+    rl_bucket = f"{client_ip}:{identity_id}"
+    if await auth_store.get_failed_attempts("change_pw", rl_bucket) >= AUTH_MAX_FAILED_ATTEMPTS:
+        raise RateLimitError(
+            "Too many incorrect password attempts. Please wait 5 minutes before trying again.",
+            retry_after_seconds=AUTH_LOCKOUT_WINDOW_SECONDS,
+        )
+
+    identity = (
+        await session.execute(
+            select(Identity).where(Identity.id == identity_id, Identity.deleted_at.is_(None))
+        )
+    ).scalar_one_or_none()
+    if identity is None or identity.status != "active":
+        raise UnauthorizedError("Authentication required.")
+    if not verify_password(current_password, identity.password_hash):
+        await auth_store.record_failed_attempt(
+            "change_pw", rl_bucket, ttl_seconds=AUTH_LOCKOUT_WINDOW_SECONDS
+        )
+        raise AppError(
+            code="INVALID_CURRENT_PASSWORD",
+            message="Current password is incorrect.",
+            status_code=400,
+        )
+    if current_password == new_password:
+        raise ValidationError(
+            "Choose a new password that is different from the current password.",
+            code="PASSWORD_UNCHANGED",
+        )
+
+    await apply_new_password_and_revoke_sessions(
+        session=session,
+        auth_store=auth_store,
+        identity=identity,
+        new_password=new_password,
+        client_ip=client_ip,
+        audit_action="auth.password_changed",
+    )
+    await auth_store.clear_failed_attempts("change_pw", rl_bucket)
+    await auth_store.clear_failed_attempts("login", f"{client_ip}:{identity.email.strip().lower()}")
+    return {"status": "password_changed"}
 
 
 async def _assert_session_auth_version(

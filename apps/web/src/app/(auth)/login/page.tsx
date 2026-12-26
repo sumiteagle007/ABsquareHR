@@ -548,12 +548,6 @@ export default function LoginPage() {
         </Card>
 
         <p className="text-center text-[13px] text-[var(--absquare-text-secondary)]">
-          Need to verify a new workspace email?{" "}
-          <Link href="/signup" className="font-medium text-[var(--absquare-brand)] hover:underline">
-            Enter the verification code
-          </Link>
-        </p>
-        <p className="text-center text-[13px] text-[var(--absquare-text-secondary)]">
           <Link href="/" className="font-medium text-[var(--absquare-brand)] hover:underline">
             Back to sign-in options
           </Link>

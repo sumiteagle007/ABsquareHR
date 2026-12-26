@@ -43,7 +43,13 @@ export async function platformFetch<T>(
     headers: mergedHeaders,
     credentials: "include",
   });
-  if (res.status === 401 && !_retried && !path.startsWith("/platform/auth/login")) {
+  if (
+    res.status === 401 &&
+    !_retried &&
+    !path.startsWith("/platform/auth/login") &&
+    !path.startsWith("/platform/auth/forgot-password") &&
+    !path.startsWith("/platform/auth/reset-password")
+  ) {
     const next = await refreshPlatformAccessToken();
     if (next) {
       return platformFetch<T>(path, { ...options, token: next, _retried: true });

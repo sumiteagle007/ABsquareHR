@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { SignOut } from "@phosphor-icons/react";
+import { Key, SignOut } from "@phosphor-icons/react";
 import type { AuthMe } from "@/lib/auth-context";
 import { BrandLogo } from "@/components/brand/logo";
 import { IconBadge } from "@/components/ui/icon-badge";
@@ -77,6 +77,14 @@ export function MobileMenu({
             );
           })}
         </nav>
+        <Link
+          href="/account/password"
+          onClick={onClose}
+          className="flex min-h-[52px] items-center gap-3 border-t border-[var(--absquare-border-default)] px-4 text-[15px] font-medium text-[var(--absquare-text-primary)]"
+        >
+          <Key size={18} aria-hidden="true" />
+          Change password
+        </Link>
         <button
           type="button"
           onClick={onLogout}

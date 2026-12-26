@@ -37,6 +37,11 @@ export default function PlatformConsolePage() {
   const [error, setError] = React.useState<string | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [creating, setCreating] = React.useState(false);
+  const [changingPassword, setChangingPassword] = React.useState(false);
+  const [currentPassword, setCurrentPassword] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [passwordBusy, setPasswordBusy] = React.useState(false);
   const [form, setForm] = React.useState({
     company_name: "",
     company_slug: "",
@@ -105,26 +110,99 @@ export default function PlatformConsolePage() {
               </p>
             </div>
           </div>
-          <Button
-            variant="outline"
-            onClick={async () => {
-              await platformFetch("/platform/auth/logout", { method: "POST" });
-              writePlatformAccessToken(null);
-              try {
-                await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1"}/auth/logout`, {
-                  method: "POST",
-                  credentials: "include",
-                });
-              } catch {
-                // Console sign-out still continues if the workspace session is already gone.
-              }
-              setToken(null);
-              router.replace("/platform/login");
-            }}
-          >
-            Sign out
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" onClick={() => setChangingPassword((value) => !value)}>
+              {changingPassword ? "Close password form" : "Change password"}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={async () => {
+                await platformFetch("/platform/auth/logout", { method: "POST" });
+                writePlatformAccessToken(null);
+                try {
+                  await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1"}/auth/logout`, {
+                    method: "POST",
+                    credentials: "include",
+                  });
+                } catch {
+                  // Console sign-out still continues if the workspace session is already gone.
+                }
+                setToken(null);
+                router.replace("/platform/login");
+              }}
+            >
+              Sign out
+            </Button>
+          </div>
         </header>
+
+        {changingPassword && (
+          <Card>
+            <h2 className="mb-1 text-[16px] font-semibold">Change password</h2>
+            <p className="mb-4 text-[13px] text-[var(--absquare-text-secondary)]">
+              Enter your current password, then set a new one. You will sign in again after the change.
+            </p>
+            <form
+              className="grid max-w-lg gap-4"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                setError(null);
+                if (newPassword !== confirmPassword) {
+                  setError("New password and confirmation do not match.");
+                  return;
+                }
+                setPasswordBusy(true);
+                try {
+                  await platformFetch("/platform/auth/change-password", {
+                    method: "POST",
+                    body: JSON.stringify({
+                      current_password: currentPassword,
+                      new_password: newPassword,
+                    }),
+                  });
+                  writePlatformAccessToken(null);
+                  setToken(null);
+                  router.replace("/platform/login");
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "Could not change the password.");
+                } finally {
+                  setPasswordBusy(false);
+                }
+              }}
+            >
+              <Input
+                label="Current password"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(event) => setCurrentPassword(event.target.value)}
+              />
+              <Input
+                label="New password"
+                type="password"
+                required
+                minLength={10}
+                autoComplete="new-password"
+                helperText="At least 10 characters, with upper and lower case letters, a number, and a special character."
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+              />
+              <Input
+                label="Confirm new password"
+                type="password"
+                required
+                minLength={10}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+              />
+              <Button type="submit" loading={passwordBusy}>
+                Update password
+              </Button>
+            </form>
+          </Card>
+        )}
 
         {error && (
           <div role="alert" className="rounded-lg border border-[var(--absquare-danger-border)] bg-[var(--absquare-danger-bg)] p-3 text-[13px] text-[var(--absquare-danger-fg)]">

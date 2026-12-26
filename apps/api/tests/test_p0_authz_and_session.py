@@ -340,3 +340,69 @@ def test_refresh_cookie_dies_after_password_reset(client: httpx.Client) -> None:
         )
         assert relogin.status_code == 200, relogin.text
         assert relogin.json()["status"] == "authenticated"
+
+
+def test_employee_can_change_password_with_current_password(client: httpx.Client) -> None:
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": EMPLOYEE_EMAIL, "password": DEMO_PASSWORD, "tenant_slug": TENANT_SLUG},
+    )
+    assert login.status_code == 200, login.text
+    token = login.json()["access_token"]
+    assert token
+
+    wrong = client.post(
+        "/api/v1/auth/change-password",
+        headers=_auth(token),
+        json={"current_password": "WrongPassword#1", "new_password": "ABsquareChange#2026Tmp"},
+    )
+    assert wrong.status_code == 400, wrong.text
+
+    new_password = "ABsquareChange#2026Tmp"
+    changed = client.post(
+        "/api/v1/auth/change-password",
+        headers=_auth(token),
+        json={"current_password": DEMO_PASSWORD, "new_password": new_password},
+    )
+    assert changed.status_code == 200, changed.text
+
+    try:
+        stale = client.get("/api/v1/auth/me", headers=_auth(token))
+        assert stale.status_code == 401, stale.text
+        old_login = client.post(
+            "/api/v1/auth/login",
+            json={"email": EMPLOYEE_EMAIL, "password": DEMO_PASSWORD, "tenant_slug": TENANT_SLUG},
+        )
+        assert old_login.status_code == 401, old_login.text
+        new_login = client.post(
+            "/api/v1/auth/login",
+            json={"email": EMPLOYEE_EMAIL, "password": new_password, "tenant_slug": TENANT_SLUG},
+        )
+        assert new_login.status_code == 200, new_login.text
+        restore_token = new_login.json()["access_token"]
+        restored = client.post(
+            "/api/v1/auth/change-password",
+            headers=_auth(restore_token),
+            json={"current_password": new_password, "new_password": DEMO_PASSWORD},
+        )
+        assert restored.status_code == 200, restored.text
+    finally:
+        redis.Redis.from_url(os.environ.get("REDIS_URL", "redis://127.0.0.1:6379/0")).delete(
+            f"auth_rl:change_pw:127.0.0.1:{EMPLOYEE_EMAIL}"
+        )
+        recover = client.post(
+            "/api/v1/auth/login",
+            json={"email": EMPLOYEE_EMAIL, "password": DEMO_PASSWORD, "tenant_slug": TENANT_SLUG},
+        )
+        if recover.status_code != 200 or recover.json().get("status") != "authenticated":
+            recover_new = client.post(
+                "/api/v1/auth/login",
+                json={"email": EMPLOYEE_EMAIL, "password": new_password, "tenant_slug": TENANT_SLUG},
+            )
+            assert recover_new.status_code == 200, recover_new.text
+            restore = client.post(
+                "/api/v1/auth/change-password",
+                headers=_auth(recover_new.json()["access_token"]),
+                json={"current_password": new_password, "new_password": DEMO_PASSWORD},
+            )
+            assert restore.status_code == 200, restore.text

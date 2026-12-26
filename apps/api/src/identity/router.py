@@ -21,6 +21,7 @@ from src.identity.dependencies import (
 from src.identity.schemas import (
     AuthMeResponse,
     AuthTokenResponse,
+    ChangePasswordRequest,
     ForgotPasswordRequest,
     ForgotPasswordResponse,
     LoginRequest,
@@ -35,6 +36,7 @@ from src.identity.schemas import (
 from src.identity.service import (
     assert_current_mfa_challenge,
     build_auth_me,
+    change_password_with_current,
     confirm_mfa_setup,
     login_with_password,
     refresh_session,
@@ -50,6 +52,16 @@ from src.identity.service import (
 router = APIRouter(prefix="/auth", tags=["Authentication & Identity"])
 
 _REFRESH_COOKIE_NAME = "absquarehr_refresh_token"
+
+
+def _clear_refresh_cookie(response: Response) -> None:
+    response.delete_cookie(
+        key=_REFRESH_COOKIE_NAME,
+        path="/api/v1/auth",
+        secure=settings.use_secure_cookies,
+        httponly=True,
+        samesite="lax",
+    )
 
 
 def _set_refresh_cookie(response: Response, refresh_token: str | None) -> None:
@@ -140,6 +152,27 @@ async def reset_password(
         new_password=payload.new_password,
         client_ip=_extract_client_ip(request),
     )
+
+
+@router.post("/change-password")
+async def change_password(
+    payload: ChangePasswordRequest,
+    request: Request,
+    response: Response,
+    ctx: TenantContext = Depends(get_current_context),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
+) -> dict[str, str]:
+    result = await change_password_with_current(
+        session=session,
+        auth_store=auth_store,
+        identity_id=ctx.identity_id,
+        current_password=payload.current_password,
+        new_password=payload.new_password,
+        client_ip=_extract_client_ip(request),
+    )
+    _clear_refresh_cookie(response)
+    return result
 
 
 @router.post("/mfa/setup", response_model=MfaSetupResponse)
@@ -267,13 +300,7 @@ async def logout(
             )
         except UnauthorizedError:
             pass
-    response.delete_cookie(
-        key=_REFRESH_COOKIE_NAME,
-        path="/api/v1/auth",
-        secure=settings.use_secure_cookies,
-        httponly=True,
-        samesite="lax",
-    )
+    _clear_refresh_cookie(response)
     return {"status": "logged_out"}
 
 

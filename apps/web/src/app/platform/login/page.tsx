@@ -30,6 +30,13 @@ export default function PlatformLoginPage() {
   const [uri, setUri] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [step, setStep] = React.useState<"credentials" | "forgot_password" | "reset_password">(
+    "credentials"
+  );
+  const [resetEmail, setResetEmail] = React.useState("");
+  const [resetCode, setResetCode] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [resetNotice, setResetNotice] = React.useState<string | null>(null);
 
   const finish = (token: string | null | undefined) => {
     if (!token) {
@@ -62,7 +69,127 @@ export default function PlatformLoginPage() {
               <span>{error}</span>
             </div>
           )}
-          {!challenge ? (
+          {step === "forgot_password" ? (
+            <form
+              className="space-y-4"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                setBusy(true);
+                setError(null);
+                try {
+                  const res = await platformFetch<{ message: string }>(
+                    "/platform/auth/forgot-password",
+                    {
+                      method: "POST",
+                      body: JSON.stringify({ email: resetEmail.trim() }),
+                    }
+                  );
+                  setResetNotice(res.message);
+                  setResetCode("");
+                  setNewPassword("");
+                  setStep("reset_password");
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "Unable to request password reset.");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              <h2 className="text-[16px] font-semibold">Reset your password</h2>
+              <p className="text-[13px] text-[var(--absquare-text-secondary)]">
+                Enter the platform owner email to receive a 15-minute password reset code.
+              </p>
+              <Input
+                label="Founder email"
+                type="email"
+                required
+                value={resetEmail}
+                onChange={(event) => setResetEmail(event.target.value)}
+              />
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => {
+                    setError(null);
+                    setStep("credentials");
+                  }}
+                >
+                  Back
+                </Button>
+                <Button type="submit" className="flex-1" loading={busy}>
+                  Send reset code
+                </Button>
+              </div>
+            </form>
+          ) : step === "reset_password" ? (
+            <form
+              className="space-y-4"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                setBusy(true);
+                setError(null);
+                try {
+                  await platformFetch("/platform/auth/reset-password", {
+                    method: "POST",
+                    body: JSON.stringify({
+                      email: resetEmail.trim(),
+                      reset_token: resetCode.trim(),
+                      new_password: newPassword,
+                    }),
+                  });
+                  setPassword("");
+                  setResetCode("");
+                  setNewPassword("");
+                  setResetNotice(null);
+                  setStep("credentials");
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "Unable to reset password.");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              <h2 className="text-[16px] font-semibold">Set a new password</h2>
+              {resetNotice && (
+                <p className="rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-2.5 text-[12px] text-[var(--absquare-text-secondary)]">
+                  {resetNotice}
+                </p>
+              )}
+              <Input
+                label="Reset code"
+                required
+                value={resetCode}
+                onChange={(event) => setResetCode(event.target.value)}
+              />
+              <Input
+                label="New password"
+                type="password"
+                required
+                minLength={10}
+                helperText="At least 10 characters, with upper and lower case letters, a number, and a special character."
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+              />
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => {
+                    setError(null);
+                    setStep("credentials");
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" className="flex-1" loading={busy}>
+                  Update password
+                </Button>
+              </div>
+            </form>
+          ) : !challenge ? (
             <form
               className="space-y-4"
               onSubmit={async (event) => {
@@ -112,6 +239,19 @@ export default function PlatformLoginPage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
               />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setResetEmail(email);
+                    setStep("forgot_password");
+                  }}
+                  className="text-[12px] font-medium text-[var(--absquare-brand)] hover:underline"
+                >
+                  Forgot password?
+                </button>
+              </div>
               <Button type="submit" className="w-full" loading={busy}>
                 Continue
               </Button>
