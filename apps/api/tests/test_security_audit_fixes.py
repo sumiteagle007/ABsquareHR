@@ -10,6 +10,17 @@ from src.core.passwords import validate_password_strength
 from src.identity.rbac import DEFAULT_ROLE_TEMPLATES, assert_can_assign_workspace_roles
 
 
+def test_invalid_signup_returns_422_without_database() -> None:
+    from fastapi.testclient import TestClient
+
+    from src.main import app
+
+    client = TestClient(app)
+    response = client.post("/api/v1/platform/signup", json={})
+    assert response.status_code == 422
+    assert response.json()["code"] == "VALIDATION_ERROR"
+
+
 def test_hr_head_requires_mfa() -> None:
     hr_head = next(template for template in DEFAULT_ROLE_TEMPLATES if template.code == "hr_head")
     assert hr_head.requires_mfa is True

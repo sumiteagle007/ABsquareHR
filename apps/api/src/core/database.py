@@ -7,13 +7,15 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import select, text
+from sqlalchemy import event, select, text
+from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy.orm import Session, SessionTransaction
 
 from src.core.config import settings
 from src.core.exceptions import ForbiddenError
@@ -67,11 +69,23 @@ async def get_platform_db() -> AsyncIterator[AsyncSession]:
     """
     factory = get_session_factory()
     async with factory() as session:
-        async with session.begin():
-            dialect = getattr(getattr(session, "bind", None), "dialect", None)
-            if dialect is None or dialect.name == "postgresql":
-                await session.execute(text("SELECT set_config('app.identity_auth_lookup', 'on', true)"))
-            yield session
+        # FastAPI opens this dependency even when the body fails validation.
+        # Enable identity lookup on the first real query so a 422 does not
+        # require Postgres, while auth and signup can still read identities.
+        def _enable_identity_lookup(
+            _session: Session, _transaction: SessionTransaction, connection: Connection
+        ) -> None:
+            if connection.dialect.name == "postgresql":
+                connection.exec_driver_sql(
+                    "SELECT set_config('app.identity_auth_lookup', 'on', true)"
+                )
+
+        event.listen(session.sync_session, "after_begin", _enable_identity_lookup)
+        try:
+            async with session.begin():
+                yield session
+        finally:
+            event.remove(session.sync_session, "after_begin", _enable_identity_lookup)
 
 
 async def activate_identity_rls(
