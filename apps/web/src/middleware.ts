@@ -1,11 +1,19 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+function apiConnectOrigin(apiUrl: string | undefined): string {
+  if (!apiUrl) return "";
+  try {
+    return new URL(apiUrl).origin;
+  } catch {
+    // UAT serves the API on the same origin at a relative path such as /api/v1.
+    return "";
+  }
+}
+
 export function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-  const apiOrigin = process.env.NEXT_PUBLIC_API_URL
-    ? new URL(process.env.NEXT_PUBLIC_API_URL).origin
-    : "";
+  const apiOrigin = apiConnectOrigin(process.env.NEXT_PUBLIC_API_URL);
   const connectSrc = ["'self'", apiOrigin].filter(Boolean).join(" ");
   const scriptSrc =
     process.env.NODE_ENV === "development"
