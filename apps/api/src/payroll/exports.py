@@ -22,6 +22,7 @@ from typing import Any
 
 from cryptography.fernet import Fernet
 
+from src.core.csv_safe import write_csv_row
 from src.core.exceptions import ForbiddenError, ValidationError
 from src.core.security import decrypt_secret, encrypt_secret
 
@@ -95,7 +96,7 @@ def generate_esi_return_csv(rows: list[EsiMemberRow]) -> str:
     """Generate ESIC monthly return CSV upload file."""
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
-    writer.writerow(
+    write_csv_row(writer, 
         [
             "IP Number",
             "IP Name",
@@ -109,7 +110,7 @@ def generate_esi_return_csv(rows: list[EsiMemberRow]) -> str:
         if not r.esic_no.strip():
             raise ValidationError(f"Missing ESIC IP Number for member '{r.member_name}'.")
         lwd_str = r.last_working_day.strftime("%d/%m/%Y") if r.last_working_day else ""
-        writer.writerow(
+        write_csv_row(writer, 
             [
                 r.esic_no.strip(),
                 r.member_name.strip(),
@@ -139,9 +140,9 @@ def generate_pt_lwf_summary_csv(
 
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
-    writer.writerow(["State Code", "Component", "Headcount", "Total Amount (INR)"])
+    write_csv_row(writer, ["State Code", "Component", "Headcount", "Total Amount (INR)"])
     for (st, comp), (cnt, total) in sorted(grouped.items()):
-        writer.writerow([st, comp, str(cnt), f"{total:.2f}"])
+        write_csv_row(writer, [st, comp, str(cnt), f"{total:.2f}"])
     return buf.getvalue()
 
 
@@ -216,7 +217,7 @@ def generate_bank_neft_csv(
 
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
-    writer.writerow(_BANK_HEADERS[fmt])
+    write_csv_row(writer, _BANK_HEADERS[fmt])
 
     count = 0
     total_amount = ZERO
@@ -231,7 +232,7 @@ def generate_bank_neft_csv(
         mode = "NEFT"
         amt_str = f"{row.amount:.2f}"
         if fmt == "GENERIC_NEFT":
-            writer.writerow(
+            write_csv_row(writer, 
                 [
                     mode,
                     row.emp_code,
@@ -244,7 +245,7 @@ def generate_bank_neft_csv(
                 ]
             )
         else:
-            writer.writerow(
+            write_csv_row(writer, 
                 [
                     mode,
                     row.emp_code,
@@ -282,7 +283,13 @@ def derive_payslip_password(*, pan_plain: str | None, first_name: str, dob: date
 
 def _pdf_escape(text: str) -> str:
     ascii_safe = text.encode("ascii", "replace").decode("ascii")
-    return ascii_safe.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    return (
+        ascii_safe.replace("\\", "\\\\")
+        .replace("(", "\\(")
+        .replace(")", "\\)")
+        .replace("\r", " ")
+        .replace("\n", " ")
+    )
 
 
 def build_payslip_pdf_bytes(snapshot: dict[str, Any], *, company_name: str) -> bytes:

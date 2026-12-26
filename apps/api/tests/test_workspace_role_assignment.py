@@ -22,13 +22,27 @@ def test_hr_head_and_hr_executive_can_create_roles() -> None:
         assert "roles.create" in templates[code].permissions
 
 
-def test_hr_can_assign_manager_and_custom_employee_level_role() -> None:
+def test_hr_cannot_assign_roles_with_unheld_permissions() -> None:
     hr_head = _tpl("hr_head")
+    manager = _tpl("reporting_manager")
+    with pytest.raises(ForbiddenError) as exc:
+        assert_can_assign_workspace_roles(
+            actor_role_codes={"hr_head"},
+            actor_permissions=set(hr_head.permissions),
+            target_role_code="reporting_manager",
+            target_permissions=set(manager.permissions),
+            target_is_system_template=True,
+        )
+    assert exc.value.code == "PRIVILEGE_ESCALATION_BLOCKED"
+
+
+def test_owner_can_assign_manager_and_hr_can_assign_employee_level_custom_role() -> None:
+    owner = _tpl("company_owner")
     manager = _tpl("reporting_manager")
     employee = _tpl("employee")
     assert_can_assign_workspace_roles(
-        actor_role_codes={"hr_head"},
-        actor_permissions=set(hr_head.permissions),
+        actor_role_codes={"company_owner"},
+        actor_permissions=set(owner.permissions),
         target_role_code="reporting_manager",
         target_permissions=set(manager.permissions),
         target_is_system_template=True,
@@ -42,6 +56,13 @@ def test_hr_can_assign_manager_and_custom_employee_level_role() -> None:
         target_role_code="team_coach",
         target_permissions=custom_permissions,
         target_is_system_template=False,
+    )
+    assert_can_assign_workspace_roles(
+        actor_role_codes={"hr_executive"},
+        actor_permissions=set(hr_executive.permissions),
+        target_role_code="employee",
+        target_permissions=set(employee.permissions),
+        target_is_system_template=True,
     )
 
 

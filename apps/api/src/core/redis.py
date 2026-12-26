@@ -177,6 +177,38 @@ class AuthVersionStore:
     async def clear_selfie_grant(self, tenant_id: uuid.UUID, s3_key: str) -> None:
         await self._client.delete(self._selfie_grant_key(tenant_id, s3_key))
 
+    @staticmethod
+    def _email_verify_key(email_norm: str) -> str:
+        return f"email_verify:{email_norm}"
+
+    @staticmethod
+    def _sso_state_key(state: str) -> str:
+        return f"sso_state:{state}"
+
+    async def store_email_verify_hash(
+        self, email_norm: str, token_sha256: str, *, ttl_seconds: int = 86400
+    ) -> None:
+        await self._client.set(self._email_verify_key(email_norm), token_sha256, ex=ttl_seconds)
+
+    async def get_email_verify_hash(self, email_norm: str) -> str | None:
+        raw = await self._client.get(self._email_verify_key(email_norm))
+        if raw is None:
+            return None
+        return raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)
+
+    async def clear_email_verify_hash(self, email_norm: str) -> None:
+        await self._client.delete(self._email_verify_key(email_norm))
+
+    async def store_sso_state(self, state: str, payload: str, *, ttl_seconds: int = 600) -> None:
+        await self._client.set(self._sso_state_key(state), payload, ex=ttl_seconds)
+
+    async def pop_sso_state(self, state: str) -> str | None:
+        raw = await self._client.get(self._sso_state_key(state))
+        if raw is None:
+            return None
+        await self._client.delete(self._sso_state_key(state))
+        return raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)
+
 
 _redis_client: aioredis.Redis | None = None
 

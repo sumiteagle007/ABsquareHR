@@ -50,8 +50,8 @@ services:
       DATABASE_URL: postgresql+asyncpg://absquarehr_app:${APP_DB_PASSWORD:-absquarehr_app_dev_secret}@postgres:5432/absquarehr
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-uat-change-me-random-64-byte-jwt-signing-secret-key-2026}
-      ENVELOPE_ENCRYPTION_KEY: ${ENVELOPE_ENCRYPTION_KEY:-uat-change-me-random-32-byte-envelope-encryption-key-26}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
+      ENVELOPE_ENCRYPTION_KEY: ${ENVELOPE_ENCRYPTION_KEY:?ENVELOPE_ENCRYPTION_KEY is required}
       UAT_DEMO_CREDENTIAL: ${UAT_DEMO_CREDENTIAL:-ABsquareUAT#2026}
     command:
       - /bin/sh
@@ -73,14 +73,14 @@ services:
         condition: service_healthy
     environment:
       APP_ENV: ${APP_ENV:-staging}
-      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
       CORS_ORIGINS: '${CORS_ORIGINS:-["https://hrms.joinabsquare.com","http://localhost:3000"]}'
       DATABASE_URL: postgresql+asyncpg://absquarehr_app:${APP_DB_PASSWORD:-absquarehr_app_dev_secret}@postgres:5432/absquarehr
       MIGRATION_DATABASE_URL: postgresql+asyncpg://absquarehr_migrator:${MIGRATOR_DB_PASSWORD:-absquarehr_migrator_dev_secret}@postgres:5432/absquarehr
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-uat-change-me-random-64-byte-jwt-signing-secret-key-2026}
-      ENVELOPE_ENCRYPTION_KEY: ${ENVELOPE_ENCRYPTION_KEY:-uat-change-me-random-32-byte-envelope-encryption-key-26}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
+      ENVELOPE_ENCRYPTION_KEY: ${ENVELOPE_ENCRYPTION_KEY:?ENVELOPE_ENCRYPTION_KEY is required}
       EMAIL_TRANSPORT: ${EMAIL_TRANSPORT:-log}
       SES_FROM_EMAIL: ${SES_FROM_EMAIL:-}
       SES_REGION: ${SES_REGION:-ap-south-1}
@@ -107,8 +107,8 @@ services:
       DATABASE_URL: postgresql+asyncpg://absquarehr_app:${APP_DB_PASSWORD:-absquarehr_app_dev_secret}@postgres:5432/absquarehr
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-uat-change-me-random-64-byte-jwt-signing-secret-key-2026}
-      ENVELOPE_ENCRYPTION_KEY: ${ENVELOPE_ENCRYPTION_KEY:-uat-change-me-random-32-byte-envelope-encryption-key-26}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
+      ENVELOPE_ENCRYPTION_KEY: ${ENVELOPE_ENCRYPTION_KEY:?ENVELOPE_ENCRYPTION_KEY is required}
       EMAIL_TRANSPORT: ${EMAIL_TRANSPORT:-log}
       SES_FROM_EMAIL: ${SES_FROM_EMAIL:-}
       SES_REGION: ${SES_REGION:-ap-south-1}

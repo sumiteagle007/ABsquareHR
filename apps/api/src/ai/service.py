@@ -40,6 +40,7 @@ from src.employees.models import Employee, EmployeeDocument
 from src.ess.models import Announcement, PolicyDocument
 from src.identity.dependencies import (
     build_employee_target_context,
+    list_visible_employee_ids,
     load_actor_grants,
     load_actor_reporting_sets,
 )
@@ -152,6 +153,7 @@ async def list_pending_drafts(
             .where(
                 AiDraftProposal.tenant_id == ctx.tenant_id,
                 AiDraftProposal.deleted_at.is_(None),
+                AiDraftProposal.created_by_membership_id == ctx.membership_id,
             )
             .order_by(AiDraftProposal.created_at.desc())
             .limit(25)
@@ -292,12 +294,25 @@ async def ask_copilot(
                     "pre-joiner KYC records requires HR or Manager permissions."
                 )
             else:
+                visible_ids = await list_visible_employee_ids(session, ctx, "emp.view")
+                visible_depts = {
+                    emp.dept_id
+                    for emp in (
+                        await session.execute(
+                            select(Employee).where(
+                                Employee.tenant_id == ctx.tenant_id,
+                                Employee.id.in_(visible_ids or {uuid.UUID(int=0)}),
+                            )
+                        )
+                    ).scalars().all()
+                }
                 pjs = (
                     await session.execute(
                         select(PreJoiner).where(
                             PreJoiner.tenant_id == ctx.tenant_id,
                             PreJoiner.status != "converted",
                             PreJoiner.deleted_at.is_(None),
+                            PreJoiner.dept_id.in_(visible_depts or {uuid.UUID(int=0)}),
                         )
                     )
                 ).scalars().all()

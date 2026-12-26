@@ -30,7 +30,7 @@ from src.leave.ledger import compute_available_balance
 from src.leave.models import LeaveBalance, LeaveType
 from src.notifications.service import dispatch_notification
 from src.onboarding.models import LetterTemplate
-from src.onboarding.service import render_safe_letter
+from src.onboarding.service import create_default_exit_clearances, render_safe_letter
 from src.org.models import Branch, Designation, LegalEntity
 from src.payroll.engine import (
     FnfSettlementInput,
@@ -231,6 +231,13 @@ async def create_exit_request(
     session.add(ex)
     emp.status = "notice"
     emp.updated_by = ctx.identity_id
+    await session.flush()
+    await create_default_exit_clearances(
+        session,
+        tenant_id=ctx.tenant_id,
+        exit_request_id=ex.id,
+        actor_identity_id=ctx.identity_id,
+    )
 
     if emp.membership_id is not None:
         await dispatch_notification(
@@ -555,6 +562,13 @@ async def submit_my_resignation(
     session.add(ex)
     emp.status = "notice"
     emp.updated_by = ctx.identity_id
+    await session.flush()
+    await create_default_exit_clearances(
+        session,
+        tenant_id=ctx.tenant_id,
+        exit_request_id=ex.id,
+        actor_identity_id=ctx.identity_id,
+    )
     await write_audit_log(
         session=session,
         tenant_id=ctx.tenant_id,

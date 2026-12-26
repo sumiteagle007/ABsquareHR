@@ -9,6 +9,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 
+from cryptography.fernet import InvalidToken
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -1503,8 +1504,11 @@ async def unlock_payroll_stage1(
     ).scalar_one_or_none()
     mfa_ok = False
     if identity is not None and identity.mfa_enabled and identity.mfa_secret_enc:
-        secret = decrypt_secret(identity.mfa_secret_enc)
-        mfa_ok = verify_totp(secret, payload.mfa_code)
+        try:
+            secret = decrypt_secret(identity.mfa_secret_enc)
+        except InvalidToken:
+            secret = ""
+        mfa_ok = bool(secret) and verify_totp(secret, payload.mfa_code)
 
     run.status = validate_payroll_transition(
         current_status=run.status,
@@ -1544,6 +1548,22 @@ async def finalize_payroll_stage2(
     run = await _get_run_or_404(session, ctx.tenant_id, run_id)
     grants = await load_actor_grants(session, ctx)
     is_owner = any(g.role_code == "company_owner" for g in grants)
+
+    identity = (
+        await session.execute(select(Identity).where(Identity.id == ctx.identity_id))
+    ).scalar_one_or_none()
+    mfa_ok = False
+    if identity is not None and identity.mfa_enabled and identity.mfa_secret_enc:
+        try:
+            secret = decrypt_secret(identity.mfa_secret_enc)
+        except InvalidToken:
+            secret = ""
+        mfa_ok = bool(secret) and verify_totp(secret, payload.mfa_code)
+    if not mfa_ok:
+        raise ForbiddenError(
+            "Payroll finalization requires a valid authenticator code.",
+            code="MFA_STEP_UP_REQUIRED",
+        )
 
     run.status = validate_payroll_transition(
         current_status=run.status,

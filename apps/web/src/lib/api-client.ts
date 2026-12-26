@@ -26,6 +26,15 @@ export class ApiError extends Error {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
 export const TOKEN_STORAGE_KEY = "absquarehr_access_token";
+let memoryAccessToken: string | null = null;
+
+export function readMemoryAccessToken(): string | null {
+  return memoryAccessToken;
+}
+
+export function writeMemoryAccessToken(token: string | null): void {
+  memoryAccessToken = token;
+}
 const REFRESH_LOCK = "absquarehr-refresh";
 export const AUTH_CHANNEL = "absquarehr-auth";
 
@@ -88,7 +97,7 @@ async function performRefresh(): Promise<RefreshOutcome> {
     });
     if (res.status === 401 || res.status === 403) {
       if (typeof window !== "undefined") {
-        window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+        writeMemoryAccessToken(null);
       }
       refreshListener?.(null);
       return { status: "unauthorized" };
@@ -102,7 +111,7 @@ async function performRefresh(): Promise<RefreshOutcome> {
       return { status: "unavailable" };
     }
     if (typeof window !== "undefined") {
-      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, next);
+      writeMemoryAccessToken(next);
     }
     refreshListener?.(next);
     broadcastAuth(next);

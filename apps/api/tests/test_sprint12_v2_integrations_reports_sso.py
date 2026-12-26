@@ -220,7 +220,7 @@ def test_scoped_api_key_no_privilege_escalation() -> None:
     assert owner_scopes == ["payroll:read", "reports:read"]
 
     raw_key, prefix, key_hash = mint_scoped_api_key()
-    assert raw_key.startswith("khr_live_")
+    assert raw_key.startswith("absq_live_")
     assert len(prefix) == 16
     assert len(key_hash) == 64
 
@@ -248,7 +248,7 @@ def test_custom_report_projection_e164_phone_and_enterprise_sso_discovery() -> N
         normalize_e164_phone("12345")
     assert ph_err.value.code == "INVALID_E164_PHONE"
 
-    auth_url, state = build_sso_authorization_url(
+    auth_url, state, nonce, code_verifier = build_sso_authorization_url(
         authorization_endpoint="https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
         client_id="entra-client-123",
         redirect_uri="https://hrms.joinabsquare.com/sso/callback",
@@ -257,6 +257,10 @@ def test_custom_report_projection_e164_phone_and_enterprise_sso_discovery() -> N
     )
     assert "client_id=entra-client-123" in auth_url
     assert f"state={state}" in auth_url
+    assert f"nonce={nonce}" in auth_url
+    assert "code_challenge=" in auth_url
+    assert "code_challenge_method=S256" in auth_url
+    assert code_verifier
 
     with pytest.raises(ForbiddenError) as dom_err:
         build_sso_authorization_url(

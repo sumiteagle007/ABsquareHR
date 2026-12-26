@@ -113,8 +113,11 @@ export default function LoginPage() {
     }
     if (res.status === "mfa_enrollment_required" && res.mfa_challenge_token) {
       const setup = await apiFetch<{ secret: string; otpauth_uri: string }>(
-        `/auth/mfa/setup?mfa_challenge_token=${encodeURIComponent(res.mfa_challenge_token)}`,
-        { method: "POST" }
+        "/auth/mfa/setup",
+        {
+          method: "POST",
+          body: JSON.stringify({ mfa_challenge_token: res.mfa_challenge_token }),
+        }
       );
       setMfaSecret(setup.secret);
       setMfaUri(setup.otpauth_uri);
@@ -197,10 +200,10 @@ export default function LoginPage() {
     try {
       if (step === "enroll_mfa") {
         await apiFetch(
-          `/auth/mfa/confirm?mfa_challenge_token=${encodeURIComponent(challengeToken)}`,
+          "/auth/mfa/confirm",
           {
             method: "POST",
-            body: JSON.stringify({ code: mfaCode }),
+            body: JSON.stringify({ code: mfaCode, mfa_challenge_token: challengeToken }),
           }
         );
         pushToast({ tone: "success", title: "Authenticator MFA enabled" });
@@ -298,7 +301,7 @@ export default function LoginPage() {
           )}
 
           {step === "credentials" && (
-            <form onSubmit={handleSubmit(onSubmitCredentials)} className="space-y-4" noValidate>
+            <form method="post" onSubmit={handleSubmit(onSubmitCredentials)} className="space-y-4" noValidate>
               <Input
                 label="Work Email"
                 type="email"
@@ -337,6 +340,40 @@ export default function LoginPage() {
               />
               <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
                 Continue
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={async () => {
+                  setServerError(null);
+                  const values = getValues();
+                  const slug = values.tenant_slug?.trim();
+                  if (!values.email || !slug) {
+                    setServerError("Enter your work email and workspace slug to use SSO.");
+                    return;
+                  }
+                  try {
+                    const discovered = await apiFetch<{ authorization_url: string }>(
+                      "/integrations/public/sso/discover",
+                      {
+                        method: "POST",
+                        body: JSON.stringify({
+                          tenant_slug: slug,
+                          email: values.email,
+                          redirect_uri: `${window.location.origin}/auth/sso/callback`,
+                        }),
+                      }
+                    );
+                    window.location.assign(discovered.authorization_url);
+                  } catch (err) {
+                    setServerError(
+                      err instanceof ApiError ? err.message : "Unable to start SSO right now."
+                    );
+                  }
+                }}
+              >
+                Continue with SSO
               </Button>
             </form>
           )}
@@ -389,7 +426,7 @@ export default function LoginPage() {
           )}
 
           {(step === "mfa" || step === "enroll_mfa") && (
-            <form onSubmit={onVerifyMfa} className="space-y-4">
+            <form method="post" onSubmit={onVerifyMfa} className="space-y-4">
               {step === "enroll_mfa" && mfaSecret && (
                 <div className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-info-border)] bg-[var(--absquare-info-bg)] p-3 text-[13px] text-[var(--absquare-info-fg)]">
                   <p className="font-medium">Mandatory Role MFA Enrollment</p>
@@ -434,7 +471,7 @@ export default function LoginPage() {
           )}
 
           {step === "forgot_password" && (
-            <form onSubmit={onRequestPasswordReset} className="space-y-4">
+            <form method="post" onSubmit={onRequestPasswordReset} className="space-y-4">
               <h2 className="text-[16px] font-semibold">Reset your password</h2>
               <p className="text-[13px] text-[var(--absquare-text-secondary)]">
                 Enter your work email address to receive a 15-minute password reset code.
@@ -466,7 +503,7 @@ export default function LoginPage() {
           )}
 
           {step === "reset_password" && (
-            <form onSubmit={onConfirmPasswordReset} className="space-y-4">
+            <form method="post" onSubmit={onConfirmPasswordReset} className="space-y-4">
               <h2 className="text-[16px] font-semibold">Set a new password</h2>
               {resetNotice && (
                 <p className="rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-2.5 text-[12px] text-[var(--absquare-text-secondary)]">

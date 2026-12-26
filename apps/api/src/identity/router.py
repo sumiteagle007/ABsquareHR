@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import uuid
+
 from fastapi import APIRouter, Cookie, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.client_ip import extract_client_ip
 from src.core.config import settings
 from src.core.database import TenantContext, get_platform_db
 from src.core.exceptions import UnauthorizedError
@@ -37,6 +40,7 @@ from src.identity.service import (
     refresh_session,
     request_password_reset,
     reset_password_with_token,
+    revoke_session_family,
     setup_mfa_for_identity,
     switch_account_role,
     switch_tenant_workspace,
@@ -63,12 +67,7 @@ def _set_refresh_cookie(response: Response, refresh_token: str | None) -> None:
 
 
 def _extract_client_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip() or "unknown"
-    if request.client and request.client.host:
-        return request.client.host
-    return "unknown"
+    return extract_client_ip(request)
 
 
 @router.post("/login", response_model=AuthTokenResponse)
@@ -146,15 +145,14 @@ async def reset_password(
 @router.post("/mfa/setup", response_model=MfaSetupResponse)
 async def mfa_setup(
     payload: MfaSetupRequest | None = None,
-    mfa_challenge_token: str | None = None,
     ctx: TenantContext | None = Depends(get_optional_current_context),
     session: AsyncSession = Depends(get_platform_db, scope="function"),
     auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> MfaSetupResponse:
     if ctx is not None:
         identity_id = ctx.identity_id
-    elif mfa_challenge_token:
-        identity_id = await assert_current_mfa_challenge(auth_store, mfa_challenge_token)
+    elif payload is not None and payload.mfa_challenge_token:
+        identity_id = await assert_current_mfa_challenge(auth_store, payload.mfa_challenge_token)
     else:
         raise UnauthorizedError("Authentication required to configure MFA.")
     return await setup_mfa_for_identity(
@@ -168,18 +166,24 @@ async def mfa_setup(
 @router.post("/mfa/confirm")
 async def mfa_confirm(
     payload: MfaConfirmSetupRequest,
-    mfa_challenge_token: str | None = None,
+    request: Request,
     ctx: TenantContext | None = Depends(get_optional_current_context),
     session: AsyncSession = Depends(get_platform_db, scope="function"),
     auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> dict[str, str]:
     if ctx is not None:
         identity_id = ctx.identity_id
-    elif mfa_challenge_token:
-        identity_id = await assert_current_mfa_challenge(auth_store, mfa_challenge_token)
+    elif payload.mfa_challenge_token:
+        identity_id = await assert_current_mfa_challenge(auth_store, payload.mfa_challenge_token)
     else:
         raise UnauthorizedError("Authentication required.")
-    await confirm_mfa_setup(session, identity_id, payload.code, auth_store)
+    await confirm_mfa_setup(
+        session,
+        identity_id,
+        payload.code,
+        auth_store,
+        client_ip=_extract_client_ip(request),
+    )
     return {"status": "mfa_enabled"}
 
 
@@ -196,6 +200,9 @@ async def switch_tenant(
         auth_store=auth_store,
         identity_id=ctx.identity_id,
         target_tenant_id=payload.tenant_id,
+        current_membership_id=ctx.membership_id,
+        current_tenant_id=ctx.tenant_id,
+        token_auth_version=ctx.auth_version,
     )
     _set_refresh_cookie(response, refresh_token)
     return token_res
@@ -215,6 +222,8 @@ async def switch_role(
         identity_id=ctx.identity_id,
         tenant_id=ctx.tenant_id,
         role_code=payload.role_code,
+        current_membership_id=ctx.membership_id,
+        token_auth_version=ctx.auth_version,
     )
     _set_refresh_cookie(response, refresh_token)
     return token_res
@@ -242,12 +251,20 @@ async def refresh(
 async def logout(
     response: Response,
     absquarehr_refresh_token: str | None = Cookie(default=None),
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
     auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> dict[str, str]:
     if absquarehr_refresh_token:
         try:
             payload = decode_token(absquarehr_refresh_token, expected_type="refresh")
             await auth_store.revoke_refresh_jti(str(payload["jti"]))
+            await revoke_session_family(
+                session=session,
+                auth_store=auth_store,
+                identity_id=uuid.UUID(str(payload["sub"])),
+                tenant_id=uuid.UUID(str(payload["tid"])),
+                membership_id=uuid.UUID(str(payload["mid"])),
+            )
         except UnauthorizedError:
             pass
     response.delete_cookie(

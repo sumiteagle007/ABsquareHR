@@ -23,12 +23,14 @@ from src.core.security import encrypt_secret, hash_password
 from src.employees.models import DpdpConsent, Employee, EmployeeJobHistory, EmployeeSensitiveData
 from src.employees.service import _next_emp_code
 from src.employees.validation import extract_aadhaar_last4
+from src.exits.models import ExitRequest
 from src.identity.dependencies import (
     actor_can_access_employee,
     list_visible_employee_ids,
     load_actor_grants,
     load_actor_reporting_sets,
 )
+from src.identity.lookup import load_identity_by_email
 from src.identity.models import Identity, Role, TenantMembership, UserRoleAssignment
 from src.identity.rbac import DataScope, RoleGrantTuple
 from src.identity.service import write_audit_log
@@ -392,15 +394,14 @@ async def convert_pre_joiner_to_employee(
 
     # Provision ESS login Identity + TenantMembership + SELF Employee role assignment
     norm_email = pj.email.strip().lower()
-    identity = (
-        await session.execute(select(Identity).where(Identity.email == norm_email))
-    ).scalar_one_or_none()
+    identity = await load_identity_by_email(session, norm_email)
     if identity is None:
         identity = Identity(
             email=norm_email,
             full_name=pj.full_name.strip(),
             password_hash=hash_password(secrets.token_urlsafe(24)),
             mfa_enabled=False,
+            email_verified_at=datetime.now(UTC),
         )
         session.add(identity)
         await session.flush()
@@ -1116,9 +1117,89 @@ async def list_shift_rosters(
     ]
 
 
+async def _load_exit_employee_for_actor(
+    session: AsyncSession,
+    ctx: TenantContext,
+    exit_request_id: uuid.UUID,
+    permission: str,
+) -> Employee:
+    row = (
+        await session.execute(
+            select(ExitRequest, Employee)
+            .join(
+                Employee,
+                (Employee.id == ExitRequest.employee_id)
+                & (Employee.tenant_id == ExitRequest.tenant_id),
+            )
+            .where(
+                ExitRequest.tenant_id == ctx.tenant_id,
+                ExitRequest.id == exit_request_id,
+                ExitRequest.deleted_at.is_(None),
+            )
+        )
+    ).one_or_none()
+    if row is None:
+        raise NotFoundError("Exit request not found.")
+    _exit, emp = row
+    if not await actor_can_access_employee(session, ctx, emp, permission):
+        raise ForbiddenError(
+            "You do not have permission to act on this employee's exit.",
+            code="EXIT_SCOPE_FORBIDDEN",
+        )
+    return emp
+
+
+_CLEARANCE_DEPARTMENTS = ("Manager", "IT", "Finance", "HR")
+_CLEARANCE_ACTORS: dict[str, frozenset[str]] = {
+    "Manager": frozenset(
+        {"company_owner", "company_admin", "hr_head", "dept_head", "reporting_manager", "team_leader"}
+    ),
+    "IT": frozenset({"company_owner", "company_admin", "hr_head", "dept_head"}),
+    "Finance": frozenset({"company_owner", "payroll_admin", "finance_manager"}),
+    "HR": frozenset({"company_owner", "company_admin", "hr_head", "hr_executive", "dept_head"}),
+}
+
+
+async def create_default_exit_clearances(
+    session: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    exit_request_id: uuid.UUID,
+    actor_identity_id: uuid.UUID,
+) -> None:
+    existing = {
+        row.department
+        for row in (
+            await session.execute(
+                select(ExitClearance).where(
+                    ExitClearance.tenant_id == tenant_id,
+                    ExitClearance.exit_request_id == exit_request_id,
+                    ExitClearance.deleted_at.is_(None),
+                )
+            )
+        ).scalars().all()
+    }
+    for dept in _CLEARANCE_DEPARTMENTS:
+        if dept in existing:
+            continue
+        session.add(
+            ExitClearance(
+                tenant_id=tenant_id,
+                exit_request_id=exit_request_id,
+                department=dept,
+                status="pending",
+                recovery_amount=Decimal("0.00"),
+                created_by=actor_identity_id,
+                updated_by=actor_identity_id,
+            )
+        )
+    await session.flush()
+
+
 async def ensure_and_list_exit_clearances(
     session: AsyncSession, ctx: TenantContext, exit_request_id: uuid.UUID
 ) -> list[ExitClearanceResponse]:
+    await _load_exit_employee_for_actor(session, ctx, exit_request_id, "exit.view")
     rows = list(
         (
             await session.execute(
@@ -1130,21 +1211,6 @@ async def ensure_and_list_exit_clearances(
             )
         ).scalars().all()
     )
-    existing_depts = {r.department for r in rows}
-    for dept in ("Manager", "IT", "Finance", "HR"):
-        if dept not in existing_depts:
-            clr = ExitClearance(
-                tenant_id=ctx.tenant_id,
-                exit_request_id=exit_request_id,
-                department=dept,
-                status="pending",
-                recovery_amount=Decimal("0.00"),
-                created_by=ctx.identity_id,
-                updated_by=ctx.identity_id,
-            )
-            session.add(clr)
-            rows.append(clr)
-    await session.flush()
     return [
         ExitClearanceResponse(
             id=r.id,
@@ -1174,6 +1240,17 @@ async def act_on_exit_clearance(
     ).scalar_one_or_none()
     if clr is None:
         raise NotFoundError("Exit clearance item not found.")
+    emp = await _load_exit_employee_for_actor(session, ctx, clr.exit_request_id, "exit.edit")
+    grants = await load_actor_grants(session, ctx)
+    actor_roles = {grant.role_code for grant in grants}
+    allowed_roles = _CLEARANCE_ACTORS.get(clr.department, frozenset())
+    actor_emp_id, _direct_ids, _subtree_ids = await load_actor_reporting_sets(session, ctx)
+    is_direct_manager = actor_emp_id is not None and emp.manager_id == actor_emp_id
+    if not (actor_roles & allowed_roles) and not (clr.department == "Manager" and is_direct_manager):
+        raise ForbiddenError(
+            "You cannot sign off this clearance department.",
+            code="EXIT_CLEARANCE_ROLE_FORBIDDEN",
+        )
     clr.status = payload.status
     clr.recovery_amount = payload.recovery_amount
     clr.remarks = payload.remarks

@@ -5,13 +5,14 @@ import { MutationCache, QueryClient, QueryClientProvider, useQuery } from "@tans
 import {
   AUTH_CHANNEL,
   ApiError,
-  TOKEN_STORAGE_KEY,
   apiFetch,
   isAccessTokenFresh,
   publishLogout,
   readAccessTokenExpiryMs,
+  readMemoryAccessToken,
   refreshAccessToken,
   registerTokenRefreshListener,
+  writeMemoryAccessToken,
 } from "@/lib/api-client";
 import { emitGlobalToast } from "@/components/ui/toast";
 
@@ -110,16 +111,16 @@ function AuthStateProvider({ children }: { children: React.ReactNode }) {
         const nextToken = event.data.token ?? null;
         setTokenState(nextToken);
         if (nextToken) {
-          window.sessionStorage.setItem(TOKEN_STORAGE_KEY, nextToken);
+          writeMemoryAccessToken(nextToken);
         } else {
-          window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+          writeMemoryAccessToken(null);
           queryClient.clear();
         }
       };
     }
 
     void (async () => {
-      const saved = window.sessionStorage.getItem(TOKEN_STORAGE_KEY);
+      const saved = readMemoryAccessToken();
       if (isAccessTokenFresh(saved)) {
         if (!cancelled) {
           setTokenState(saved);
@@ -149,9 +150,9 @@ function AuthStateProvider({ children }: { children: React.ReactNode }) {
   const setToken = React.useCallback((nextToken: string | null) => {
     setTokenState(nextToken);
     if (nextToken) {
-      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, nextToken);
+      writeMemoryAccessToken(nextToken);
     } else {
-      window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+      writeMemoryAccessToken(null);
       queryClient.clear();
       publishLogout();
     }
@@ -163,7 +164,7 @@ function AuthStateProvider({ children }: { children: React.ReactNode }) {
     if (expiresAt == null) return;
 
     const refreshIfNeeded = () => {
-      const current = window.sessionStorage.getItem(TOKEN_STORAGE_KEY);
+      const current = readMemoryAccessToken();
       if (!isAccessTokenFresh(current, REFRESH_LEAD_MS)) {
         void refreshAccessToken();
       }

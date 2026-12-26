@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.attendance.models import AttendanceDaily
+from src.core.csv_safe import write_csv_row
 from src.core.database import TenantContext
 from src.core.exceptions import ForbiddenError, ValidationError
 from src.employees.models import Employee, EmployeeSensitiveData
@@ -36,9 +37,9 @@ from src.platform.models import Tenant
 def _rows_to_csv_bytes(columns: list[str], rows: list[dict[str, Any]]) -> bytes:
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
-    writer.writerow(columns)
+    write_csv_row(writer, columns)
     for r in rows:
-        writer.writerow([str(r.get(c, "")) if r.get(c) is not None else "" for c in columns])
+        write_csv_row(writer, [str(r.get(c, "")) if r.get(c) is not None else "" for c in columns])
     return buf.getvalue().encode("utf-8")
 
 

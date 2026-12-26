@@ -8,6 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 _DEV_ENVIRONMENTS: frozenset[str] = frozenset({"development", "dev", "test", "local"})
 _DEV_JWT_DEFAULT = "dev-only-change-me-in-production-32bytes-minimum"
 _DEV_ENC_DEFAULT = "dev-only-fernet-or-32byte-base64-key-change-me"
+_UNSAFE_SECRET_MARKERS = ("dev-only-", "uat-change-me-", "change-me-")
 
 
 class Settings(BaseSettings):
@@ -75,13 +76,22 @@ class Settings(BaseSettings):
         """BUG-101: Fail closed at startup if staging/prod attempts to boot with dev defaults."""
         env_norm = self.app_env.strip().lower()
         if env_norm not in _DEV_ENVIRONMENTS:
-            if self.jwt_secret_key.startswith("dev-only-"):
+            jwt_norm = self.jwt_secret_key.strip().lower()
+            enc_norm = self.envelope_encryption_key.strip().lower()
+            if any(marker in jwt_norm for marker in _UNSAFE_SECRET_MARKERS):
                 raise ValueError(
-                    f"Refusing to start in APP_ENV='{self.app_env}' with default dev JWT_SECRET_KEY."
+                    f"Refusing to start in APP_ENV='{self.app_env}' with a placeholder JWT_SECRET_KEY."
                 )
-            if self.envelope_encryption_key.startswith("dev-only-"):
+            if any(marker in enc_norm for marker in _UNSAFE_SECRET_MARKERS):
                 raise ValueError(
-                    f"Refusing to start in APP_ENV='{self.app_env}' with default dev ENVELOPE_ENCRYPTION_KEY."
+                    f"Refusing to start in APP_ENV='{self.app_env}' with a placeholder ENVELOPE_ENCRYPTION_KEY."
+                )
+            if env_norm in {"production", "prod", "uat"} and (
+                "absquarehr_app_dev_secret" in self.database_url
+                or "absquarehr_migrator_dev_secret" in self.migration_database_url
+            ):
+                raise ValueError(
+                    f"Refusing to start in APP_ENV='{self.app_env}' with default database passwords."
                 )
         return self
 

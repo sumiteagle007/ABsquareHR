@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import uuid
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
@@ -1018,6 +1019,11 @@ async def ingest_biometric_push(
     tenant_id: uuid.UUID,
     raw_api_key: str,
     payload: BiometricPushRequest,
+    raw_body: bytes,
+    timestamp_header: str,
+    signature_header: str,
+    client_ip: str,
+    auth_store: object | None = None,
 ) -> BiometricPushResponse:
     key_hash = hashlib.sha256(raw_api_key.encode("utf-8")).hexdigest()
     device_key = (
@@ -1032,6 +1038,37 @@ async def ingest_biometric_push(
     ).scalar_one_or_none()
     if device_key is None:
         raise ForbiddenError("Invalid or revoked biometric device API key.", code="INVALID_BIOMETRIC_KEY")
+
+    try:
+        timestamp = int(timestamp_header)
+    except ValueError as exc:
+        raise ForbiddenError("Biometric timestamp is invalid.", code="BIOMETRIC_TIMESTAMP_INVALID") from exc
+    now_ts = int(datetime.now(UTC).timestamp())
+    if abs(now_ts - timestamp) > 300:
+        raise ForbiddenError(
+            "Biometric request timestamp is outside the allowed window.",
+            code="BIOMETRIC_TIMESTAMP_EXPIRED",
+        )
+
+    expected = hmac.new(
+        raw_api_key.encode("utf-8"),
+        f"{timestamp}.".encode() + raw_body,
+        hashlib.sha256,
+    ).hexdigest()
+    provided = signature_header.strip().lower().removeprefix("sha256=")
+    if not hmac.compare_digest(expected, provided):
+        raise ForbiddenError("Biometric request signature is invalid.", code="BIOMETRIC_SIGNATURE_INVALID")
+
+    allowed_ips = [ip.strip() for ip in (device_key.allowed_ips_jsonb or []) if str(ip).strip()]
+    if allowed_ips and client_ip not in allowed_ips:
+        raise ForbiddenError("Biometric device IP is not allowlisted.", code="BIOMETRIC_IP_BLOCKED")
+
+    if auth_store is not None:
+        bucket = f"{tenant_id}:{payload.device_id}:{client_ip}"
+        attempts = await auth_store.get_failed_attempts("biometric", bucket)  # type: ignore[attr-defined]
+        if attempts >= 60:
+            raise ForbiddenError("Biometric ingest rate limit exceeded.", code="BIOMETRIC_RATE_LIMITED")
+        await auth_store.record_failed_attempt("biometric", bucket, ttl_seconds=60)  # type: ignore[attr-defined]
 
     accepted = 0
     deduped = 0
@@ -1711,10 +1748,17 @@ async def lock_attendance_cutoff(
     ctx: TenantContext,
     payload: CutoffLockRequest,
 ) -> CutoffLockResponse:
+    visible_ids = await list_visible_employee_ids(session, ctx, "attendance.approve")
+    if not visible_ids:
+        raise ForbiddenError(
+            "You cannot lock attendance outside your assigned scope.",
+            code="ATTENDANCE_SCOPE_FORBIDDEN",
+        )
     rows = (
         await session.execute(
             select(AttendanceDaily).where(
                 AttendanceDaily.tenant_id == ctx.tenant_id,
+                AttendanceDaily.employee_id.in_(visible_ids),
                 AttendanceDaily.work_date >= payload.start_date,
                 AttendanceDaily.work_date <= payload.end_date,
             )

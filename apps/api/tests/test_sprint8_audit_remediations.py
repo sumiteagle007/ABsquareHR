@@ -46,6 +46,8 @@ def test_bug101_prod_settings_rejects_default_dev_keys_and_terraform_aligns() ->
         app_env="prod",
         jwt_secret_key="real-production-jwt-signing-secret-key-64bytes",
         envelope_encryption_key="real-production-fernet-envelope-key-material-64b",
+        database_url="postgresql+asyncpg://absquarehr_app:prod-app-secret@localhost:5432/absquarehr",
+        migration_database_url="postgresql+asyncpg://absquarehr_migrator:prod-migrator-secret@localhost:5432/absquarehr",
     )
     assert valid_prod.app_env == "prod"
 

@@ -52,10 +52,12 @@ from src.employees.validation import (
     validate_non_overlapping_effective_date,
 )
 from src.identity.dependencies import (
+    actor_can_access_employee,
     build_employee_target_context,
     load_actor_grants,
     load_actor_reporting_sets,
 )
+from src.identity.lookup import load_identity_by_email
 from src.identity.models import Identity, Role, TenantMembership, UserRoleAssignment
 from src.identity.rbac import (
     DEFAULT_ROLE_TEMPLATES,
@@ -463,6 +465,13 @@ async def provision_employee_access(
     non_self = [g for g in grants if g.data_scope != DataScope.SELF]
     if not any(("emp.create" in g.permissions or "roles.edit" in g.permissions) for g in non_self):
         raise ForbiddenError("You do not have permission to provision workspace login or roles.")
+    can_edit = await actor_can_access_employee(session, ctx, emp, "emp.edit")
+    can_create = await actor_can_access_employee(session, ctx, emp, "emp.create")
+    if not can_edit and not can_create:
+        raise ForbiddenError(
+            "You cannot provision access for this employee.",
+            code="EMPLOYEE_SCOPE_FORBIDDEN",
+        )
 
     actor_role_codes = {g.role_code for g in grants}
     actor_permissions = {p for g in grants for p in g.permissions}
@@ -525,25 +534,19 @@ async def provision_employee_access(
                 )
 
     email_norm = emp.work_email.strip().lower()
-    identity = (
-        await session.execute(
-            select(Identity).where(
-                func.lower(Identity.email) == email_norm,
-                Identity.deleted_at.is_(None),
-            )
-        )
-    ).scalar_one_or_none()
+    identity = await load_identity_by_email(session, email_norm)
 
     if identity is None:
         if not payload.password:
             raise ValidationError(
-                "An initial password (minimum 8 characters) is required when creating a new login account."
+                "An initial password is required when creating a new login account."
             )
         identity = Identity(
             email=email_norm,
             full_name=f"{emp.first_name} {emp.last_name}".strip(),
             password_hash=hash_password(payload.password),
             status="active",
+            email_verified_at=datetime.now(UTC),
         )
         session.add(identity)
         await session.flush()
@@ -551,6 +554,11 @@ async def provision_employee_access(
         if identity.is_platform_admin:
             raise ForbiddenError("Cannot modify platform administrator credentials.")
         if payload.password:
+            if "company_owner" not in actor_role_codes:
+                raise ForbiddenError(
+                    "Only a Company Owner may reset an existing login password.",
+                    code="PASSWORD_RESET_FORBIDDEN",
+                )
             identity.password_hash = hash_password(payload.password)
             identity.status = "active"
 
@@ -625,7 +633,7 @@ async def provision_employee_access(
     for role in roles:
         if role.code == "employee":
             scope_val = DataScope.SELF.value
-        elif payload.data_scope is not None:
+        elif payload.data_scope is not None and "company_owner" in actor_role_codes:
             scope_val = payload.data_scope
         else:
             scope_val = tpl_scope_map.get(role.code, DataScope.SELF.value)

@@ -8,8 +8,11 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.config import settings
 from src.core.database import TenantContext, get_platform_db
+from src.core.redis import AuthVersionStore, get_auth_store
 from src.identity.dependencies import get_tenant_db, require_permission
+from src.identity.schemas import AuthTokenResponse
 from src.integrations import service
 from src.integrations.schemas import (
     CustomReportCreateRequest,
@@ -26,6 +29,7 @@ from src.integrations.schemas import (
     PayrollJournalVoucherResponse,
     PublicApiKeyCreateRequest,
     PublicApiKeyResponse,
+    SsoCallbackRequest,
     SsoDiscoverRequest,
     SsoDiscoverResponse,
     SsoProviderResponse,
@@ -310,5 +314,32 @@ async def configure_sso_provider(
 async def discover_enterprise_sso(
     payload: SsoDiscoverRequest,
     session: AsyncSession = Depends(get_platform_db, scope="function"),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> SsoDiscoverResponse:
-    return await service.discover_public_sso(session, payload)
+    return await service.discover_public_sso(session, payload, auth_store)
+
+
+@router.post("/public/sso/callback", response_model=AuthTokenResponse)
+async def complete_enterprise_sso(
+    payload: SsoCallbackRequest,
+    response: Response,
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
+) -> AuthTokenResponse:
+    token_res, refresh_token = await service.complete_public_sso(
+        session,
+        auth_store,
+        code=payload.code,
+        state=payload.state,
+    )
+    if refresh_token:
+        response.set_cookie(
+            key="absquarehr_refresh_token",
+            value=refresh_token,
+            httponly=True,
+            secure=settings.use_secure_cookies,
+            samesite="lax",
+            max_age=settings.refresh_token_ttl_days * 86400,
+            path="/api/v1/auth",
+        )
+    return token_res

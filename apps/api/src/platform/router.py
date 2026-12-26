@@ -7,7 +7,9 @@ import uuid
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.client_ip import extract_client_ip
 from src.core.database import TenantContext, get_platform_db
+from src.core.exceptions import RateLimitError
 from src.core.redis import AuthVersionStore, get_auth_store
 from src.identity.dependencies import get_current_context, get_tenant_db, require_permission
 from src.platform.schemas import (
@@ -17,6 +19,7 @@ from src.platform.schemas import (
     SupportAccessGrantResponse,
     TenantSignupRequest,
     TenantSignupResponse,
+    TenantSignupVerifyRequest,
 )
 from src.platform.service import (
     assume_support_grant,
@@ -25,6 +28,7 @@ from src.platform.service import (
     list_support_grants,
     revoke_support_grant,
     signup_tenant,
+    verify_signup_email,
 )
 from src.platform.takeout import export_tenant_data_takeout_zip
 
@@ -43,13 +47,28 @@ async def tenant_signup(
     session: AsyncSession = Depends(get_platform_db, scope="function"),
     auth_store: AuthVersionStore = Depends(get_auth_store),
 ) -> TenantSignupResponse:
-    client_ip = request.client.host if request.client else None
+    client_ip = extract_client_ip(request)
+    if await auth_store.get_failed_attempts("signup", client_ip) >= 5:
+        raise RateLimitError(
+            "Too many workspace signup attempts. Please wait before trying again.",
+            retry_after_seconds=3600,
+        )
+    await auth_store.record_failed_attempt("signup", client_ip, ttl_seconds=3600)
     return await signup_tenant(
         session=session,
         auth_store=auth_store,
         payload=payload,
         ip_address=client_ip,
     )
+
+
+@router.post("/platform/signup/verify", response_model=TenantSignupResponse)
+async def tenant_signup_verify(
+    payload: TenantSignupVerifyRequest,
+    session: AsyncSession = Depends(get_platform_db, scope="function"),
+    auth_store: AuthVersionStore = Depends(get_auth_store),
+) -> TenantSignupResponse:
+    return await verify_signup_email(session=session, auth_store=auth_store, payload=payload)
 
 
 @router.get("/support-access", response_model=list[SupportAccessGrantResponse])

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import TenantContext
 from src.core.redis import AuthVersionStore, get_auth_store
+from src.core.uploads import assert_spreadsheet_magic, read_upload_limited
 from src.employees.bulk_import import generate_employee_import_template
 from src.employees.hierarchy import build_org_chart, list_employee_picker
 from src.employees.schemas import (
@@ -98,7 +99,8 @@ async def post_import_preview(
     ctx: TenantContext = Depends(require_permission("emp.create")),
     session: AsyncSession = Depends(get_tenant_db, scope="function"),
 ) -> BulkImportPreviewResponse:
-    file_bytes = await file.read()
+    file_bytes = await read_upload_limited(file)
+    assert_spreadsheet_magic(file_bytes)
     return await preview_bulk_import(session=session, ctx=ctx, file_bytes=file_bytes)
 
 

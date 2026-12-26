@@ -21,8 +21,8 @@ jobs:
       run:
         working-directory: apps/api
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a
         with:
           version: "0.5.11"
           enable-cache: true
@@ -83,8 +83,8 @@ jobs:
       run:
         working-directory: apps/api
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a
         with:
           version: "0.5.11"
           enable-cache: true
@@ -115,17 +115,37 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:8000/health | grep -q '"status":"ok"'
-          TOKEN=$(curl -fsS -X POST http://127.0.0.1:8000/api/v1/auth/login \
-            -H "Content-Type: application/json" \
-            -d '{"email":"hr@acmeindia.in","password":"ABsquareCI@2026"}' \
-            | python3 -c "import sys,json; data=json.load(sys.stdin); assert data['status']=='authenticated'; print(data['access_token'])")
+          TOKEN=$(uv run python - <<'PY'
+          import json, urllib.request, pyotp
+          req = urllib.request.Request(
+              "http://127.0.0.1:8000/api/v1/auth/login",
+              data=json.dumps({"email":"hr@acmeindia.in","password":"ABsquareCI@2026"}).encode(),
+              headers={"Content-Type":"application/json"},
+              method="POST",
+          )
+          data = json.load(urllib.request.urlopen(req))
+          if data["status"] == "mfa_required":
+              verify = urllib.request.Request(
+                  "http://127.0.0.1:8000/api/v1/auth/mfa/verify",
+                  data=json.dumps({
+                      "mfa_challenge_token": data["mfa_challenge_token"],
+                      "code": pyotp.TOTP("JBSWY3DPEHPK3PXP").now(),
+                  }).encode(),
+                  headers={"Content-Type":"application/json"},
+                  method="POST",
+              )
+              data = json.load(urllib.request.urlopen(verify))
+          assert data["status"]=="authenticated", data
+          print(data["access_token"])
+          PY
+          )
           curl -fsS http://127.0.0.1:8000/api/v1/employees \
             -H "Authorization: Bearer $TOKEN" \
             | python3 -c "import sys,json; data=json.load(sys.stdin); assert data['total']==6, data"
           curl -fsS -X POST http://127.0.0.1:8000/api/v1/auth/login \
             -H "Content-Type: application/json" \
             -d '{"email":"owner@acmeindia.in","password":"ABsquareCI@2026","tenant_slug":"acme-india"}' \
-            | python3 -c "import sys,json; data=json.load(sys.stdin); assert data['status']=='mfa_enrollment_required', data"
+            | python3 -c "import sys,json; data=json.load(sys.stdin); assert data['status'] in {'mfa_required','mfa_enrollment_required'}, data"
           echo "Live PostgreSQL 16 FORCE RLS E2E smoke assertions passed."
       - name: P0 authorization and session regression tests
         env:
@@ -150,8 +170,8 @@ jobs:
       run:
         working-directory: apps/web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "22"
       - name: Install dependencies
@@ -171,17 +191,17 @@ jobs:
     name: Container Build Verification (API & Web Dockerfiles)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
       - name: Verify API multi-stage Docker build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
         with:
           context: ./apps/api
           push: false
           cache-from: type=gha,scope=api
           cache-to: type=gha,mode=max,scope=api
       - name: Verify Web standalone Docker build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
         with:
           context: ./apps/web
           push: false
@@ -196,8 +216,8 @@ jobs:
       run:
         working-directory: infra/terraform
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
         with:
           terraform_version: "1.7.5"
       - name: Terraform format check

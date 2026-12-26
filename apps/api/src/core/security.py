@@ -16,12 +16,14 @@ from cryptography.fernet import Fernet
 
 from src.core.config import settings
 from src.core.exceptions import UnauthorizedError
+from src.core.passwords import validate_password_strength
 
 _password_hasher = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=2)
 
 
 def hash_password(password: str) -> str:
     """Hash a plaintext password using Argon2id."""
+    validate_password_strength(password)
     return _password_hasher.hash(password)
 
 

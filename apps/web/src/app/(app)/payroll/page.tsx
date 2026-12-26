@@ -161,11 +161,16 @@ export default function PayrollPage() {
   const canUnlockStage1 = permSet.has("payroll.pre_disburse_unlock");
   const canExportRun = permSet.has("payroll.run.export");
 
-  const [topMode, setTopMode] = React.useState<"admin" | "ess">(
-    canManagePayroll ? "admin" : "ess"
-  );
+  const [topMode, setTopMode] = React.useState<"admin" | "ess">("ess");
+  const payrollModeTouched = React.useRef(false);
   React.useEffect(() => {
-    if (!canManagePayroll) setTopMode("ess");
+    if (!canManagePayroll) {
+      setTopMode("ess");
+      return;
+    }
+    if (!payrollModeTouched.current) {
+      setTopMode("admin");
+    }
   }, [canManagePayroll]);
 
   const [wizardStep, setWizardStep] = React.useState("review");
@@ -178,6 +183,7 @@ export default function PayrollPage() {
 
   // Stage-1 Owner MFA Unlock Drawer
   const [unlockOpen, setUnlockOpen] = React.useState(false);
+  const [finalizeOpen, setFinalizeOpen] = React.useState(false);
   const [mfaCode, setMfaCode] = React.useState("");
   const [unlockReason, setUnlockReason] = React.useState("");
   const [bankFormat, setBankFormat] = React.useState("HDFC");
@@ -342,7 +348,7 @@ export default function PayrollPage() {
         token,
         body:
           action === "finalize-stage2"
-            ? JSON.stringify({ password_protect_pdfs: true })
+            ? JSON.stringify({ password_protect_pdfs: true, mfa_code: mfaCode })
             : undefined,
       }),
     onSuccess: (updated) => {
@@ -576,7 +582,10 @@ export default function PayrollPage() {
             <div className="inline-flex rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-0.5">
               <button
                 type="button"
-                onClick={() => setTopMode("admin")}
+                onClick={() => {
+                  payrollModeTouched.current = true;
+                  setTopMode("admin");
+                }}
                 className={`rounded-[var(--absquare-radius-sm)] px-3 py-1.5 text-[12px] font-medium ${
                   topMode === "admin"
                     ? "bg-[var(--absquare-brand)] text-white"
@@ -587,7 +596,10 @@ export default function PayrollPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setTopMode("ess")}
+                onClick={() => {
+                  payrollModeTouched.current = true;
+                  setTopMode("ess");
+                }}
                 className={`rounded-[var(--absquare-radius-sm)] px-3 py-1.5 text-[12px] font-medium ${
                   topMode === "ess"
                     ? "bg-[var(--absquare-brand)] text-white"
@@ -937,7 +949,7 @@ export default function PayrollPage() {
                         {canApproveRun && activeRun.status === "approved_pre_disbursement" && (
                           <Button
                             loading={transitionMut.isPending}
-                            onClick={() => transitionMut.mutate("finalize-stage2")}
+                            onClick={() => setFinalizeOpen(true)}
                           >
                             <CheckCircle size={16} />
                             <span>Finalize Stage 2 (Immutable & Publish PDFs)</span>
@@ -1311,6 +1323,33 @@ export default function PayrollPage() {
             onClick={() => unlockStage1Mut.mutate()}
           >
             Verify MFA & Unlock to Draft
+          </Button>
+        </div>
+      </Drawer>
+
+      <Drawer
+        open={finalizeOpen}
+        onClose={() => setFinalizeOpen(false)}
+        title="Finalize Stage 2 Payroll"
+        description="Publishing payroll requires a current authenticator code."
+      >
+        <div className="space-y-4">
+          <Input
+            label="6-Digit Authenticator TOTP Code"
+            required
+            maxLength={6}
+            placeholder="123456"
+            value={mfaCode}
+            onChange={(e) => setMfaCode(e.target.value)}
+          />
+          <Button
+            loading={transitionMut.isPending}
+            onClick={() => {
+              transitionMut.mutate("finalize-stage2");
+              setFinalizeOpen(false);
+            }}
+          >
+            Verify MFA & Finalize
           </Button>
         </div>
       </Drawer>

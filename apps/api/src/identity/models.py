@@ -44,6 +44,7 @@ class Identity(GlobalAuditMixin, Base):
         String(32), nullable=False, default="active", server_default=text("'active'")
     )
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class TenantMembership(TenantScopedMixin, Base):

@@ -14,6 +14,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
+from src.core.csv_safe import write_csv_row
 from src.core.exceptions import ValidationError
 from src.payroll.exports import build_payslip_pdf_bytes
 from src.payroll.statutory import RuleRecord, calculate_monthly_tds, resolve_effective_rule
@@ -128,7 +129,7 @@ def generate_form_24q_bundle(
     # Build Annexure-I CSV
     csv_buf = io.StringIO()
     writer = csv.writer(csv_buf, lineterminator="\n")
-    writer.writerow(
+    write_csv_row(writer, 
         [
             "Financial_Year",
             "Quarter",
@@ -157,7 +158,7 @@ def generate_form_24q_bundle(
         base_tax = (total_row_tds / Decimal("1.04")).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
         cess_part = max(ZERO, total_row_tds - base_tax)
 
-        writer.writerow(
+        write_csv_row(writer, 
             [
                 financial_year,
                 quarter.upper(),
