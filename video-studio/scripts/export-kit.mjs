@@ -14,31 +14,33 @@ const outDir = process.env.AD_OUT ?? "/opt/cursor/artifacts/absquarehr-ad";
 const stillDir = process.env.STILL_DIR ?? "/tmp/absquarehr-ad/stills";
 
 const HOOKS = {
-  hook1: "Night shift ends at 2am. Does attendance still split across two days?",
+  hook1: "Night shift ends at 2 a.m. Does attendance still split across two days?",
   hook2: "Worked hours are not the same as net production hours.",
   hook3: "Shifts, breaks, and RCM targets should not live in five spreadsheets.",
 };
 
 const MASTER = [
-  { id: "hook", start: 0, end: 3, caption: null },
-  { id: "dashboard", start: 3, end: 8, caption: "One place for today’s duty" },
-  { id: "roster", start: 8, end: 13, caption: "Overnight stays on one date" },
-  { id: "break", start: 13, end: 18, caption: "Breaks and presence, live" },
-  { id: "team", start: 18, end: 23, caption: "Night out at 02:04. Still present." },
-  { id: "org", start: 23, end: 27, caption: "Search the live org chart" },
-  { id: "assets", start: 27, end: 30.5, caption: "Serial numbers stay with the asset" },
-  { id: "inbox", start: 30.5, end: 34.5, caption: "Approve the request in one click" },
-  { id: "production", start: 34.5, end: 41.5, caption: "Net hours. Real efficiency." },
-  { id: "mobile", start: 41.5, end: 47, caption: "Same duty flow on mobile" },
-  { id: "cta", start: 47, end: 52, caption: "Book a Live Walkthrough. hrms.joinabsquare.com" },
+  { id: "intro", start: 0, end: 6, caption: "Meet ABsquareHR. One workspace for attendance, shifts, and production hours." },
+  { id: "hook", start: 6, end: 11.4, caption: null },
+  { id: "dashboard", start: 11.4, end: 15.4, caption: "Employees punch in from one duty card for today’s shift." },
+  { id: "roster", start: 15.4, end: 20.4, caption: "Overnight assignments stay on a single duty date, even after midnight." },
+  { id: "break", start: 20.4, end: 24.6, caption: "Breaks stay on the live duty, so presence stays accurate." },
+  { id: "team", start: 24.6, end: 29.6, caption: "Punch out at 2:04 a.m. The night shift is still marked present." },
+  { id: "org", start: 29.6, end: 34.2, caption: "Search the live org chart and see reporting lines in one place." },
+  { id: "assets", start: 34.2, end: 38.6, caption: "Issued devices keep their serial numbers attached to the asset." },
+  { id: "inbox", start: 38.6, end: 42.6, caption: "Managers approve a waiting request in one click." },
+  { id: "production", start: 42.6, end: 49.2, caption: "ABsquareHR subtracts breaks, training, and downtime from worked hours to show net production hours." },
+  { id: "mobile", start: 49.2, end: 53.7, caption: "The same duty flow runs on mobile." },
+  { id: "cta", start: 53.7, end: 58.2, caption: "Book a live walkthrough at hrms.joinabsquare.com." },
 ];
 
 const CUTDOWN = [
-  { id: "hook", start: 0, end: 3, caption: null },
-  { id: "dashboard", start: 3, end: 6.2, caption: "One place for today’s duty" },
-  { id: "team", start: 6.2, end: 9.8, caption: "Night out at 02:04. Still present." },
-  { id: "production", start: 9.8, end: 14, caption: "Net hours. Real efficiency." },
-  { id: "cta", start: 14, end: 18, caption: "Book a Live Walkthrough. hrms.joinabsquare.com" },
+  { id: "intro", start: 0, end: 2.2, caption: "Meet ABsquareHR." },
+  { id: "hook", start: 2.2, end: 7.2, caption: null },
+  { id: "dashboard", start: 7.2, end: 9.8, caption: "One duty card for today’s shift." },
+  { id: "team", start: 9.8, end: 13.4, caption: "Punch out at 2:04 a.m. Still present." },
+  { id: "production", start: 13.4, end: 17.2, caption: "Net hours after breaks, training, and downtime." },
+  { id: "cta", start: 17.2, end: 19.4, caption: "Book a live walkthrough." },
 ];
 
 const EXPORTS = [

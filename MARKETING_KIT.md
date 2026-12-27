@@ -2,7 +2,7 @@
 
 Live product footage from `https://hrms.joinabsquare.com`. Fictional sandbox workspace only. CTA destination: `hrms.joinabsquare.com`.
 
-Masters are 52 seconds. Paid cutdowns are 18 seconds. Captions are burned in, with matching `.srt` and `.vtt` files beside each export.
+Masters open with a branded ABsquareHR introduction and run about 58 seconds. Paid cutdowns open with a short brand line and run about 19 seconds. A neural voiceover explains each screen. Captions are burned in, with matching `.srt` and `.vtt` files beside each export.
 
 ## PHASE 5 — Ready-to-Publish LinkedIn & Social Ad Kit
 
@@ -52,14 +52,15 @@ Shifts, breaks, and RCM targets should not live in five spreadsheets.
 
 This launch cut is recorded on the live ABsquareHR app. Every screen is a real click path.
 
-- 0:00 Night shift catalog
-- 0:03 Employee duty card
-- 0:08 Overnight roster on one date
-- 0:18 Team attendance after 02:04
-- 0:23 Org chart, assets, and inbox
-- 0:34 Production net hours
-- 0:41 Mobile duty flow
-- 0:47 Book a Live Walkthrough
+- 0:00 Meet ABsquareHR
+- 0:06 Night shift catalog
+- 0:11 Employee duty card
+- 0:15 Overnight roster on one date
+- 0:25 Team attendance after 02:04
+- 0:30 Org chart, assets, and inbox
+- 0:43 Production net hours
+- 0:49 Mobile duty flow
+- 0:54 Book a Live Walkthrough
 
 Open hrms.joinabsquare.com
 
@@ -100,7 +101,7 @@ Run the three approved first-3-second hooks as paid variants. Each opener uses i
 | Hook 2 | Worked hours are not the same as net production hours. | 3-second view rate | CTR to hrms.joinabsquare.com |
 | Hook 3 | Shifts, breaks, and RCM targets should not live in five spreadsheets. | 3-second view rate | CTR to hrms.joinabsquare.com |
 
-Hold audience, budget, and CTA constant. After the 3-second winner is clear, test the 18-second cutdown against the 52-second master on LinkedIn 4:5.
+Hold audience, budget, and CTA constant. After the 3-second winner is clear, test the 19-second cutdown against the 58-second master on LinkedIn 4:5.
 
 Alternate first-3-second lines if a fourth cell is needed:
 
@@ -109,34 +110,35 @@ Alternate first-3-second lines if a fourth cell is needed:
 
 ## Voiceover script
 
-Use this if a later cut adds a human or neural voice. The current exports use a generated music bed, click accents, and burned-in captions.
+The exports use a neural English voice (`en-US-AndrewNeural`) over a ducked music bed. Hook 2 and Hook 3 keep the same body and swap only the opening line.
 
-1. Night shift ends at 2am. Does attendance still split across two days?
-2. One place for today’s duty.
-3. Overnight stays on one date.
-4. Breaks and presence, live.
-5. Night out at 02:04. Still present.
-6. Search the live org chart.
-7. Serial numbers stay with the asset.
-8. Approve the request in one click.
-9. Net hours. Real efficiency.
-10. Same duty flow on mobile.
-11. Book a live walkthrough at hrms.joinabsquare.com.
+1. Meet ABsquareHR. One workspace for attendance, shifts, and production hours.
+2. Night shift ends at 2 a.m. Does attendance still split across two days?
+3. Employees punch in from one duty card for today’s shift.
+4. Overnight assignments stay on a single duty date, even after midnight.
+5. Breaks stay on the live duty, so presence stays accurate.
+6. Punch out at 2:04 a.m. The night shift is still marked present.
+7. Search the live org chart and see reporting lines in one place.
+8. Issued devices keep their serial numbers attached to the asset.
+9. Managers approve a waiting request in one click.
+10. ABsquareHR subtracts breaks, training, and downtime from worked hours to show net production hours.
+11. The same duty flow runs on mobile.
+12. Book a live walkthrough at hrms.joinabsquare.com.
 
 ## Export map
 
 | File | Ratio | Length |
 | --- | --- | --- |
-| `absquarehr-hook1-4x5.mp4` | 1080×1350 | 52s |
-| `absquarehr-hook2-4x5.mp4` | 1080×1350 | 52s |
-| `absquarehr-hook3-4x5.mp4` | 1080×1350 | 52s |
-| `absquarehr-hook1-16x9.mp4` | 1920×1080 | 52s |
-| `absquarehr-hook2-16x9.mp4` | 1920×1080 | 52s |
-| `absquarehr-hook3-16x9.mp4` | 1920×1080 | 52s |
-| `absquarehr-hook1-9x16.mp4` | 1080×1920 | 52s |
-| `absquarehr-hook2-9x16.mp4` | 1080×1920 | 52s |
-| `absquarehr-hook3-9x16.mp4` | 1080×1920 | 52s |
-| `absquarehr-cutdown-4x5.mp4` | 1080×1350 | 18s |
-| `absquarehr-cutdown-16x9.mp4` | 1920×1080 | 18s |
+| `absquarehr-hook1-4x5.mp4` | 1080×1350 | 58s |
+| `absquarehr-hook2-4x5.mp4` | 1080×1350 | 58s |
+| `absquarehr-hook3-4x5.mp4` | 1080×1350 | 58s |
+| `absquarehr-hook1-16x9.mp4` | 1920×1080 | 58s |
+| `absquarehr-hook2-16x9.mp4` | 1920×1080 | 58s |
+| `absquarehr-hook3-16x9.mp4` | 1920×1080 | 58s |
+| `absquarehr-hook1-9x16.mp4` | 1080×1920 | 58s |
+| `absquarehr-hook2-9x16.mp4` | 1080×1920 | 58s |
+| `absquarehr-hook3-9x16.mp4` | 1080×1920 | 58s |
+| `absquarehr-cutdown-4x5.mp4` | 1080×1350 | 19s |
+| `absquarehr-cutdown-16x9.mp4` | 1920×1080 | 19s |
 
 Each video has a matching `.srt` and `.vtt`. Thumbnails: `absquarehr-{hook1,hook2,hook3,cutdown}-1920x1080.png` and `absquarehr-{hook1,hook2,hook3,cutdown}-1080x1350.png`.

@@ -13,12 +13,18 @@ import {
   useVideoConfig,
 } from "remotion";
 import {
+  CTA_LINE,
   CTA_SEC,
   CUTDOWN_BEATS,
+  CUTDOWN_CTA_LINE,
   CUTDOWN_CTA_SEC,
+  CUTDOWN_INTRO_LINE,
+  CUTDOWN_INTRO_SEC,
   FPS,
   HOOK_OPENERS,
   HOOKS,
+  INTRO_LINE,
+  INTRO_SEC,
   MASTER_BEATS,
   type Beat,
   type FormatId,
@@ -306,6 +312,58 @@ const PhoneShot: React.FC<{ beat: Beat; format: FormatId }> = ({ beat, format })
   );
 };
 
+const IntroCard: React.FC<{ format: FormatId; line: string }> = ({ format, line }) => {
+  const frame = useCurrentFrame();
+  const opacity = interpolate(frame, [0, 10], [0, 1], {
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
+  const title = format === "16x9" ? 78 : 58;
+  return (
+    <AbsoluteFill
+      style={{
+        background: CREAM,
+        alignItems: "center",
+        justifyContent: "center",
+        opacity,
+        fontFamily: "Inter, sans-serif",
+        paddingLeft: 56,
+        paddingRight: format === "9x16" ? 168 : 56,
+        paddingTop: format === "9x16" ? 288 : format === "4x5" ? 80 : 0,
+        paddingBottom: format === "9x16" ? 422 : format === "4x5" ? 80 : 0,
+      }}
+    >
+      <Img src={staticFile("brand/absquare-mark.png")} style={{ width: format === "16x9" ? 188 : 140, marginBottom: 28 }} />
+      <div style={{ color: INK, fontSize: title, fontWeight: 700, letterSpacing: -1 }}>ABsquareHR</div>
+      <div
+        style={{
+          color: INK,
+          fontSize: format === "16x9" ? 34 : 28,
+          marginTop: 18,
+          textAlign: "center",
+          maxWidth: 920,
+          lineHeight: 1.3,
+        }}
+      >
+        {line}
+      </div>
+      <div
+        style={{
+          marginTop: 28,
+          background: BLUE,
+          color: "white",
+          borderRadius: 999,
+          padding: "12px 24px",
+          fontSize: format === "16x9" ? 24 : 20,
+          fontWeight: 650,
+        }}
+      >
+        Workforce operations for real shifts
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 const EndCard: React.FC<{ format: FormatId }> = ({ format }) => {
   const frame = useCurrentFrame();
   const opacity = interpolate(frame, [0, 12], [0, 1], {
@@ -367,13 +425,22 @@ const EndCard: React.FC<{ format: FormatId }> = ({ format }) => {
 
 export const LaunchAd: React.FC<Props> = ({ hook, format, cutdown = false }) => {
   const beats = (cutdown ? CUTDOWN_BEATS : MASTER_BEATS).map((beat) =>
-    beat.id === "hook" ? { ...beat, ...HOOK_OPENERS[hook] } : beat,
+    beat.id === "hook" ? { ...beat, ...HOOK_OPENERS[hook], voice: hook } : beat,
   );
+  const introSec = cutdown ? CUTDOWN_INTRO_SEC : INTRO_SEC;
+  const introLine = cutdown ? CUTDOWN_INTRO_LINE : INTRO_LINE;
+  const introVoice = cutdown ? "intro_cut" : "intro";
   const ctaSec = cutdown ? CUTDOWN_CTA_SEC : CTA_SEC;
-  let cursor = 0;
+  const ctaLine = cutdown ? CUTDOWN_CTA_LINE : CTA_LINE;
+  const ctaVoice = cutdown ? "cta_cut" : "cta";
+  let cursor = framesOf(introSec);
   return (
     <AbsoluteFill style={{ background: CREAM }}>
-      <Audio src={staticFile("audio/bed.wav")} volume={0.22} />
+      <Audio src={staticFile("audio/bed.wav")} volume={0.08} />
+      <Sequence from={0} durationInFrames={framesOf(introSec)}>
+        <IntroCard format={format} line={introLine} />
+        <Audio src={staticFile(`audio/vo/${introVoice}.wav`)} volume={1} />
+      </Sequence>
       {beats.map((beat) => {
         const duration = framesOf(beat.durationSec);
         const from = cursor;
@@ -383,12 +450,15 @@ export const LaunchAd: React.FC<Props> = ({ hook, format, cutdown = false }) => 
           <Sequence key={beat.id} from={from} durationInFrames={duration}>
             {beat.mobile ? <PhoneShot beat={beat} format={format} /> : <BrowserShot beat={beat} format={format} />}
             <Caption text={caption} format={format} />
-            <Audio src={staticFile("audio/click.wav")} volume={0.35} />
+            <Audio src={staticFile(`audio/vo/${beat.voice}.wav`)} volume={1} />
+            <Audio src={staticFile("audio/click.wav")} volume={0.16} />
           </Sequence>
         );
       })}
       <Sequence from={cursor} durationInFrames={framesOf(ctaSec)}>
         <EndCard format={format} />
+        <Caption text={ctaLine} format={format} />
+        <Audio src={staticFile(`audio/vo/${ctaVoice}.wav`)} volume={1} />
       </Sequence>
     </AbsoluteFill>
   );
