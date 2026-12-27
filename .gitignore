@@ -45,6 +45,13 @@ var/
 uploads/
 **/selfies/
 
+# Launch-ad studio outputs
+video-studio/out/
+video-studio/public/clips/
+video-studio/public/audio/
+video-studio/**/*.webm
+video-studio/**/*.mp4
+
 # OS / Editor
 .DS_Store
 Thumbs.db

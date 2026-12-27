@@ -1,0 +1,20 @@
+{
+  "name": "absquarehr-video-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "capture": "node scripts/capture-demo.mjs",
+    "prepare-media": "node scripts/prepare-media.mjs",
+    "render": "node scripts/render-ads.mjs",
+    "export-kit": "node scripts/export-kit.mjs",
+    "all": "node scripts/capture-demo.mjs && node scripts/render-ads.mjs && node scripts/export-kit.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.551",
+    "@remotion/transitions": "4.0.551",
+    "playwright": "1.66.1",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "remotion": "4.0.551"
+  }
+}
