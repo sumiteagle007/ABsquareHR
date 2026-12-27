@@ -27,9 +27,24 @@ for (const job of jobs) {
   const raw = path.join(outDir, `raw-${job.file}`);
   const dest = path.join(outDir, job.file);
   run("npx", ["remotion", "render", "src/index.ts", job.id, raw, "--log=error"]);
+  const measure = spawnSync(
+    "ffmpeg",
+    ["-i", raw, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"],
+    { encoding: "utf8" },
+  );
+  if (measure.status !== 0) {
+    console.error(measure.stderr);
+    process.exit(measure.status ?? 1);
+  }
+  const measured = JSON.parse(measure.stderr.slice(measure.stderr.lastIndexOf("{")));
+  if (!measured.input_i || !measured.input_tp) {
+    console.error("loudnorm measure failed", measured);
+    process.exit(1);
+  }
   run("ffmpeg", [
     "-y", "-i", raw,
-    "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.841:level=false",
+    "-af",
+    `loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=${measured.input_i}:measured_TP=${measured.input_tp}:measured_LRA=${measured.input_lra}:measured_thresh=${measured.input_thresh}:offset=${measured.target_offset}:linear=true,alimiter=limit=0.75:level=false`,
     "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p",
     "-b:v", "2200k", "-minrate", "2200k", "-maxrate", "2200k", "-bufsize", "4400k",
     "-x264-params", "nal-hrd=cbr:force-cfr=1",

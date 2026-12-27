@@ -17,6 +17,7 @@ import {
   CUTDOWN_BEATS,
   CUTDOWN_CTA_SEC,
   FPS,
+  HOOK_OPENERS,
   HOOKS,
   MASTER_BEATS,
   type Beat,
@@ -86,6 +87,52 @@ const Caption: React.FC<{ text: string; format: FormatId }> = ({ text, format })
   );
 };
 
+const SRC_W = 1440;
+const SRC_H = 900;
+
+function camera(beat: Beat, viewW: number, minH: number, maxH: number) {
+  const scale = viewW / beat.focusW;
+  const viewH = Math.min(maxH, Math.max(minH, Math.round(beat.focusH * scale)));
+  const visibleSrcH = viewH / scale;
+  let srcTop = beat.focusY + beat.focusH / 2 - visibleSrcH / 2;
+  srcTop = Math.max(0, Math.min(Math.max(0, SRC_H - visibleSrcH), srcTop));
+  const srcLeft = Math.max(0, Math.min(SRC_W - beat.focusW, beat.focusX));
+  return {
+    viewH,
+    dispW: SRC_W * scale,
+    dispH: SRC_H * scale,
+    left: -srcLeft * scale,
+    top: -srcTop * scale,
+  };
+}
+
+const FocusedVideo: React.FC<{ beat: Beat; viewW: number; minH: number; maxH: number }> = ({
+  beat,
+  viewW,
+  minH,
+  maxH,
+}) => {
+  const shot = camera(beat, viewW, minH, maxH);
+  return (
+    <div style={{ position: "relative", width: viewW, height: shot.viewH, overflow: "hidden", background: "#fff" }}>
+      <OffthreadVideo
+        src={staticFile(`clips/${beat.clip}`)}
+        startFrom={framesOf(beat.startFromSec)}
+        playbackRate={beat.playbackRate ?? 1}
+        muted
+        style={{
+          position: "absolute",
+          width: shot.dispW,
+          height: shot.dispH,
+          left: shot.left,
+          top: shot.top,
+          maxWidth: "none",
+        }}
+      />
+    </div>
+  );
+};
+
 const BrowserShot: React.FC<{ beat: Beat; format: FormatId }> = ({ beat, format }) => {
   const framed = format === "16x9";
   const tall = format === "9x16";
@@ -99,15 +146,15 @@ const BrowserShot: React.FC<{ beat: Beat; format: FormatId }> = ({ beat, format 
       style={{
         width: "100%",
         height: "100%",
-        objectFit: tall ? "cover" : "contain",
-        objectPosition: tall ? `${beat.originX}% ${beat.originY}%` : "center center",
-        transform: "scale(1)",
-        transformOrigin: "50% 50%",
+        objectFit: "contain",
+        objectPosition: "center center",
       }}
     />
   );
 
   if (tall) {
+    const viewW = 884;
+    const shot = camera(beat, viewW, 520, 860);
     return (
       <AbsoluteFill
         style={{
@@ -121,21 +168,23 @@ const BrowserShot: React.FC<{ beat: Beat; format: FormatId }> = ({ beat, format 
       >
         <div
           style={{
-            width: "100%",
-            height: 820,
+            width: viewW,
+            height: shot.viewH,
             borderRadius: 28,
             overflow: "hidden",
             boxShadow: "0 18px 40px rgba(15,23,42,0.16)",
             background: "#fff",
+            position: "relative",
           }}
         >
-          {video}
+          <FocusedVideo beat={beat} viewW={viewW} minH={520} maxH={860} />
         </div>
       </AbsoluteFill>
     );
   }
 
   if (!framed) {
+    const viewW = 1024;
     return (
       <AbsoluteFill
         style={{
@@ -150,7 +199,6 @@ const BrowserShot: React.FC<{ beat: Beat; format: FormatId }> = ({ beat, format 
         <div
           style={{
             width: "100%",
-            aspectRatio: "16 / 10",
             borderRadius: 20,
             overflow: "hidden",
             boxShadow: "0 18px 40px rgba(15,23,42,0.14)",
@@ -175,7 +223,7 @@ const BrowserShot: React.FC<{ beat: Beat; format: FormatId }> = ({ beat, format 
               hrms.joinabsquare.com
             </span>
           </div>
-          <div style={{ position: "absolute", inset: "36px 0 0 0", overflow: "hidden" }}>{video}</div>
+          <FocusedVideo beat={beat} viewW={viewW} minH={520} maxH={700} />
         </div>
       </AbsoluteFill>
     );
@@ -318,7 +366,9 @@ const EndCard: React.FC<{ format: FormatId }> = ({ format }) => {
 };
 
 export const LaunchAd: React.FC<Props> = ({ hook, format, cutdown = false }) => {
-  const beats = cutdown ? CUTDOWN_BEATS : MASTER_BEATS;
+  const beats = (cutdown ? CUTDOWN_BEATS : MASTER_BEATS).map((beat) =>
+    beat.id === "hook" ? { ...beat, ...HOOK_OPENERS[hook] } : beat,
+  );
   const ctaSec = cutdown ? CUTDOWN_CTA_SEC : CTA_SEC;
   let cursor = 0;
   return (

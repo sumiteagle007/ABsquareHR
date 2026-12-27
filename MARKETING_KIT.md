@@ -92,7 +92,7 @@ https://hrms.joinabsquare.com
 
 ### 3. A/B Testing Plan
 
-Run the three approved first-3-second hooks as paid variants. Keep the remaining 49 seconds identical.
+Run the three approved first-3-second hooks as paid variants. Each opener uses its own live screen: night-shift catalog, production formula, or overnight attendance row. The remaining 49 seconds stay the same.
 
 | Variant | First 3 seconds | Primary metric | Secondary metric |
 | --- | --- | --- | --- |

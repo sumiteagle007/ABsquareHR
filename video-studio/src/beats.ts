@@ -18,8 +18,41 @@ export type Beat = {
   zoom: number;
   originX: number;
   originY: number;
+  focusX: number;
+  focusY: number;
+  focusW: number;
+  focusH: number;
   mobile?: boolean;
   playbackRate?: number;
+};
+
+export const HOOK_OPENERS: Record<HookId, Pick<Beat, "clip" | "startFromSec" | "playbackRate" | "focusX" | "focusY" | "focusW" | "focusH">> = {
+  hook1: {
+    clip: "01-night-shift.webm",
+    startFromSec: 3.6,
+    focusX: 250,
+    focusY: 270,
+    focusW: 1190,
+    focusH: 300,
+  },
+  hook2: {
+    clip: "09-production.webm",
+    startFromSec: 3.2,
+    playbackRate: 0.68,
+    focusX: 280,
+    focusY: 160,
+    focusW: 1120,
+    focusH: 280,
+  },
+  hook3: {
+    clip: "05-team-attendance.webm",
+    startFromSec: 6.2,
+    playbackRate: 0.42,
+    focusX: 250,
+    focusY: 450,
+    focusW: 1190,
+    focusH: 200,
+  },
 };
 
 export const MASTER_BEATS: Beat[] = [
@@ -32,6 +65,10 @@ export const MASTER_BEATS: Beat[] = [
     zoom: 1.12,
     originX: 50,
     originY: 48,
+    focusX: 250,
+    focusY: 270,
+    focusW: 1190,
+    focusH: 300,
   },
   {
     id: "dashboard",
@@ -40,8 +77,12 @@ export const MASTER_BEATS: Beat[] = [
     durationSec: 5,
     caption: "One place for today’s duty",
     zoom: 1.1,
-    originX: 70,
+    originX: 62,
     originY: 32,
+    focusX: 270,
+    focusY: 150,
+    focusW: 1160,
+    focusH: 280,
     playbackRate: 0.68,
   },
   {
@@ -53,6 +94,10 @@ export const MASTER_BEATS: Beat[] = [
     zoom: 1.08,
     originX: 42,
     originY: 70,
+    focusX: 250,
+    focusY: 400,
+    focusW: 1190,
+    focusH: 400,
     playbackRate: 0.5,
   },
   {
@@ -64,6 +109,10 @@ export const MASTER_BEATS: Beat[] = [
     zoom: 1.1,
     originX: 100,
     originY: 0,
+    focusX: 280,
+    focusY: 150,
+    focusW: 1140,
+    focusH: 360,
   },
   {
     id: "team",
@@ -74,6 +123,10 @@ export const MASTER_BEATS: Beat[] = [
     zoom: 1.12,
     originX: 64,
     originY: 58,
+    focusX: 250,
+    focusY: 450,
+    focusW: 1190,
+    focusH: 200,
     playbackRate: 0.42,
   },
   {
@@ -85,6 +138,10 @@ export const MASTER_BEATS: Beat[] = [
     zoom: 1.08,
     originX: 46,
     originY: 52,
+    focusX: 270,
+    focusY: 130,
+    focusW: 900,
+    focusH: 700,
   },
   {
     id: "assets",
@@ -95,18 +152,26 @@ export const MASTER_BEATS: Beat[] = [
     zoom: 1.08,
     originX: 42,
     originY: 36,
+    focusX: 270,
+    focusY: 150,
+    focusW: 1140,
+    focusH: 340,
     playbackRate: 0.82,
   },
   {
     id: "inbox",
     clip: "08-inbox.webm",
-    startFromSec: 2.8,
+    startFromSec: 4.0,
     durationSec: 4,
     caption: "Approve the request in one click",
     zoom: 1.1,
-    originX: 68,
-    originY: 42,
-    playbackRate: 0.55,
+    originX: 78,
+    originY: 28,
+    focusX: 250,
+    focusY: 0,
+    focusW: 1190,
+    focusH: 560,
+    playbackRate: 1,
   },
   {
     id: "production",
@@ -117,6 +182,10 @@ export const MASTER_BEATS: Beat[] = [
     zoom: 1.12,
     originX: 40,
     originY: 30,
+    focusX: 280,
+    focusY: 160,
+    focusW: 1120,
+    focusH: 280,
     playbackRate: 0.68,
   },
   {
@@ -128,6 +197,10 @@ export const MASTER_BEATS: Beat[] = [
     zoom: 1,
     originX: 50,
     originY: 40,
+    focusX: 0,
+    focusY: 0,
+    focusW: 390,
+    focusH: 844,
     mobile: true,
     playbackRate: 0.9,
   },
