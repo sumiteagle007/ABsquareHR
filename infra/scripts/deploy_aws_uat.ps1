@@ -3,7 +3,7 @@
   Deploy ABsquareHR to absquarehr-uat-server.
 #>
 $ErrorActionPreference = "Stop"
-$InstanceId = "i-0e4015801d6f8a939"
+$InstanceId = "i-021b5d0766a92c61f"
 $Region = "ap-south-1"
 
 $command = @'
