@@ -9,6 +9,7 @@ ABsquareHR runs on its own host, database, bucket, IAM roles, and DNS name.
 | Public URL | `https://hrms.joinabsquare.com` |
 | Health | `https://hrms.joinabsquare.com/health` |
 | Host | `absquarehr-uat-server` |
+| Instance | `i-021b5d0766a92c61f` (`m6g.medium`, Graviton/arm64) |
 | Region | `ap-south-1` |
 | Elastic IP | `3.7.43.67` |
 | Upload bucket | `absquarehr-uploads-717958780642` |
@@ -19,6 +20,8 @@ ABsquareHR runs on its own host, database, bucket, IAM roles, and DNS name.
 | Migrator role | `absquarehr_migrator` |
 
 Public DNS for `hrms.joinabsquare.com` is an A record to `3.7.43.67`. Caddy serves HTTPS for that name. `www.joinabsquare.com` and `docs.joinabsquare.com` stay on their current records.
+
+The previous x86 host `i-0e4015801d6f8a939` is stopped and kept as rollback. GitHub deploys target `i-021b5d0766a92c61f`.
 
 A leftover Squarespace record for `hrms.joinabsquare.com.joinabsquare.com` can be deleted. The site uses `hrms`.
 
