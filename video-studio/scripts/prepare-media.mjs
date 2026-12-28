@@ -36,13 +36,26 @@ ffmpeg([
   path.join(audioDest, "bed.wav"),
 ]);
 
-const voice = spawnSync("python3", [path.resolve("scripts/generate-voice.py")], { stdio: "inherit" });
-if (voice.status !== 0) process.exit(voice.status ?? 1);
+if (process.env.SKIP_VOICE === "1") {
+  console.log("skipping voice generation");
+} else {
+  const voice = spawnSync("python3", [path.resolve("scripts/generate-voice.py")], { stdio: "inherit" });
+  if (voice.status !== 0) process.exit(voice.status ?? 1);
+}
 
 ffmpeg([
   "-f", "lavfi", "-i", "sine=frequency=880:sample_rate=48000:duration=0.08",
   "-af", "afade=t=out:st=0.03:d=0.05,volume=0.4",
   path.join(audioDest, "click.wav"),
+]);
+
+ffmpeg([
+  "-f", "lavfi", "-i", "sine=frequency=180:sample_rate=48000:duration=4.2",
+  "-f", "lavfi", "-i", "sine=frequency=360:sample_rate=48000:duration=4.2",
+  "-filter_complex",
+  "[0]volume=0.18[a];[1]volume=0.10[b];[a][b]amix=inputs=2:normalize=0,afade=t=in:st=0:d=0.6,afade=t=out:st=3.4:d=0.8",
+  "-ac", "2",
+  path.join(audioDest, "riser.wav"),
 ]);
 
 console.log("prepared", clipDest);

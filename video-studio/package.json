@@ -7,6 +7,8 @@
     "prepare-media": "node scripts/prepare-media.mjs",
     "voice": "python3 scripts/generate-voice.py",
     "render": "node scripts/render-ads.mjs",
+    "render-commercial": "node scripts/render-commercial.mjs",
+    "capture-commercial": "node scripts/capture-commercial.mjs",
     "export-kit": "node scripts/export-kit.mjs",
     "all": "node scripts/capture-demo.mjs && node scripts/render-ads.mjs && node scripts/export-kit.mjs"
   },

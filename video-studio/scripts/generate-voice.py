@@ -37,6 +37,13 @@ LINES = {
     "team_cut": "Punch out at 2:04 a.m. Still present.",
     "production_cut": "Net hours after breaks, training, and downtime.",
     "cta_cut": "Book a live walkthrough.",
+    "c_intro": "Still running 24/7 shifts and payroll across five spreadsheets? Meet ABsquareHR.",
+    "c_command": "One unified workspace for every shift, punch, break, and approval.",
+    "c_shifts": "Overnight shifts stay on one workday. Breaks, leaves, and rosters sync automatically.",
+    "c_people": "One source of truth from hiring and asset tracking to your live org chart.",
+    "c_payroll": "Review every rupee, then lock payroll with Maker-Checker TOTP MFA, with EPF, ESI, PT, Form 24Q, and AES-encrypted payslips built in.",
+    "c_mobile": "Built for teams on the move. One shortcut to any action, on desktop or mobile.",
+    "c_cta": "Upgrade from spreadsheets to enterprise control. Book your ABsquareHR demo at hrms.joinabsquare.com.",
 }
 
 

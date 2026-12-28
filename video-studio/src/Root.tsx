@@ -1,5 +1,6 @@
 import React from "react";
 import { Composition } from "remotion";
+import { CommercialAd } from "./CommercialAd";
 import { LaunchAd } from "./LaunchAd";
 import {
   CTA_SEC,
@@ -12,6 +13,7 @@ import {
   type FormatId,
   type HookId,
 } from "./beats";
+import { commercialFrames } from "./commercial";
 
 const SIZES: Record<FormatId, { width: number; height: number }> = {
   "16x9": { width: 1920, height: 1080 },
@@ -49,6 +51,18 @@ export const RemotionRoot: React.FC = () => {
           width={SIZES[format].width}
           height={SIZES[format].height}
           defaultProps={{ hook: "hook1", format, cutdown: true }}
+        />
+      ))}
+      {FORMATS.map((format) => (
+        <Composition
+          key={`commercial-${format}`}
+          id={`commercial-${format}`}
+          component={CommercialAd}
+          durationInFrames={commercialFrames()}
+          fps={30}
+          width={SIZES[format].width}
+          height={SIZES[format].height}
+          defaultProps={{ format }}
         />
       ))}
     </>
