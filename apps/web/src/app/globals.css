@@ -165,3 +165,102 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+.absquare-hero-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at 50% 30%, black, transparent 78%);
+}
+
+.absquare-hero-glow {
+  animation: absquare-glow 8s ease-in-out infinite;
+}
+
+.absquare-live-dot {
+  animation: absquare-pulse 1.8s ease-in-out infinite;
+}
+
+.absquare-marquee-track {
+  animation: absquare-marquee 42s linear infinite;
+}
+
+.absquare-marquee:hover .absquare-marquee-track {
+  animation-play-state: paused;
+}
+
+.absquare-scene-progress {
+  width: 100%;
+  transform-origin: left center;
+  animation-name: absquare-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.absquare-card-meter {
+  transform-origin: left center;
+  animation: absquare-meter 3.6s ease-in-out infinite;
+}
+
+@keyframes absquare-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes absquare-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+
+@keyframes absquare-glow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translate3d(-24px, 12px, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes absquare-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes absquare-meter {
+  0%,
+  100% {
+    transform: scaleX(0.72);
+  }
+  50% {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .absquare-hero-glow,
+  .absquare-live-dot,
+  .absquare-marquee-track,
+  .absquare-scene-progress,
+  .absquare-card-meter {
+    animation: none !important;
+  }
+}
