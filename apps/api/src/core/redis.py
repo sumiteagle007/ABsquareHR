@@ -19,6 +19,7 @@ class AsyncRedisLike(Protocol):
     def sadd(self, name: str, *values: str) -> Any: ...
     def smembers(self, name: str) -> Any: ...
     def expire(self, name: str, time: int) -> Any: ...
+    def incr(self, name: str) -> Any: ...
 
 
 class AuthVersionStore:
@@ -112,6 +113,14 @@ class AuthVersionStore:
         nxt = current + 1
         await self._client.set(self._rate_key(scope, identifier), str(nxt), ex=ttl_seconds)
         return nxt
+
+    async def increment_window(self, scope: str, identifier: str, *, ttl_seconds: int) -> int:
+        """Count requests in a fixed window. The expiry is set only when the window starts."""
+        key = self._rate_key(scope, identifier)
+        count = int(await self._client.incr(key))
+        if count == 1:
+            await self._client.expire(key, ttl_seconds)
+        return count
 
     async def clear_failed_attempts(self, scope: str, identifier: str) -> None:
         await self._client.delete(self._rate_key(scope, identifier))

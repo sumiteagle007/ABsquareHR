@@ -16,6 +16,7 @@ from src.leave.engine import (
     normalize_leave_sessions,
 )
 from src.production.engine import (
+    aux_minutes_from_window,
     compute_production_metrics,
     earned_mins,
     expected_net_mins,
@@ -191,6 +192,12 @@ def test_new_half_day_requests_require_a_session() -> None:
             end_session="FULL",
             require_session=True,
         )
+
+
+def test_aux_window_requires_end_after_start() -> None:
+    start = datetime(2026, 12, 29, 20, 36, tzinfo=ZoneInfo("Asia/Kolkata"))
+    with pytest.raises(ValueError, match="after the start"):
+        aux_minutes_from_window(start, start)
 
 
 def test_night_shift_span_crosses_midnight() -> None:

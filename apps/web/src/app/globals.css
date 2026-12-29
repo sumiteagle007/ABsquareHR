@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light;
   /* Surfaces */
   --surface-canvas: oklch(0.983 0.011 63.4);
   --surface-card: oklch(1 0 0);
@@ -83,6 +84,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --surface-canvas: oklch(0.19 0.041 256.5);
   --surface-card: oklch(0.247 0.056 256.8);
   --surface-recessed: oklch(0.312 0.071 255.8);
@@ -124,6 +126,18 @@ body {
   color: var(--text-primary);
   font-feature-settings: "cv05" 1;
   -webkit-font-smoothing: antialiased;
+}
+
+select,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+textarea {
+  background-color: var(--absquare-bg-surface);
+  color: var(--absquare-text-primary);
+}
+
+select option {
+  background-color: var(--absquare-bg-surface);
+  color: var(--absquare-text-primary);
 }
 
 .tabular-nums,

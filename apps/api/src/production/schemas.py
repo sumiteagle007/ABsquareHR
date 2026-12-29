@@ -69,7 +69,7 @@ class SowTargetResponse(BaseModel):
 
 
 class SowAssignmentCreate(BaseModel):
-    employee_id: uuid.UUID
+    employee_id: str = Field(min_length=1, max_length=64)
     sow_id: uuid.UUID
     rcm_client_id: uuid.UUID | None = None
     is_primary: bool = False

@@ -127,6 +127,10 @@ async def test_auth_rate_limiting_429_and_password_reset_store() -> None:
     await store.clear_failed_attempts("login", bucket)
     assert await store.get_failed_attempts("login", bucket) == 0
 
+    assert await store.increment_window("api", "203.0.113.10", ttl_seconds=60) == 1
+    assert await store.increment_window("api", "203.0.113.10", ttl_seconds=60) == 2
+    assert await store.increment_window("auth", "203.0.113.10", ttl_seconds=60) == 1
+
     token_hash = hashlib.sha256(b"uat-reset-code-123").hexdigest()
     await store.store_password_reset_hash("user@acme.in", token_hash, ttl_seconds=900)
     assert await store.get_password_reset_hash("user@acme.in") == token_hash

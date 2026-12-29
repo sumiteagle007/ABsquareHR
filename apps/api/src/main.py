@@ -97,32 +97,32 @@ def create_app() -> FastAPI:
             return await call_next(request)
         client_ip = extract_client_ip(request)
         store = get_auth_store()
+        path = request.url.path
+        auth_path = (
+            path.startswith("/api/v1/auth")
+            or path.startswith("/api/v1/platform/auth")
+            or path.endswith("/signup")
+        )
+        if auth_path:
+            scope = "auth"
+            limit = 1200
+        elif "/public/" in path:
+            scope = "public"
+            limit = 300
+        else:
+            scope = "api"
+            limit = 12000
         try:
-            count = await store.record_failed_attempt("global", client_ip, ttl_seconds=60)
+            count = await store.increment_window(scope, client_ip, ttl_seconds=60)
         except Exception:
             strict = settings.app_env.strip().lower() not in {"development", "dev", "test", "local"}
-            if strict and (
-                request.url.path.startswith("/api/v1/auth")
-                or request.url.path.startswith("/api/v1/platform/auth")
-                or request.url.path.endswith("/signup")
-            ):
+            if strict and auth_path:
                 return Response(
                     content='{"code":"RATE_LIMIT_UNAVAILABLE","message":"Request throttling is unavailable."}',
                     status_code=503,
                     media_type="application/json",
                 )
             return await call_next(request)
-        path = request.url.path
-        if (
-            path.startswith("/api/v1/auth")
-            or path.startswith("/api/v1/platform/auth")
-            or path.endswith("/signup")
-        ):
-            limit = 120
-        elif "/public/" in path:
-            limit = 60
-        else:
-            limit = 600
         if count > limit:
             return Response(
                 content='{"code":"RATE_LIMITED","message":"Too many requests. Please wait and try again."}',

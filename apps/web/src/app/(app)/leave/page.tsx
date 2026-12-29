@@ -53,6 +53,16 @@ interface LeavePreview {
   sufficient_balance: boolean;
 }
 
+function leaveSessionsForRange(session: string, startDate: string, endDate: string) {
+  if (!startDate || !endDate || startDate === endDate || session === "FULL") {
+    return { start_session: session, end_session: session === "FULL" ? "FULL" : session };
+  }
+  if (session === "SECOND_HALF") {
+    return { start_session: "SECOND_HALF", end_session: "FULL" };
+  }
+  return { start_session: "FULL", end_session: "FIRST_HALF" };
+}
+
 const leaveTone: Record<string, BadgeTone> = {
   approved: "success",
   pending: "warning",
@@ -79,8 +89,7 @@ export default function LeavePage() {
   const [leaveTypeId, setLeaveTypeId] = React.useState("");
   const [startDate, setStartDate] = React.useState("");
   const [endDate, setEndDate] = React.useState("");
-  const [startSession, setStartSession] = React.useState("FULL");
-  const [endSession, setEndSession] = React.useState("FULL");
+  const [leaveSession, setLeaveSession] = React.useState("FULL");
   const [reason, setReason] = React.useState("");
   const [preview, setPreview] = React.useState<LeavePreview | null>(null);
 
@@ -108,6 +117,7 @@ export default function LeavePage() {
       setPreview(null);
       return;
     }
+    let cancelled = false;
     void apiFetch<LeavePreview>("/leave/preview", {
       method: "POST",
       token,
@@ -115,14 +125,20 @@ export default function LeavePage() {
         leave_type_id: leaveTypeId,
         start_date: startDate,
         end_date: endDate,
-        is_half_day: startSession !== "FULL" || endSession !== "FULL",
-        start_session: startSession,
-        end_session: startDate === endDate ? startSession : endSession,
+        is_half_day: leaveSession !== "FULL",
+        ...leaveSessionsForRange(leaveSession, startDate, endDate),
       }),
     })
-      .then(setPreview)
-      .catch(() => setPreview(null));
-  }, [token, leaveTypeId, startDate, endDate, startSession, endSession]);
+      .then((next) => {
+        if (!cancelled) setPreview(next);
+      })
+      .catch(() => {
+        if (!cancelled) setPreview(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, leaveTypeId, startDate, endDate, leaveSession]);
 
   const applyMutation = useMutation({
     mutationFn: () =>
@@ -134,9 +150,8 @@ export default function LeavePage() {
           leave_type_id: leaveTypeId,
           start_date: startDate,
           end_date: endDate,
-          is_half_day: startSession !== "FULL" || endSession !== "FULL",
-          start_session: startSession,
-          end_session: startDate === endDate ? startSession : endSession,
+          is_half_day: leaveSession !== "FULL",
+          ...leaveSessionsForRange(leaveSession, startDate, endDate),
           reason,
         }),
       }),
@@ -278,7 +293,7 @@ export default function LeavePage() {
               required
               value={leaveTypeId}
               onChange={(e) => setLeaveTypeId(e.target.value)}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-3 text-[14px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px] text-[var(--absquare-text-primary)]"
             >
               <option value="">Select leave type...</option>
               {(balancesQ.data ?? []).map((b) => (
@@ -294,39 +309,22 @@ export default function LeavePage() {
             <Input label="End Date" type="date" required value={endDate} onChange={(e) => setEndDate(e.target.value)} />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-[13px] font-medium">
-              Start session
-              <select
-                className="mt-1 h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-3 text-[14px]"
-                value={startSession}
-                onChange={(e) => {
-                  setStartSession(e.target.value);
-                  if (startDate === endDate) setEndSession(e.target.value);
-                }}
-              >
-                <option value="FULL">Full day</option>
-                <option value="FIRST_HALF">First half</option>
-                <option value="SECOND_HALF">Second half</option>
-              </select>
-            </label>
-            {startDate !== endDate && (
-              <label className="text-[13px] font-medium">
-                End session
-                <select
-                  className="mt-1 h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-3 text-[14px]"
-                  value={endSession}
-                  onChange={(e) => setEndSession(e.target.value)}
-                >
-                  <option value="FULL">Full day</option>
-                  <option value="FIRST_HALF">First half</option>
-                  <option value="SECOND_HALF">Second half</option>
-                </select>
-              </label>
-            )}
-          </div>
+          <label className="text-[13px] font-medium text-[var(--absquare-text-primary)]">
+            Session
+            <select
+              className="mt-1 h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px] text-[var(--absquare-text-primary)]"
+              value={leaveSession}
+              onChange={(e) => setLeaveSession(e.target.value)}
+            >
+              <option value="FULL">Full day</option>
+              <option value="FIRST_HALF">First half</option>
+              <option value="SECOND_HALF">Second half</option>
+            </select>
+          </label>
           <p className="text-[12px] text-[var(--absquare-text-muted)]">
-            Night-shift leave is filed on the shift start date. Complementary halves on the same date are allowed.
+            One session covers the request. A single date uses that half or the full day. A date range
+            marks the first day as a second half, or the last day as a first half, and the other days as full days.
+            Night-shift leave is filed on the shift start date.
           </p>
 
           {preview && (

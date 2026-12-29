@@ -125,6 +125,27 @@ async def _employee(session: AsyncSession, tenant_id: uuid.UUID, employee_id: uu
     return emp
 
 
+async def _employee_by_ref(session: AsyncSession, tenant_id: uuid.UUID, employee_ref: str) -> Employee:
+    """Accept the employee UUID or the employee ID assigned in the directory, such as AB0021."""
+    value = employee_ref.strip()
+    try:
+        return await _employee(session, tenant_id, uuid.UUID(value))
+    except ValueError:
+        pass
+    emp = (
+        await session.execute(
+            select(Employee).where(
+                Employee.tenant_id == tenant_id,
+                Employee.deleted_at.is_(None),
+                Employee.emp_code.ilike(value),
+            )
+        )
+    ).scalar_one_or_none()
+    if emp is None:
+        raise NotFoundError("Employee not found.")
+    return emp
+
+
 async def _require_access(session: AsyncSession, ctx: TenantContext, employee: Employee, permission: str) -> None:
     if not await actor_can_access_employee(session, ctx, employee, permission):
         raise ForbiddenError("You do not have permission to act on this employee.")
@@ -410,7 +431,7 @@ async def list_targets(
 async def assign_sow(
     session: AsyncSession, ctx: TenantContext, payload: SowAssignmentCreate
 ) -> SowAssignmentResponse:
-    emp = await _employee(session, ctx.tenant_id, payload.employee_id)
+    emp = await _employee_by_ref(session, ctx.tenant_id, payload.employee_id)
     await _require_access(session, ctx, emp, "production.assign")
     sow = (
         await session.execute(
@@ -424,19 +445,35 @@ async def assign_sow(
     ).scalar_one_or_none()
     if sow is None:
         raise NotFoundError("SOW not found.")
-    row = EmployeeSowAssignment(
-        tenant_id=ctx.tenant_id,
-        employee_id=emp.id,
-        sow_id=sow.id,
-        rcm_client_id=payload.rcm_client_id,
-        is_primary=payload.is_primary,
-        effective_from=payload.effective_from,
-        effective_to=payload.effective_to,
-        created_by=ctx.identity_id,
-        updated_by=ctx.identity_id,
-    )
-    session.add(row)
-    await session.flush()
+    row = (
+        await session.execute(
+            select(EmployeeSowAssignment).where(
+                EmployeeSowAssignment.tenant_id == ctx.tenant_id,
+                EmployeeSowAssignment.employee_id == emp.id,
+                EmployeeSowAssignment.sow_id == sow.id,
+                EmployeeSowAssignment.deleted_at.is_(None),
+                EmployeeSowAssignment.effective_from <= payload.effective_from,
+                or_(
+                    EmployeeSowAssignment.effective_to.is_(None),
+                    EmployeeSowAssignment.effective_to >= payload.effective_from,
+                ),
+            )
+        )
+    ).scalars().first()
+    if row is None:
+        row = EmployeeSowAssignment(
+            tenant_id=ctx.tenant_id,
+            employee_id=emp.id,
+            sow_id=sow.id,
+            rcm_client_id=payload.rcm_client_id,
+            is_primary=payload.is_primary,
+            effective_from=payload.effective_from,
+            effective_to=payload.effective_to,
+            created_by=ctx.identity_id,
+            updated_by=ctx.identity_id,
+        )
+        session.add(row)
+        await session.flush()
     target = await _active_target(session, ctx.tenant_id, sow.id, payload.rcm_client_id, payload.effective_from)
     return SowAssignmentResponse(
         id=row.id,
@@ -870,6 +907,14 @@ async def _sheet_response(
             )
         ).scalar_one_or_none()
     assigned = await list_assignments(session, ctx, employee.id, sheet.work_date)
+    seen_sows: set[uuid.UUID] = set()
+    unique_assigned = []
+    for item in assigned:
+        if item.sow_id in seen_sows:
+            continue
+        seen_sows.add(item.sow_id)
+        unique_assigned.append(item)
+    assigned = unique_assigned
     return ProductionSheetResponse(
         id=sheet.id,
         employee_id=sheet.employee_id,
@@ -1088,7 +1133,10 @@ async def save_sheet(
     for aux_in in payload.aux_logs:
         minutes = aux_in.minutes
         if aux_in.start_time and aux_in.end_time:
-            minutes = aux_minutes_from_window(aux_in.start_time, aux_in.end_time)
+            try:
+                minutes = aux_minutes_from_window(aux_in.start_time, aux_in.end_time)
+            except ValueError as exc:
+                raise ValidationError(str(exc), code="INVALID_AUX_WINDOW") from exc
         session.add(
             DailyAuxLog(
                 tenant_id=ctx.tenant_id,
