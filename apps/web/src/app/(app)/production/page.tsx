@@ -327,6 +327,26 @@ export default function ProductionPage() {
                 </div>
                 <StatusBadge tone={tone[sheet.status] ?? "neutral"}>{formatLabel(sheet.status)}</StatusBadge>
               </div>
+              <dl className="mt-3 grid gap-2 sm:grid-cols-4">
+                <div>
+                  <dt className="text-[12px] text-[var(--absquare-text-muted)]">Worked hours</dt>
+                  <dd className="text-[16px] font-semibold tabular-nums">{hours(sheet.worked_mins)}</dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] text-[var(--absquare-text-muted)]">Break hours</dt>
+                  <dd className="text-[16px] font-semibold tabular-nums">{hours(sheet.break_mins)}</dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] text-[var(--absquare-text-muted)]">Training and downtime</dt>
+                  <dd className="text-[16px] font-semibold tabular-nums">
+                    {hours(sheet.training_mins + sheet.downtime_mins)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] text-[var(--absquare-text-muted)]">Net hours</dt>
+                  <dd className="text-[16px] font-semibold tabular-nums">{hours(sheet.net_productive_mins)}</dd>
+                </div>
+              </dl>
               <p className="mt-3 text-[14px]">
                 Worked {hours(sheet.worked_mins)} − Breaks {hours(sheet.break_mins)} − Training {hours(sheet.training_mins)} −
                 Downtime {hours(sheet.downtime_mins)} = Net {hours(sheet.net_productive_mins)} hours
@@ -347,7 +367,10 @@ export default function ProductionPage() {
             </Card>
 
             <Card className="space-y-3 p-4">
-              <h2 className="font-semibold">SOW quantities</h2>
+              <h2 className="font-semibold">Production count</h2>
+              <p className="text-[13px] text-[var(--absquare-text-secondary)]">
+                Enter the production count for each SOW assigned to this duty date.
+              </p>
               {(sheet.assigned_sows.length ? sheet.assigned_sows : []).map((sow) => (
                 <div key={sow.sow_id} className="grid gap-2 sm:grid-cols-[1fr_140px] sm:items-end">
                   <div>
@@ -357,7 +380,7 @@ export default function ProductionPage() {
                     </p>
                   </div>
                   <Input
-                    label="Submitted qty"
+                    label="Production count"
                     type="number"
                     min={0}
                     value={qtyBySow[sow.sow_id] ?? "0"}
@@ -367,7 +390,7 @@ export default function ProductionPage() {
               ))}
               {sheet.assigned_sows.length === 0 && (
                 <p className="text-[13px] text-[var(--absquare-text-secondary)]">
-                  No SOW is assigned for this duty date. Ask your team leader to assign one.
+                  No SOW is assigned for this duty date, so there is no production count to enter yet. Ask your team leader to assign one.
                 </p>
               )}
             </Card>
@@ -378,7 +401,7 @@ export default function ProductionPage() {
                 <label className="text-[13px]">
                   Type
                   <select
-                    className="mt-1 h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-3"
+                    className="mt-1 h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[var(--absquare-text-primary)]"
                     value={auxType}
                     onChange={(e) => setAuxType(e.target.value)}
                   >
@@ -389,7 +412,7 @@ export default function ProductionPage() {
                 <label className="text-[13px]">
                   Reason
                   <select
-                    className="mt-1 h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-3"
+                    className="mt-1 h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[var(--absquare-text-primary)]"
                     value={auxReason}
                     onChange={(e) => setAuxReason(e.target.value)}
                   >
@@ -410,7 +433,14 @@ export default function ProductionPage() {
               </div>
               <Button
                 variant="outline"
-                onClick={() =>
+                onClick={() => {
+                  if (auxStart && auxEnd && new Date(auxEnd).getTime() <= new Date(auxStart).getTime()) {
+                    pushToast({
+                      tone: "error",
+                      title: "End time must be after start time",
+                    });
+                    return;
+                  }
                   setAuxRows((rows) => [
                     ...rows,
                     {
@@ -420,8 +450,8 @@ export default function ProductionPage() {
                       start_time: auxStart ? new Date(auxStart).toISOString() : undefined,
                       end_time: auxEnd ? new Date(auxEnd).toISOString() : undefined,
                     },
-                  ])
-                }
+                  ]);
+                }}
               >
                 <Plus size={16} aria-hidden="true" />
                 Add aux row
@@ -506,11 +536,16 @@ export default function ProductionPage() {
                   <li key={c.id}>{c.name}</li>
                 ))}
               </ul>
-              <Input label="Employee ID" value={assignEmp} onChange={(e) => setAssignEmp(e.target.value)} />
+              <Input
+                label="Employee ID"
+                value={assignEmp}
+                onChange={(e) => setAssignEmp(e.target.value)}
+                helperText="Use the employee ID from the directory, such as AB0021."
+              />
               <label className="text-[13px]">
                 SOW
                 <select
-                  className="mt-1 h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-3"
+                  className="mt-1 h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[var(--absquare-text-primary)]"
                   value={assignSow}
                   onChange={(e) => setAssignSow(e.target.value)}
                 >
