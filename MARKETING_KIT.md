@@ -4,6 +4,8 @@ Live product footage from `https://hrms.joinabsquare.com`. Fictional sandbox wor
 
 Masters open with a branded ABsquareHR introduction and run about 58 seconds. Paid cutdowns open with a short brand line and run about 19 seconds. A neural voiceover explains each screen. Captions are burned in, with matching `.srt` and `.vtt` files beside each export.
 
+The 60-second commercial cut (`absquarehr-commercial-16x9.mp4`) is the IT-ad version: kinetic spreadsheet hook, dashboard zoom, night-shift and leave beats, org chart and assets, payroll Maker-Checker lock, mobile plus Ctrl K, and a branded demo end card. CTA destination remains `hrms.joinabsquare.com`.
+
 ## PHASE 5 — Ready-to-Publish LinkedIn & Social Ad Kit
 
 ### 1. 3 LinkedIn Post Variations (Organic & Paid Sponsored Video)

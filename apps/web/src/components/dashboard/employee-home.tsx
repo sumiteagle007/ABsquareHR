@@ -216,7 +216,10 @@ export function EmployeeHome() {
             </p>
           </div>
           {linked && today && (
-            <StatusBadge tone={today.last_punch_type === "in" ? "success" : "neutral"}>
+            <StatusBadge
+              tone={today.last_punch_type === "in" ? "success" : "neutral"}
+              className="shrink-0 whitespace-nowrap px-2 text-[11px] md:px-2.5 md:text-[12px]"
+            >
               {today.last_punch_type === "in" ? "Working" : formatLabel(today.status)}
             </StatusBadge>
           )}
