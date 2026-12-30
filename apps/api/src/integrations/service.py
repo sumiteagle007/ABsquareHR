@@ -936,7 +936,7 @@ async def export_custom_report_csv(
     res = await execute_custom_report(session, ctx, definition_id)
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
-    write_csv_row(writer, res.columns)
+    write_csv_row(writer, [column.replace("_", " ").strip().title() for column in res.columns])
     for row in res.rows:
         write_csv_row(writer, [str(row.get(c, "")) for c in res.columns])
     return buf.getvalue()

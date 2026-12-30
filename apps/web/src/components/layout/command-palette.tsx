@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Command } from "cmdk";
 import { apiFetch } from "@/lib/api-client";
 import { useAuth, type AuthMe } from "@/lib/auth-context";
-import { filterNavForUser } from "@/config/navigation";
+import { filterNavForUser, hasTeamLeadAccess, pathRequiresTeamLead } from "@/config/navigation";
 
 interface GlobalSearchHit {
   kind: "employee" | "policy" | "announcement" | "report";
@@ -109,7 +109,9 @@ export function CommandPalette({
           </Command.Group>
           {(searchQ.data?.hits ?? []).length > 0 && (
             <Command.Group heading="Workspace">
-              {(searchQ.data?.hits ?? []).map((hit) => (
+              {(searchQ.data?.hits ?? [])
+                .filter((hit) => hasTeamLeadAccess(me) || !pathRequiresTeamLead(hit.href.split("?")[0]))
+                .map((hit) => (
                 <Command.Item
                   key={`${hit.kind}-${hit.id}`}
                   value={`${hit.title} ${hit.subtitle}`}

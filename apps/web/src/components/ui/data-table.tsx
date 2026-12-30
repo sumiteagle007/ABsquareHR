@@ -34,6 +34,26 @@ export interface DataColumn<T> {
   render: (row: T) => React.ReactNode;
   sortValue?: (row: T) => string | number;
   searchValue?: (row: T) => string;
+  exportValue?: (row: T) => string;
+}
+
+function nodeText(node: React.ReactNode): string {
+  if (node == null || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(nodeText).filter(Boolean).join(" ");
+  if (React.isValidElement(node)) {
+    return nodeText((node.props as { children?: React.ReactNode }).children);
+  }
+  return "";
+}
+
+function rowExportText<T>(col: DataColumn<T>, row: T): string {
+  if (col.exportValue) return col.exportValue(row);
+  const rendered = nodeText(col.render(row)).trim();
+  if (rendered) return rendered;
+  if (col.sortValue) return String(col.sortValue(row));
+  if (col.searchValue) return col.searchValue(row);
+  return "";
 }
 
 const features = tableFeatures({
@@ -168,10 +188,11 @@ export function DataTable<T>({
   };
 
   const downloadCsv = () => {
-    const header = visibleColumns.map((col) => csvEscape(col.header)).join(",");
+    const exportColumns = visibleColumns.filter((col) => !/^actions?$/i.test(col.header));
+    const header = exportColumns.map((col) => csvEscape(col.header)).join(",");
     const lines = modelRows.map((row) =>
-      visibleColumns
-        .map((col) => csvEscape(rowSearchText(col, row.original as T)))
+      exportColumns
+        .map((col) => csvEscape(rowExportText(col, row.original as T)))
         .join(",")
     );
     const blob = new Blob([[header, ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
