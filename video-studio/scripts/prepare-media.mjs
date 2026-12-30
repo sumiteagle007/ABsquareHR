@@ -27,14 +27,17 @@ function ffmpeg(args) {
 }
 
 ffmpeg([
-  "-f", "lavfi", "-i", "sine=frequency=196:sample_rate=48000:duration=60",
-  "-f", "lavfi", "-i", "sine=frequency=247:sample_rate=48000:duration=60",
-  "-f", "lavfi", "-i", "sine=frequency=294:sample_rate=48000:duration=60",
+  "-f", "lavfi", "-i", "sine=frequency=196:sample_rate=48000:duration=70",
+  "-f", "lavfi", "-i", "sine=frequency=247:sample_rate=48000:duration=70",
+  "-f", "lavfi", "-i", "sine=frequency=294:sample_rate=48000:duration=70",
   "-filter_complex",
-  "[0]volume=0.18[a];[1]volume=0.12[b];[2]volume=0.10[c];[a][b][c]amix=inputs=3:normalize=0,afade=t=in:st=0:d=0.5,afade=t=out:st=58:d=2",
+  "[0]volume=0.18[a];[1]volume=0.12[b];[2]volume=0.10[c];[a][b][c]amix=inputs=3:normalize=0,afade=t=in:st=0:d=0.5,afade=t=out:st=68:d=2",
   "-ac", "2",
   path.join(audioDest, "bed.wav"),
 ]);
+
+const voice = spawnSync("python3", [path.resolve("scripts/generate-voice.py")], { stdio: "inherit" });
+if (voice.status !== 0) process.exit(voice.status ?? 1);
 
 ffmpeg([
   "-f", "lavfi", "-i", "sine=frequency=880:sample_rate=48000:duration=0.08",

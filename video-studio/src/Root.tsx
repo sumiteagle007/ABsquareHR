@@ -5,6 +5,8 @@ import {
   CTA_SEC,
   CUTDOWN_BEATS,
   CUTDOWN_CTA_SEC,
+  CUTDOWN_INTRO_SEC,
+  INTRO_SEC,
   MASTER_BEATS,
   beatFrames,
   type FormatId,
@@ -29,7 +31,7 @@ export const RemotionRoot: React.FC = () => {
             key={`${hook}-${format}`}
             id={`${hook}-${format}`}
             component={LaunchAd}
-            durationInFrames={beatFrames(MASTER_BEATS, CTA_SEC)}
+            durationInFrames={beatFrames(MASTER_BEATS, CTA_SEC, INTRO_SEC)}
             fps={30}
             width={SIZES[format].width}
             height={SIZES[format].height}
@@ -42,7 +44,7 @@ export const RemotionRoot: React.FC = () => {
           key={`cut-${format}`}
           id={`cutdown-${format}`}
           component={LaunchAd}
-          durationInFrames={beatFrames(CUTDOWN_BEATS, CUTDOWN_CTA_SEC)}
+          durationInFrames={beatFrames(CUTDOWN_BEATS, CUTDOWN_CTA_SEC, CUTDOWN_INTRO_SEC)}
           fps={30}
           width={SIZES[format].width}
           height={SIZES[format].height}

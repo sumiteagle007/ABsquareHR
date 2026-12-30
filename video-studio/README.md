@@ -13,8 +13,11 @@ DEMO_URL=https://hrms.joinabsquare.com DEMO_PASSWORD=... node scripts/capture-de
 ## Render
 
 ```bash
+python3 -m pip install --user edge-tts
 node scripts/render-ads.mjs
 node scripts/export-kit.mjs
 ```
+
+`render-ads.mjs` generates the neural voiceover before Remotion starts.
 
 Outputs land in `/opt/cursor/artifacts/absquarehr-ad`. Do not commit MP4, WebM, or WAV files.

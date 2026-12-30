@@ -5,6 +5,7 @@
   "scripts": {
     "capture": "node scripts/capture-demo.mjs",
     "prepare-media": "node scripts/prepare-media.mjs",
+    "voice": "python3 scripts/generate-voice.py",
     "render": "node scripts/render-ads.mjs",
     "export-kit": "node scripts/export-kit.mjs",
     "all": "node scripts/capture-demo.mjs && node scripts/render-ads.mjs && node scripts/export-kit.mjs"
