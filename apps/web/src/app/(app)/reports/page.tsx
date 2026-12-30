@@ -43,6 +43,63 @@ interface ActivityLogEntry {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
 
+const REPORT_LABEL_COLUMNS = new Set([
+  "status",
+  "alert_type",
+  "payout_status",
+  "category",
+  "separation_type",
+  "component_code",
+]);
+
+const REPORT_COLUMN_LABELS: Record<string, string> = {
+  emp_code: "Employee Code",
+  full_name: "Employee Name",
+  branch: "Branch",
+  department: "Department",
+  designation: "Designation",
+  status: "Status",
+  doj: "Date of Joining",
+  alert_type: "Alert Type",
+  due_date: "Due Date",
+  detail: "Detail",
+  work_date: "Work Date",
+  worked_mins: "Worked Minutes",
+  late_mins: "Late Minutes",
+  ot_mins: "Overtime Minutes",
+  leave_code: "Leave Code",
+  year: "Year",
+  opening: "Opening",
+  accrued: "Accrued",
+  used: "Used",
+  pending: "Pending",
+  available: "Available",
+  period: "Period",
+  paid_days: "Paid Days",
+  gross_pay: "Gross Pay",
+  total_deductions: "Total Deductions",
+  employer_statutory: "Employer Statutory",
+  net_pay: "Net Pay",
+  payout_status: "Payout Status",
+  component_code: "Component",
+  category: "Category",
+  total_amount: "Total Amount",
+  separation_type: "Separation Type",
+  resignation_date: "Resignation Date",
+  approved_lwd: "Approved Last Working Day",
+  net_settlement: "Net Settlement",
+};
+
+function reportColumnLabel(column: string): string {
+  return REPORT_COLUMN_LABELS[column] ?? formatLabel(column);
+}
+
+function formatReportCell(column: string, value: unknown): string {
+  if (value == null || value === "") return "";
+  const text = String(value);
+  return REPORT_LABEL_COLUMNS.has(column) ? formatLabel(text) : text;
+}
+
 export default function ReportsPage() {
   const { token, me } = useAuth();
   const { pushToast } = useToast();
@@ -193,7 +250,7 @@ export default function ReportsPage() {
                       <tr>
                         {previewQ.data.columns.map((c) => (
                           <th key={c} className="px-3.5 py-2.5 font-medium">
-                            {formatLabel(c)}
+                            {reportColumnLabel(c)}
                           </th>
                         ))}
                       </tr>
@@ -203,7 +260,7 @@ export default function ReportsPage() {
                         <tr key={idx} className="hover:bg-[var(--absquare-bg-subtle)]/60">
                           {previewQ.data.columns.map((c) => (
                             <td key={c} className="whitespace-nowrap px-3.5 py-2.5 tabular-nums">
-                              {String(row[c] ?? "")}
+                              {formatReportCell(c, row[c])}
                             </td>
                           ))}
                         </tr>

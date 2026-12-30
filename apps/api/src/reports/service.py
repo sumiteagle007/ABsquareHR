@@ -123,13 +123,76 @@ def filter_catalog_for_actor(
     return visible
 
 
+_REPORT_COLUMN_LABELS = {
+    "emp_code": "Employee Code",
+    "full_name": "Employee Name",
+    "branch": "Branch",
+    "department": "Department",
+    "designation": "Designation",
+    "status": "Status",
+    "doj": "Date of Joining",
+    "alert_type": "Alert Type",
+    "due_date": "Due Date",
+    "detail": "Detail",
+    "work_date": "Work Date",
+    "worked_mins": "Worked Minutes",
+    "late_mins": "Late Minutes",
+    "ot_mins": "Overtime Minutes",
+    "leave_code": "Leave Code",
+    "year": "Year",
+    "opening": "Opening",
+    "accrued": "Accrued",
+    "used": "Used",
+    "pending": "Pending",
+    "available": "Available",
+    "period": "Period",
+    "paid_days": "Paid Days",
+    "gross_pay": "Gross Pay",
+    "total_deductions": "Total Deductions",
+    "employer_statutory": "Employer Statutory",
+    "net_pay": "Net Pay",
+    "payout_status": "Payout Status",
+    "component_code": "Component",
+    "category": "Category",
+    "total_amount": "Total Amount",
+    "separation_type": "Separation Type",
+    "resignation_date": "Resignation Date",
+    "approved_lwd": "Approved Last Working Day",
+    "net_settlement": "Net Settlement",
+}
+
+_REPORT_LABEL_COLUMNS = {
+    "status",
+    "alert_type",
+    "payout_status",
+    "category",
+    "separation_type",
+    "component_code",
+}
+
+
+def _report_column_label(column: str) -> str:
+    if column in _REPORT_COLUMN_LABELS:
+        return _REPORT_COLUMN_LABELS[column]
+    return column.replace("_", " ").strip().title()
+
+
+def _report_cell(column: str, value: object) -> str:
+    if value is None:
+        return ""
+    text = str(value)
+    if column in _REPORT_LABEL_COLUMNS and text:
+        return text.replace("_", " ").strip().title()
+    return text
+
+
 def render_report_csv(report: ReportDataResponse) -> str:
     """Serialize any ReportDataResponse into clean RFC-4180 CSV text."""
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
-    write_csv_row(writer, list(report.columns))
+    write_csv_row(writer, [_report_column_label(column) for column in report.columns])
     for row in report.rows:
-        write_csv_row(writer, [str(row.get(col, "")) for col in report.columns])
+        write_csv_row(writer, [_report_cell(column, row.get(column, "")) for column in report.columns])
     return buf.getvalue()
 
 

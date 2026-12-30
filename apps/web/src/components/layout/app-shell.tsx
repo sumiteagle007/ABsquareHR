@@ -29,7 +29,7 @@ import { BrandLogo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { CopilotDrawer } from "@/components/layout/copilot-drawer";
-import { navLabelForPath } from "@/config/navigation";
+import { hasTeamLeadAccess, navLabelForPath, pathRequiresTeamLead } from "@/config/navigation";
 import { formatRoleList } from "@/lib/format-label";
 
 interface NotificationFeed {
@@ -72,6 +72,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       router.replace("/login");
     }
   }, [isLoading, token, router]);
+
+  React.useEffect(() => {
+    if (!isLoading && me && pathRequiresTeamLead(pathname) && !hasTeamLeadAccess(me)) {
+      router.replace("/dashboard");
+    }
+  }, [isLoading, me, pathname, router]);
 
   React.useEffect(() => {
     const saved = window.localStorage.getItem("absquarehr-theme");
@@ -123,7 +129,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         setPaletteOpen((prev) => !prev);
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
         e.preventDefault();
-        setCopilotOpen((prev) => !prev);
+        if (hasTeamLeadAccess(me)) setCopilotOpen((prev) => !prev);
       } else if (
         e.key === "[" &&
         !["INPUT", "TEXTAREA"].includes((e.target as HTMLElement)?.tagName)
@@ -133,7 +139,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, []);
+  }, [me]);
 
   const notifQ = useQuery({
     queryKey: ["notifications", me?.tenant_id],
@@ -313,7 +319,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </select>
             )}
 
-            {permSet.has("ai.copilot.use") && (
+            {permSet.has("ai.copilot.use") && hasTeamLeadAccess(me) && (
               <button
                 type="button"
                 aria-label="Open AI HR Co-Pilot (Ctrl+J)"
@@ -495,7 +501,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} me={me} />
-      {permSet.has("ai.copilot.use") && (
+      {permSet.has("ai.copilot.use") && hasTeamLeadAccess(me) && (
         <CopilotDrawer open={copilotOpen} onClose={() => setCopilotOpen(false)} />
       )}
     </div>

@@ -93,4 +93,4 @@ def test_report_catalog_rbac_hides_payroll_from_company_admin_and_renders_csv() 
         generated_at=datetime.now(UTC),
     )
     csv_out = render_report_csv(sample)
-    assert csv_out.splitlines() == ["emp_code,full_name,status", "EMP-0001,Priya Nair,active"]
+    assert csv_out.splitlines() == ["Employee Code,Employee Name,Status", "EMP-0001,Priya Nair,Active"]

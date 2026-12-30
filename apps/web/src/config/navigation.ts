@@ -43,8 +43,29 @@ export interface NavItem {
   domain: IconDomain;
   requiredPermissions?: string[];
   requireNonSelfRoleForView?: boolean;
+  requiresTeamLead?: boolean;
   ownerOrAdminOnly?: boolean;
   availableInSprint1?: boolean;
+}
+
+const TEAM_LEAD_PATHS = [
+  "/recruitment",
+  "/onboarding",
+  "/expenses",
+  "/exits",
+  "/reports",
+  "/ai",
+  "/integrations",
+  "/settings",
+];
+
+export function hasTeamLeadAccess(me: AuthMe | null): boolean {
+  if (!me) return false;
+  return me.role_codes.some((code) => code !== "employee");
+}
+
+export function pathRequiresTeamLead(pathname: string): boolean {
+  return TEAM_LEAD_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -120,6 +141,7 @@ export const NAV_ITEMS: NavItem[] = [
       "recruitment.feedback",
       "recruitment.referral",
     ],
+    requiresTeamLead: true,
     availableInSprint1: true,
   },
   {
@@ -131,6 +153,7 @@ export const NAV_ITEMS: NavItem[] = [
     domain: "talent",
     requiredPermissions: ["emp.create", "emp.edit"],
     requireNonSelfRoleForView: true,
+    requiresTeamLead: true,
     availableInSprint1: true,
   },
   {
@@ -231,6 +254,7 @@ export const NAV_ITEMS: NavItem[] = [
     group: "Operations",
     domain: "ops",
     requiredPermissions: ["expense.view", "expense.create"],
+    requiresTeamLead: true,
     availableInSprint1: true,
   },
   {
@@ -250,6 +274,7 @@ export const NAV_ITEMS: NavItem[] = [
     group: "Operations",
     domain: "ops",
     requiredPermissions: ["exit.view", "exit.self.resign", "exit.create"],
+    requiresTeamLead: true,
     availableInSprint1: true,
   },
   {
@@ -260,6 +285,7 @@ export const NAV_ITEMS: NavItem[] = [
     group: "Operations",
     domain: "ops",
     requiredPermissions: ["reports.view"],
+    requiresTeamLead: true,
     availableInSprint1: true,
   },
   {
@@ -270,6 +296,7 @@ export const NAV_ITEMS: NavItem[] = [
     group: "Operations",
     domain: "ops",
     requiredPermissions: ["ai.copilot.use"],
+    requiresTeamLead: true,
     availableInSprint1: true,
   },
   {
@@ -284,6 +311,7 @@ export const NAV_ITEMS: NavItem[] = [
       "integrations.finance.export",
       "reports.custom.manage",
     ],
+    requiresTeamLead: true,
     availableInSprint1: true,
   },
   {
@@ -294,6 +322,7 @@ export const NAV_ITEMS: NavItem[] = [
     group: "Admin",
     domain: "ops",
     requiredPermissions: ["support_access.view"],
+    requiresTeamLead: true,
     availableInSprint1: true,
   },
   {
@@ -304,6 +333,7 @@ export const NAV_ITEMS: NavItem[] = [
     group: "Admin",
     domain: "ops",
     requiredPermissions: ["roles.view", "workflows.view", "org.edit"],
+    requiresTeamLead: true,
     availableInSprint1: true,
   },
 ];
@@ -314,6 +344,9 @@ export function filterNavForUser(me: AuthMe | null): NavItem[] {
   const hasNonEmployeeRole = me.role_codes.some((code) => code !== "employee");
   return NAV_ITEMS.filter((item) => {
     if (item.requireNonSelfRoleForView && !hasNonEmployeeRole) {
+      return false;
+    }
+    if (item.requiresTeamLead && !hasTeamLeadAccess(me)) {
       return false;
     }
     if (!item.requiredPermissions || item.requiredPermissions.length === 0) {

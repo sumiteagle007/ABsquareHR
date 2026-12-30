@@ -276,6 +276,7 @@ export default function BreaksPage() {
             isLoading={historyQ.isLoading}
             emptyTitle="No breaks in this date range"
             emptyDescription="Start a break to record the first session for today."
+            exportName="break-history"
           />
         ) : (
           <DataTable
@@ -285,6 +286,7 @@ export default function BreaksPage() {
             isLoading={reportQ.isLoading}
             emptyTitle="No break records for these filters"
             emptyDescription="Adjust the date range, employee, or reporting manager."
+            exportName="break-report"
           />
         )}
       </PageShell>
