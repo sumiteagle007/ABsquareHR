@@ -220,8 +220,8 @@ export default function ShiftsPage() {
 
   return (
     <AppShell>
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <PageHeader
             title="Shifts & Rosters"
             description="Catalog, standing assignments, and day-level roster overrides."
@@ -262,7 +262,7 @@ export default function ShiftsPage() {
             {canEdit && (
               <Card>
                 <form
-                  className="grid gap-3 md:grid-cols-4"
+                  className="grid gap-4 md:grid-cols-4"
                   onSubmit={(e) => {
                     e.preventDefault();
                     assignShift.mutate();
@@ -279,8 +279,8 @@ export default function ShiftsPage() {
                     }))}
                     onChange={setAssignEmployeeId}
                   />
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="assign-shift" className="text-[13px] font-medium">
+                  <div className="flex flex-col gap-2">
+                    <label htmlFor="assign-shift" className="type-body font-medium">
                       Shift
                     </label>
                     <select
@@ -288,7 +288,7 @@ export default function ShiftsPage() {
                       required
                       value={assignShiftId}
                       onChange={(e) => setAssignShiftId(e.target.value)}
-                      className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
+                      className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 type-body"
                     >
                       <option value="">Select shift</option>
                       {(shiftsQ.data ?? []).map((shift) => (
@@ -346,7 +346,7 @@ export default function ShiftsPage() {
             {canEdit && (
               <Card>
                 <form
-                  className="grid gap-3 md:grid-cols-5"
+                  className="grid gap-4 md:grid-cols-5"
                   onSubmit={(e) => {
                     e.preventDefault();
                     saveRoster.mutate();
@@ -363,8 +363,8 @@ export default function ShiftsPage() {
                     }))}
                     onChange={setRosterEmployeeId}
                   />
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="roster-shift" className="text-[13px] font-medium">
+                  <div className="flex flex-col gap-2">
+                    <label htmlFor="roster-shift" className="type-body font-medium">
                       Shift
                     </label>
                     <select
@@ -372,7 +372,7 @@ export default function ShiftsPage() {
                       required
                       value={rosterShiftId}
                       onChange={(e) => setRosterShiftId(e.target.value)}
-                      className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
+                      className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 type-body"
                     >
                       <option value="">Select shift</option>
                       {(shiftsQ.data ?? []).map((shift) => (
@@ -389,7 +389,7 @@ export default function ShiftsPage() {
                     value={rosterDate}
                     onChange={(e) => setRosterDate(e.target.value)}
                   />
-                  <label className="flex items-end gap-2 pb-2 text-[13px]">
+                  <label className="flex items-end gap-2 pb-2 type-body">
                     <input
                       type="checkbox"
                       checked={rosterOff}
@@ -443,18 +443,18 @@ export default function ShiftsPage() {
           }}
         >
           <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Input label="Start" type="time" required value={startTime} onChange={(e) => setStartTime(e.target.value)} />
             <Input label="End" type="time" required value={endTime} onChange={(e) => setEndTime(e.target.value)} />
           </div>
-          <label className="inline-flex items-center gap-2 text-[13px]">
+          <label className="inline-flex items-center gap-2 type-body">
             <input type="checkbox" checked={nightLabel} onChange={(e) => setNightLabel(e.target.checked)} />
             Label as night shift for payroll
           </label>
-          <p className="text-[12px] text-[var(--absquare-text-muted)]">
+          <p className="type-caption text-[var(--absquare-text-muted)]">
             A shift that ends at or before its start time crosses midnight, including Evening 15:00–00:00.
           </p>
-          <div className="flex justify-end gap-2 pt-3">
+          <div className="flex justify-end gap-2 pt-4">
             <Button variant="outline" onClick={() => setAddOpen(false)}>
               Cancel
             </Button>

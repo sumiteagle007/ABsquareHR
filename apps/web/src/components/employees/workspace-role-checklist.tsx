@@ -69,17 +69,17 @@ export function WorkspaceRoleChecklist({
 
   return (
     <fieldset className="space-y-2">
-      <legend className="text-[13px] font-medium">Workspace Roles</legend>
-      <p className="text-[12px] text-[var(--absquare-text-muted)]">
+      <legend className="type-body font-medium">Workspace Roles</legend>
+      <p className="type-caption text-[var(--absquare-text-muted)]">
         Employee access stays on. Add or remove extra roles such as Manager, Team Coach, or Quality.
         The person will pick an account at sign-in when more than one elevated role is assigned.
       </p>
-      <div className="max-h-64 space-y-1.5 overflow-y-auto rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-3">
+      <div className="max-h-64 space-y-2 overflow-y-auto rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-4">
         {roles.map((role) => {
           const checked = selectedSet.has(role.code) || lockedSet.has(role.code);
           const disabled = lockedSet.has(role.code);
           return (
-            <label key={role.code} className="flex items-center gap-2 text-[13px]">
+            <label key={role.code} className="flex items-center gap-2 type-body">
               <input
                 type="checkbox"
                 checked={checked}

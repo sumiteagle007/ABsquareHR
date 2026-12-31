@@ -45,7 +45,7 @@ export function Drawer({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 md:items-stretch md:justify-end"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] md:items-stretch md:justify-end"
       onClick={onClose}
     >
       <div
@@ -53,28 +53,28 @@ export function Drawer({
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "flex max-h-[92dvh] w-full flex-col rounded-t-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-lg outline-none md:h-full md:max-h-none md:rounded-none md:border-y-0 md:border-r-0 md:border-l",
+          "glass-overlay flex max-h-[92dvh] w-full flex-col rounded-t-2xl outline-none md:h-full md:max-h-none md:rounded-none md:border-y-0 md:border-r-0",
           width === "lg" ? "md:max-w-2xl" : "md:max-w-lg"
         )}
       >
-        <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-[var(--border-strong)] md:hidden" aria-hidden="true" />
-        <div className="flex items-start justify-between border-b border-[var(--border-subtle)] px-5 py-4">
+        <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-[var(--glass-2-border)] md:hidden" aria-hidden="true" />
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--glass-2-border)] px-4 py-4 md:px-6">
           <div>
-            <h2 className="text-[18px] font-semibold text-[var(--text-primary)]">{title}</h2>
+            <h2 className="type-heading text-[var(--text-primary)]">{title}</h2>
             {description && (
-              <p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">{description}</p>
+              <p className="type-body mt-2 text-[var(--text-secondary)]">{description}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--surface-recessed)] sm:h-9 sm:w-9"
+            className="inline-flex h-12 w-12 items-center justify-center rounded-lg text-[var(--text-muted)] transition-[background-color,color] duration-ui ease-ui hover:bg-[var(--glass-1-fill-hover)] hover:text-[var(--text-primary)] md:h-10 md:w-10"
           >
-            <X size={16} />
+            <X size={20} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">{children}</div>
+        <div className="flex-1 overflow-y-auto p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:p-6">{children}</div>
       </div>
     </div>
   );

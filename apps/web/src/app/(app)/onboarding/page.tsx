@@ -312,7 +312,7 @@ export default function OnboardingPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <PageHeader
             title="Onboarding & Assets"
             description="Pre-joiner pipeline, checklists, and the asset register."
@@ -320,7 +320,7 @@ export default function OnboardingPage() {
           <div className="flex flex-wrap gap-2">
             {canManageAssets && (
               <Button size="sm" variant="outline" onClick={() => setAssetOpen(true)}>
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   <Laptop size={16} className="shrink-0" />
                   <span>Allocate Asset</span>
                 </span>
@@ -328,7 +328,7 @@ export default function OnboardingPage() {
             )}
             {canManagePreJoiners && (
               <Button size="sm" onClick={() => setInviteOpen(true)}>
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   <Plus size={16} className="shrink-0" />
                   <span>Invite Pre-Joiner</span>
                 </span>
@@ -352,10 +352,10 @@ export default function OnboardingPage() {
 
         {tab === "prejoiners" && inviteNotice && (
           <Card>
-            <p className="text-[13px] text-[var(--absquare-text-secondary)]">{inviteNotice}</p>
+            <p className="type-body text-[var(--absquare-text-secondary)]">{inviteNotice}</p>
             {inviteLink && (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <code className="max-w-full break-all rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] px-2 py-1 text-[12px]">
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <code className="max-w-full break-all rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] px-2 py-1 type-caption">
                   {inviteLink}
                 </code>
                 <Button
@@ -376,21 +376,21 @@ export default function OnboardingPage() {
         {tab === "prejoiners" && (
           <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(pjQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
+              <div className="p-8 text-center type-body text-[var(--absquare-text-muted)]">
                 No Pre-Joiners invited yet.
               </div>
             ) : (
               (pjQ.data ?? []).map((p) => (
                 <div
                   key={p.id}
-                  className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0">
-                    <div className="font-medium text-[14px]">{p.full_name}</div>
-                    <div className="break-words text-[12px] text-[var(--absquare-text-secondary)]">
+                    <div className="font-medium type-body">{p.full_name}</div>
+                    <div className="break-words type-caption text-[var(--absquare-text-secondary)]">
                       {p.email} • Expected DOJ: {p.expected_doj}
                     </div>
-                    <div className="text-[12px] text-[var(--absquare-text-muted)]">
+                    <div className="type-caption text-[var(--absquare-text-muted)]">
                       {p.invite_email_status === "sent"
                         ? "Invite email sent"
                         : p.invite_email_status === "failed"
@@ -400,7 +400,7 @@ export default function OnboardingPage() {
                             : "Invite email pending"}
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge tone={pjTone[p.status] ?? "neutral"}>{formatLabel(p.status)}</StatusBadge>
                     {p.status !== "converted" && (
                       <Button
@@ -420,8 +420,8 @@ export default function OnboardingPage() {
                         loading={convertMut.isPending}
                         onClick={() => convertMut.mutate(p.id)}
                       >
-                        <span className="inline-flex items-center gap-1.5">
-                          <UserPlus size={14} className="shrink-0" />
+                        <span className="inline-flex items-center gap-2">
+                          <UserPlus size={16} className="shrink-0" />
                           <span>Convert to Employee</span>
                         </span>
                       </Button>
@@ -436,15 +436,15 @@ export default function OnboardingPage() {
         {tab === "tasks" && (
           <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(tasksQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
+              <div className="p-8 text-center type-body text-[var(--absquare-text-muted)]">
                 No onboarding checklist tasks yet.
               </div>
             ) : (
               (tasksQ.data ?? []).map((t) => (
-                <div key={t.id} className="flex items-center justify-between px-4 py-3">
+                <div key={t.id} className="flex items-center justify-between px-4 py-4">
                   <div>
-                    <div className="font-medium text-[14px]">{t.title}</div>
-                    <div className="text-[12px] text-[var(--absquare-text-secondary)]">
+                    <div className="font-medium type-body">{t.title}</div>
+                    <div className="type-caption text-[var(--absquare-text-secondary)]">
                       Owner: {formatLabel(t.category)} • Due: {t.due_date ?? "—"}
                     </div>
                   </div>
@@ -456,7 +456,7 @@ export default function OnboardingPage() {
                       variant="outline"
                       onClick={() => completeTaskMut.mutate(t.id)}
                     >
-                      <CheckCircle size={14} />
+                      <CheckCircle size={16} />
                       <span>Complete</span>
                     </Button>
                   ) : (
@@ -471,17 +471,17 @@ export default function OnboardingPage() {
         {tab === "assets" && (
           <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(assetsQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
+              <div className="p-8 text-center type-body text-[var(--absquare-text-muted)]">
                 No company assets allocated yet.
               </div>
             ) : (
               (assetsQ.data ?? []).map((a) => (
-                <div key={a.id} className="flex items-center justify-between px-4 py-3 text-[13px]">
+                <div key={a.id} className="flex items-center justify-between px-4 py-4 type-body">
                   <div>
                     <div className="font-medium">
-                      {a.asset_type} — <span className="font-mono text-[12px]">{a.serial_no}</span>
+                      {a.asset_type} — <span className="font-mono type-caption">{a.serial_no}</span>
                     </div>
-                    <div className="text-[12px] text-[var(--absquare-text-secondary)]">
+                    <div className="type-caption text-[var(--absquare-text-secondary)]">
                       {a.emp_name} ({a.emp_code}) • Issued {a.issued_date}
                       {a.returned_date ? ` • Returned ${a.returned_date}` : ""}
                       {a.created_by_name ? ` • Entry by ${a.created_by_name}` : ""}
@@ -496,24 +496,24 @@ export default function OnboardingPage() {
 
         {tab === "disciplinary" && canViewDisciplinary && (
           <Card className="divide-y divide-[var(--absquare-border-default)]">
-            <div className="flex items-center gap-2 bg-red-50/70 px-4 py-2.5 text-[12px] font-medium text-red-900">
+            <div className="flex items-center gap-2 bg-red-50/70 px-4 py-2 type-caption font-medium text-red-900">
               <ShieldWarning size={16} />
               <span>Strictly Restricted Vault — Visible only to HR Head &amp; Company Owner.</span>
             </div>
             {(discQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
+              <div className="p-8 text-center type-body text-[var(--absquare-text-muted)]">
                 No disciplinary or compliance records logged.
               </div>
             ) : (
               (discQ.data ?? []).map((d) => (
-                <div key={d.id} className="px-4 py-3 text-[13px]">
+                <div key={d.id} className="px-4 py-4 type-body">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold">
                       {d.emp_name} ({d.emp_code}) — {formatLabel(d.record_type)}
                     </span>
                     <StatusBadge tone="warning">{formatLabel(d.status)}</StatusBadge>
                   </div>
-                  <p className="mt-1 text-[12px] text-[var(--absquare-text-secondary)]">{d.summary}</p>
+                  <p className="mt-1 type-caption text-[var(--absquare-text-secondary)]">{d.summary}</p>
                 </div>
               ))
             )}
@@ -551,13 +551,13 @@ export default function OnboardingPage() {
             value={pjDoj}
             onChange={(e) => setPjDoj(e.target.value)}
           />
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-3">
             <select
               aria-label="Branch"
               required
               value={pjBranchId}
               onChange={(e) => setPjBranchId(e.target.value)}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 type-body"
             >
               <option value="">Select Branch*</option>
               {(branchesQ.data ?? []).map((b) => (
@@ -569,7 +569,7 @@ export default function OnboardingPage() {
               required
               value={pjDeptId}
               onChange={(e) => setPjDeptId(e.target.value)}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 type-body"
             >
               <option value="">Select Dept*</option>
               {(deptsQ.data ?? []).map((d) => (
@@ -581,7 +581,7 @@ export default function OnboardingPage() {
               required
               value={pjDesigId}
               onChange={(e) => setPjDesigId(e.target.value)}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 type-body"
             >
               <option value="">Select Role*</option>
               {(desigsQ.data ?? []).map((ds) => (
@@ -616,14 +616,14 @@ export default function OnboardingPage() {
             }))}
             onChange={setAssetEmpId}
           />
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium">Asset *</label>
+          <div className="flex flex-col gap-2">
+            <label className="type-body font-medium">Asset *</label>
             <select
               aria-label="Asset"
               required
               value={assetType}
               onChange={(e) => setAssetType(e.target.value)}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
             >
               <option value="">Select asset...</option>
               {(assetTypesQ.data ?? []).map((item) => (

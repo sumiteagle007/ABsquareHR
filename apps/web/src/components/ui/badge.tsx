@@ -36,12 +36,12 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-medium",
+        "type-caption inline-flex min-h-6 items-center gap-1 rounded-full border px-2 py-1",
         toneStyles[tone],
         className
       )}
     >
-      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", toneDot[tone])} aria-hidden="true" />
+      <span className={cn("h-2 w-2 shrink-0 rounded-full", toneDot[tone])} aria-hidden="true" />
       <span>{children}</span>
     </span>
   );

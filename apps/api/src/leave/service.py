@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.attendance.engine import resolve_effective_policy
 from src.attendance.models import AttendanceDaily, AttendancePolicy, HolidayCalendar
 from src.core.database import TenantContext
-from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from src.employees.models import Employee
 from src.identity.dependencies import actor_can_access_employee
 from src.identity.service import write_audit_log
@@ -406,6 +406,10 @@ async def preview_leave_request(
 async def submit_leave_request(
     session: AsyncSession, ctx: TenantContext, payload: LeaveRequestCreate
 ) -> LeaveRequestResponse:
+    contact = (payload.contact_number or "").strip()
+    if contact and (len(contact) < 7 or any(ch not in "0123456789+- " for ch in contact)):
+        raise ValidationError("Enter a contact number using digits, spaces, + or -.")
+
     emp = await _get_actor_emp(session, ctx)
     lt = (
         await session.execute(
@@ -501,6 +505,8 @@ async def submit_leave_request(
         month_split_jsonb=month_split_str,
         attachment_s3_key=payload.attachment_s3_key,
         reason=payload.reason.strip(),
+        address_during_leave=(payload.address_during_leave or "").strip() or None,
+        contact_number=(payload.contact_number or "").strip() or None,
         status="pending",
         created_by=ctx.identity_id,
         updated_by=ctx.identity_id,
@@ -553,6 +559,8 @@ async def submit_leave_request(
         month_split=month_split_str,
         status=req.status,
         reason=req.reason,
+        address_during_leave=req.address_during_leave,
+        contact_number=req.contact_number,
     )
 
 
@@ -588,6 +596,8 @@ async def list_my_leave_requests(session: AsyncSession, ctx: TenantContext) -> l
             month_split=r.month_split_jsonb,
             status=r.status,
             reason=r.reason,
+            address_during_leave=r.address_during_leave,
+            contact_number=r.contact_number,
         )
         for r in rows
     ]
@@ -728,6 +738,8 @@ async def cancel_leave_request(
         month_split=req.month_split_jsonb,
         status=req.status,
         reason=req.reason,
+        address_during_leave=req.address_during_leave,
+        contact_number=req.contact_number,
     )
 
 

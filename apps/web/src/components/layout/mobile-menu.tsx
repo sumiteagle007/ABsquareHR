@@ -42,24 +42,24 @@ export function MobileMenu({
   return (
     <div className="fixed inset-0 z-50 md:hidden">
       <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <aside className="absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col bg-[var(--absquare-bg-surface)] pb-[calc(4.25rem+env(safe-area-inset-bottom))] shadow-lg">
-        <div className="border-b border-[var(--absquare-border-default)] px-4 pb-3 pt-3">
-          <BrandLogo href="/dashboard" className="h-7" />
-          <div className="mt-3 flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--absquare-brand-soft)] text-[13px] font-semibold text-[var(--absquare-brand)]">
+      <aside className="glass-overlay absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col rounded-none pb-[calc(4.5rem+env(safe-area-inset-bottom))]">
+        <div className="border-b border-[var(--glass-2-border)] px-4 py-4">
+          <BrandLogo href="/dashboard" className="h-8" />
+          <div className="mt-4 flex items-center gap-2">
+            <span className="type-caption flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--text-primary)]">
               {initials(me?.full_name ?? "")}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[15px] font-semibold">{me?.full_name}</p>
+              <p className="type-body truncate font-semibold">{me?.full_name}</p>
               {role && (
-                <span className="mt-1 inline-flex rounded-full bg-[var(--absquare-bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--absquare-text-secondary)]">
+                <span className="type-caption mt-1 inline-flex rounded-full bg-[var(--surface-recessed)] px-2 py-1 text-[var(--text-secondary)]">
                   {formatLabel(role)}
                 </span>
               )}
             </div>
           </div>
         </div>
-        <nav aria-label="Menu" className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1">
+        <nav aria-label="Menu" className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-2">
           {items.map((item) => {
             const Icon = item.icon;
             return (
@@ -67,10 +67,10 @@ export function MobileMenu({
                 key={item.id}
                 href={item.href}
                 onClick={onClose}
-                className="flex min-h-[42px] items-center gap-3 px-4 text-[15px] text-[var(--absquare-text-primary)]"
+                className="type-body flex min-h-12 items-center gap-2 px-4 text-[var(--text-primary)]"
               >
                 <IconBadge domain={item.domain} size="nav">
-                  <Icon size={18} weight="duotone" aria-hidden="true" />
+                  <Icon size={16} aria-hidden="true" />
                 </IconBadge>
                 {item.label}
               </Link>
@@ -80,17 +80,17 @@ export function MobileMenu({
         <Link
           href="/account/password"
           onClick={onClose}
-          className="flex min-h-[52px] items-center gap-3 border-t border-[var(--absquare-border-default)] px-4 text-[15px] font-medium text-[var(--absquare-text-primary)]"
+          className="type-body flex min-h-12 items-center gap-2 border-t border-[var(--glass-2-border)] px-4 font-medium text-[var(--text-primary)]"
         >
-          <Key size={18} aria-hidden="true" />
+          <Key size={20} aria-hidden="true" />
           Change password
         </Link>
         <button
           type="button"
           onClick={onLogout}
-          className="flex min-h-[52px] items-center gap-3 border-t border-[var(--absquare-border-default)] px-4 text-[15px] font-medium text-[var(--absquare-danger-fg)]"
+          className="type-body flex min-h-12 items-center gap-2 border-t border-[var(--glass-2-border)] px-4 font-medium text-[var(--danger-fg)]"
         >
-          <SignOut size={18} aria-hidden="true" />
+          <SignOut size={20} aria-hidden="true" />
           Sign out
         </button>
       </aside>

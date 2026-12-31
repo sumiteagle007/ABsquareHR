@@ -234,8 +234,8 @@ export default function Employee360Page() {
     return (
       <AppShell>
         <div className="rounded-[var(--absquare-radius-md)] border border-[var(--absquare-border-default)] p-6">
-          <h1 className="text-[20px] font-semibold">{title}</h1>
-          <p className="mt-2 text-[13px] text-[var(--absquare-text-secondary)]">
+          <h1 className="type-heading font-semibold">{title}</h1>
+          <p className="mt-2 type-body text-[var(--absquare-text-secondary)]">
             {detailQ.error instanceof ApiError
               ? detailQ.error.message
               : "The employee profile could not be loaded."}
@@ -258,21 +258,21 @@ export default function Employee360Page() {
 
   return (
     <AppShell>
-      <div className="space-y-5">
+      <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-[24px] font-semibold tracking-tight">
+            <div className="flex items-center gap-2">
+              <h1 className="type-display font-semibold tracking-tight">
                 {emp.first_name} {emp.last_name}
               </h1>
-              <span className="rounded bg-[var(--absquare-bg-subtle)] px-2 py-0.5 font-mono text-[12px]">
+              <span className="rounded bg-[var(--absquare-bg-subtle)] px-2 py-1 font-mono type-caption">
                 {emp.emp_code}
               </span>
               <StatusBadge tone={emp.status === "active" ? "success" : "warning"}>
                 {formatLabel(emp.status)}
               </StatusBadge>
             </div>
-            <p className="mt-1 text-[13px] text-[var(--absquare-text-secondary)]">
+            <p className="mt-1 type-body text-[var(--absquare-text-secondary)]">
               {emp.work_email} • Joined {emp.doj} •{" "}
               {emp.membership_id
                 ? `Roles: ${(emp.assigned_roles || []).map((role) => formatLabel(role)).join(", ") || "Employee"}`
@@ -321,22 +321,22 @@ export default function Employee360Page() {
         {tab === "overview" && (
           <div className="grid gap-4 md:grid-cols-2">
             <Card>
-              <h2 className="text-[16px] font-semibold">Employment Details</h2>
-              <dl className="mt-3 space-y-2 text-[13px]">
+              <h2 className="type-body font-semibold">Employment Details</h2>
+              <dl className="mt-4 space-y-2 type-body">
                 <div className="flex justify-between">
                   <dt className="text-[var(--absquare-text-secondary)]">Employee Code</dt>
                   <dd className="font-mono font-medium">{emp.emp_code}</dd>
                 </div>
-                <div className="flex justify-between gap-3">
+                <div className="flex justify-between gap-4">
                   <dt className="text-[var(--absquare-text-secondary)]">Reporting Manager</dt>
                   <dd className="text-right font-medium">{emp.manager_name ?? "Not assigned"}</dd>
                 </div>
-                <div className="flex justify-between gap-3">
+                <div className="flex justify-between gap-4">
                   <dt className="text-[var(--absquare-text-secondary)]">Default Shift</dt>
                   <dd className="text-right font-medium">{emp.shift_name ?? "Policy / unassigned"}</dd>
                 </div>
                 {emp.manager_needs_reassignment && (
-                  <p className="rounded bg-[var(--absquare-warning-bg)] px-2 py-1 text-[12px] text-[var(--absquare-warning-fg)]">
+                  <p className="rounded bg-[var(--absquare-warning-bg)] px-2 py-1 type-caption text-[var(--absquare-warning-fg)]">
                     Reporting manager is inactive. Reassign this employee.
                   </p>
                 )}
@@ -357,8 +357,8 @@ export default function Employee360Page() {
 
             {emp.sensitive_data && (
               <Card>
-                <h2 className="text-[16px] font-semibold">Statutory &amp; Bank Vault</h2>
-                <dl className="mt-3 space-y-2 text-[13px]">
+                <h2 className="type-body font-semibold">Statutory &amp; Bank Vault</h2>
+                <dl className="mt-4 space-y-2 type-body">
                   <div className="flex justify-between">
                     <dt className="text-[var(--absquare-text-secondary)]">PAN</dt>
                     <dd className="font-mono">{emp.sensitive_data.pan ?? "—"}</dd>
@@ -383,19 +383,19 @@ export default function Employee360Page() {
 
         {tab === "compensation" && emp.compensation_history && (
           <Card>
-            <h2 className="text-[16px] font-semibold">Effective-Dated Compensation Timeline</h2>
-            <ul className="mt-4 divide-y divide-[var(--absquare-border-default)] text-[13px]">
+            <h2 className="type-body font-semibold">Effective-Dated Compensation Timeline</h2>
+            <ul className="mt-4 divide-y divide-[var(--absquare-border-default)] type-body">
               {emp.compensation_history.map((c) => (
-                <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-4">
                   <div>
                     <p className="font-medium">{c.revision_reason}</p>
-                    <p className="text-[12px] text-[var(--absquare-text-secondary)]">
+                    <p className="type-caption text-[var(--absquare-text-secondary)]">
                       {c.effective_from} → {c.effective_to ?? "Present"}
                     </p>
                   </div>
                   <div className="text-right tabular-nums">
                     <p className="font-semibold">₹{c.annual_ctc} / yr</p>
-                    <p className="text-[12px] text-[var(--absquare-text-muted)]">
+                    <p className="type-caption text-[var(--absquare-text-muted)]">
                       Gross ₹{c.monthly_gross} / mo
                     </p>
                   </div>
@@ -407,15 +407,15 @@ export default function Employee360Page() {
 
         {tab === "documents" && (
           <Card>
-            <h2 className="text-[16px] font-semibold">Document Vault (RBAC Scoped)</h2>
+            <h2 className="type-body font-semibold">Document Vault (RBAC Scoped)</h2>
             {emp.documents.length === 0 ? (
-              <p className="mt-3 text-[13px] text-[var(--absquare-text-muted)]">
+              <p className="mt-4 type-body text-[var(--absquare-text-muted)]">
                 No accessible documents on record.
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-[var(--absquare-border-default)] text-[13px]">
+              <ul className="mt-4 divide-y divide-[var(--absquare-border-default)] type-body">
                 {emp.documents.map((d) => (
-                  <li key={d.id} className="flex items-center justify-between py-2.5">
+                  <li key={d.id} className="flex items-center justify-between py-2">
                     <span>{d.file_name}</span>
                     <StatusBadge tone={d.scan_status === "clean" ? "success" : "warning"}>
                       {formatLabel(d.scan_status)}
@@ -429,10 +429,10 @@ export default function Employee360Page() {
 
         {tab === "history" && (
           <Card>
-            <h2 className="text-[16px] font-semibold">Job History</h2>
-            <ul className="mt-3 divide-y divide-[var(--absquare-border-default)] text-[13px]">
+            <h2 className="type-body font-semibold">Job History</h2>
+            <ul className="mt-4 divide-y divide-[var(--absquare-border-default)] type-body">
               {emp.job_history.map((j) => (
-                <li key={j.id} className="flex justify-between py-2.5">
+                <li key={j.id} className="flex justify-between py-2">
                   <span className="capitalize font-medium">{j.change_reason.replace("_", " ")}</span>
                   <span className="tabular-nums text-[var(--absquare-text-secondary)]">
                     {j.effective_from} → {j.effective_to ?? "Present"}
@@ -467,21 +467,21 @@ export default function Employee360Page() {
               onChange={setEditManagerId}
             />
           ) : (
-            <p className="text-[13px] text-[var(--absquare-text-secondary)]">
+            <p className="type-body text-[var(--absquare-text-secondary)]">
               Reporting manager: {emp.manager_name ?? "Not assigned"}
             </p>
           )}
           {canEditManager && (
             <>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="edit-shift" className="text-[13px] font-medium">
+              <div className="flex flex-col gap-2">
+                <label htmlFor="edit-shift" className="type-body font-medium">
                   Default Shift
                 </label>
                 <select
                   id="edit-shift"
                   value={editShiftId}
                   onChange={(e) => setEditShiftId(e.target.value)}
-                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
+                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 type-body"
                 >
                   <option value="">Keep current / policy shift</option>
                   {(shiftsQ.data ?? []).map((shift) => (
@@ -499,7 +499,7 @@ export default function Employee360Page() {
               />
             </>
           )}
-          <div className="flex justify-end gap-2 pt-3">
+          <div className="flex justify-end gap-2 pt-4">
             <Button variant="outline" onClick={() => setEditOpen(false)}>Cancel</Button>
             <Button type="submit" loading={saveEdit.isPending}>Save</Button>
           </div>
@@ -535,7 +535,7 @@ export default function Employee360Page() {
             value={revReason}
             onChange={(e) => setRevReason(e.target.value)}
           />
-          <div className="flex justify-end gap-2 pt-3">
+          <div className="flex justify-end gap-2 pt-4">
             <Button variant="outline" onClick={() => setRevDrawer(false)}>Cancel</Button>
             <Button type="submit" loading={reviseComp.isPending}>Save Revision</Button>
           </div>
@@ -574,11 +574,11 @@ export default function Employee360Page() {
             onChange={setSelectedRoles}
           />
           {(emp.assigned_roles || []).includes("company_owner") && (
-            <p className="text-[12px] text-[var(--absquare-text-muted)]">
+            <p className="type-caption text-[var(--absquare-text-muted)]">
               Company Owner stays assigned and cannot be added or removed here.
             </p>
           )}
-          <div className="flex justify-end gap-2 pt-3">
+          <div className="flex justify-end gap-2 pt-4">
             <Button variant="outline" onClick={() => setAccessDrawer(false)}>Cancel</Button>
             <Button type="submit" loading={provisionAccessMut.isPending}>
               Save Access

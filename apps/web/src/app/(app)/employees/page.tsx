@@ -270,7 +270,7 @@ export default function EmployeesPage() {
       header: "EMP ID",
       sortable: true,
       sortValue: (r) => r.emp_code,
-      render: (r) => <span className="font-mono text-[12px] font-medium">{r.emp_code}</span>,
+      render: (r) => <span className="font-mono type-caption font-medium">{r.emp_code}</span>,
     },
     {
       key: "name",
@@ -282,7 +282,7 @@ export default function EmployeesPage() {
           <p className="font-medium">
             {r.first_name} {r.last_name}
           </p>
-          <p className="text-[12px] text-[var(--absquare-text-muted)]">{r.work_email}</p>
+          <p className="type-caption text-[var(--absquare-text-muted)]">{r.work_email}</p>
         </div>
       ),
     },
@@ -312,8 +312,8 @@ export default function EmployeesPage() {
 
   return (
     <AppShell>
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <PageHeader
             title="Employees"
             description="Directory, reporting lines, and employment status for this workspace."
@@ -332,9 +332,9 @@ export default function EmployeesPage() {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-4">
           <div className="relative flex-1 min-w-[220px] max-w-sm">
-            <MagnifyingGlass size={16} className="pointer-events-none absolute left-3 top-3 text-[var(--absquare-text-muted)]" />
+            <MagnifyingGlass size={16} className="pointer-events-none absolute left-4 top-4 text-[var(--absquare-text-muted)]" />
             <input
               value={search}
               onChange={(e) => {
@@ -342,7 +342,7 @@ export default function EmployeesPage() {
                 void setPage(1);
               }}
               placeholder="Search name, EMP ID, or email..."
-              className="h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] pl-9 pr-3 text-[14px]"
+              className="h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] pl-10 pr-4 type-body"
             />
           </div>
           <select
@@ -352,7 +352,7 @@ export default function EmployeesPage() {
               void setStatusFilter(e.target.value);
               void setPage(1);
             }}
-            className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
+            className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
           >
             <option value="">All Statuses</option>
             <option value="probation">Probation</option>
@@ -403,20 +403,20 @@ export default function EmployeesPage() {
             value={empCode}
             onChange={(e) => setEmpCode(e.target.value)}
           />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Input label="First Name" required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
             <Input label="Last Name" required value={lastName} onChange={(e) => setLastName(e.target.value)} />
           </div>
           <Input label="Work Email" type="email" required value={workEmail} onChange={(e) => setWorkEmail(e.target.value)} />
           <Input label="Date of Joining" type="date" required value={doj} onChange={(e) => setDoj(e.target.value)} />
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-3">
             <select
               aria-label="Branch"
               required
               value={branchId}
               onChange={(e) => setBranchId(e.target.value)}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 type-body"
             >
               <option value="">Select Branch*</option>
               {(branchesQ.data ?? []).map((b) => (
@@ -428,7 +428,7 @@ export default function EmployeesPage() {
               required
               value={deptId}
               onChange={(e) => setDeptId(e.target.value)}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 type-body"
             >
               <option value="">Select Dept*</option>
               {(deptsQ.data ?? []).map((d) => (
@@ -440,7 +440,7 @@ export default function EmployeesPage() {
               required
               value={desigId}
               onChange={(e) => setDesigId(e.target.value)}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 type-body"
             >
               <option value="">Select Role*</option>
               {(desigsQ.data ?? []).map((ds) => (
@@ -449,15 +449,15 @@ export default function EmployeesPage() {
             </select>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="add-shift" className="text-[13px] font-medium">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="add-shift" className="type-body font-medium">
               Default Shift
             </label>
             <select
               id="add-shift"
               value={shiftId}
               onChange={(e) => setShiftId(e.target.value)}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 type-body"
             >
               <option value="">Use company policy shift</option>
               {(shiftsQ.data ?? []).map((shift) => (
@@ -488,8 +488,8 @@ export default function EmployeesPage() {
             onChange={(e) => setAnnualCtc(e.target.value)}
           />
 
-          <div className="space-y-3 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-subtle)] p-3">
-            <label className="flex items-center gap-2 text-[13px] font-medium">
+          <div className="space-y-4 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-subtle)] p-4">
+            <label className="flex items-center gap-2 type-body font-medium">
               <input
                 type="checkbox"
                 checked={provisionLogin}
@@ -499,7 +499,7 @@ export default function EmployeesPage() {
               <span>Provision workspace login &amp; role immediately</span>
             </label>
             {provisionLogin && (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <Input
                   label="Initial Password"
                   type="password"
@@ -518,7 +518,7 @@ export default function EmployeesPage() {
             )}
           </div>
 
-          <div className="flex justify-end gap-2 pt-3">
+          <div className="flex justify-end gap-2 pt-4">
             <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>
             <Button type="submit" loading={createEmp.isPending}>Create Employee</Button>
           </div>
@@ -550,19 +550,19 @@ export default function EmployeesPage() {
               const f = e.target.files?.[0];
               if (f) void handleFileUpload(f);
             }}
-            className="block w-full rounded-[var(--absquare-radius-sm)] border border-dashed border-[var(--absquare-border-strong)] p-4 text-[13px]"
+            className="block w-full rounded-[var(--absquare-radius-sm)] border border-dashed border-[var(--absquare-border-strong)] p-4 type-body"
           />
 
           {preview && (
-            <div className="space-y-3">
-              <div className="flex gap-3 text-[13px]">
+            <div className="space-y-4">
+              <div className="flex gap-4 type-body">
                 <StatusBadge tone="success">Valid: {preview.valid_count}</StatusBadge>
                 <StatusBadge tone={preview.error_count > 0 ? "danger" : "neutral"}>
                   Errors: {preview.error_count}
                 </StatusBadge>
               </div>
               {preview.errors.length > 0 && (
-                <ul className="max-h-48 space-y-1 overflow-y-auto rounded bg-[var(--absquare-danger-bg)] p-3 text-[12px] text-[var(--absquare-danger-fg)]">
+                <ul className="max-h-48 space-y-1 overflow-y-auto rounded bg-[var(--absquare-danger-bg)] p-4 type-caption text-[var(--absquare-danger-fg)]">
                   {preview.errors.map((er, i) => (
                     <li key={i}>
                       Row {er.row_number} ({er.field}): {er.message}

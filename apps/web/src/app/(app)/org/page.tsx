@@ -245,7 +245,7 @@ export default function OrganizationPage() {
       header: "Punch location",
       render: (r) =>
         r.lat != null && r.lng != null && r.geofence_radius_m != null ? (
-          <span className="font-mono text-[12px]">
+          <span className="font-mono type-caption">
             {Number(r.lat).toFixed(6)}, {Number(r.lng).toFixed(6)} · {r.geofence_radius_m} m
           </span>
         ) : (
@@ -289,7 +289,7 @@ export default function OrganizationPage() {
       header: "State",
       sortable: true,
       sortValue: (r) => r.state_code,
-      render: (r) => <span className="font-mono text-[12px]">{r.state_code}</span>,
+      render: (r) => <span className="font-mono type-caption">{r.state_code}</span>,
     },
     { key: "country", header: "Country", render: (r) => r.country_code },
     { key: "tz", header: "Timezone", render: (r) => r.timezone },
@@ -297,7 +297,7 @@ export default function OrganizationPage() {
 
   const deptCols: DataColumn<Department>[] = [
     { key: "name", header: "Department", sortable: true, sortValue: (r) => r.name, render: (r) => r.name },
-    { key: "code", header: "Code", render: (r) => <span className="font-mono text-[12px]">{r.code}</span> },
+    { key: "code", header: "Code", render: (r) => <span className="font-mono type-caption">{r.code}</span> },
     ...(canDelete
       ? [
           {
@@ -319,7 +319,7 @@ export default function OrganizationPage() {
 
   const desigCols: DataColumn<Designation>[] = [
     { key: "name", header: "Designation", sortable: true, sortValue: (r) => r.name, render: (r) => r.name },
-    { key: "code", header: "Code", render: (r) => <span className="font-mono text-[12px]">{r.code}</span> },
+    { key: "code", header: "Code", render: (r) => <span className="font-mono type-caption">{r.code}</span> },
     ...(canDelete
       ? [
           {
@@ -364,8 +364,8 @@ export default function OrganizationPage() {
 
   return (
     <AppShell>
-      <div className="min-w-0 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <PageHeader
             title="Organization"
             description="Branches, departments, designations, and pay groups for this workspace."
@@ -440,8 +440,8 @@ export default function OrganizationPage() {
 
         {tab === "settings" && settingsQ.data && (
           <Card>
-            <h2 className="text-[16px] font-semibold">Optional Organizational Dimensions</h2>
-            <p className="mt-1 text-[13px] text-[var(--absquare-text-secondary)]">
+            <h2 className="type-body font-semibold">Optional Organizational Dimensions</h2>
+            <p className="mt-1 type-body text-[var(--absquare-text-secondary)]">
               Keep your workspace lean on Day 1, and unlock extra hierarchy fields as you scale.
             </p>
             <div className="mt-4 divide-y divide-[var(--absquare-border-default)]">
@@ -453,10 +453,10 @@ export default function OrganizationPage() {
                   ["enable_employee_categories", "Employee Categories", "Classify Office, Field Sales, and Shift workers"],
                 ] as const
               ).map(([key, title, desc]) => (
-                <div key={key} className="flex items-center justify-between py-3">
+                <div key={key} className="flex items-center justify-between py-4">
                   <div>
-                    <p className="text-[14px] font-medium">{title}</p>
-                    <p className="text-[12px] text-[var(--absquare-text-secondary)]">{desc}</p>
+                    <p className="type-body font-medium">{title}</p>
+                    <p className="type-caption text-[var(--absquare-text-secondary)]">{desc}</p>
                   </div>
                   <input
                     type="checkbox"
@@ -509,7 +509,7 @@ export default function OrganizationPage() {
             onChange={(e) => setName(e.target.value)}
           />
           {locationError && tab !== "branches" ? (
-            <p role="alert" className="text-[12px] text-[var(--absquare-danger-fg)]">
+            <p role="alert" className="type-caption text-[var(--absquare-danger-fg)]">
               {locationError}
             </p>
           ) : null}
@@ -538,8 +538,8 @@ export default function OrganizationPage() {
             />
           ) : null}
           {tab === "pay_groups" ? (
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="day_calc_basis" className="text-[13px] font-medium">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="day_calc_basis" className="type-body font-medium">
                 Daily Rate Denominator
               </label>
               <select
@@ -548,7 +548,7 @@ export default function OrganizationPage() {
                 onChange={(e) =>
                   setDayBasis(e.target.value as "calendar_days" | "fixed_30" | "working_days")
                 }
-                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-3 text-[14px]"
+                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-4 type-body"
               >
                 <option value="calendar_days">Calendar Days (28/29/30/31)</option>
                 <option value="fixed_30">Fixed 30 Days</option>
@@ -586,7 +586,7 @@ export default function OrganizationPage() {
           }}
           className="space-y-4"
         >
-          <p className="text-[13px] text-[var(--absquare-text-secondary)]">
+          <p className="type-body text-[var(--absquare-text-secondary)]">
             Save the office coordinates and punch radius. Employees can punch in and punch out only
             within this distance, unless the punch is marked work from home.
           </p>
@@ -683,10 +683,10 @@ function BranchLocationFields({
   onUseCurrentLocation: () => void;
 }) {
   return (
-    <div className="space-y-3 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-3">
+    <div className="space-y-4 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-4">
       <div>
-        <p className="text-[13px] font-medium">Office coordinates</p>
-        <p className="text-[12px] text-[var(--absquare-text-muted)]">
+        <p className="type-body font-medium">Office coordinates</p>
+        <p className="type-caption text-[var(--absquare-text-muted)]">
           Required for punch in and punch out. The default radius is 100 metres.
         </p>
       </div>
@@ -718,7 +718,7 @@ function BranchLocationFields({
         helperText="Office punches are accepted inside this distance from the saved point."
       />
       {error ? (
-        <p role="alert" className="text-[12px] text-[var(--absquare-danger-fg)]">
+        <p role="alert" className="type-caption text-[var(--absquare-danger-fg)]">
           {error}
         </p>
       ) : null}

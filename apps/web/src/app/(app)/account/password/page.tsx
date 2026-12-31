@@ -32,7 +32,7 @@ export default function ChangePasswordPage() {
           {error && (
             <div
               role="alert"
-              className="mb-4 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-danger-border)] bg-[var(--absquare-danger-bg)] p-3 text-[13px] text-[var(--absquare-danger-fg)]"
+              className="mb-4 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-danger-border)] bg-[var(--absquare-danger-bg)] p-4 type-body text-[var(--absquare-danger-fg)]"
             >
               {error}
             </div>

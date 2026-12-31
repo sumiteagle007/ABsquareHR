@@ -48,14 +48,14 @@ export default function PlatformLoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--absquare-bg-canvas)] px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-transparent px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <div className="mb-4 flex justify-center">
             <BrandLogo href="/" priority className="h-12" />
           </div>
-          <h1 className="text-[24px] font-semibold tracking-tight">Platform owner login</h1>
-          <p className="mt-1 text-[14px] text-[var(--absquare-text-secondary)]">
+          <h1 className="type-display font-semibold tracking-tight">Platform owner login</h1>
+          <p className="mt-1 type-body text-[var(--absquare-text-secondary)]">
             Founder sign-in for workspace administration.
           </p>
         </div>
@@ -63,9 +63,9 @@ export default function PlatformLoginPage() {
           {error && (
             <div
               role="alert"
-              className="mb-4 flex items-start gap-2 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-danger-border)] bg-[var(--absquare-danger-bg)] p-3 text-[13px] text-[var(--absquare-danger-fg)]"
+              className="mb-4 flex items-start gap-2 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-danger-border)] bg-[var(--absquare-danger-bg)] p-4 type-body text-[var(--absquare-danger-fg)]"
             >
-              <ShieldWarning size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <ShieldWarning size={16} className="mt-1 shrink-0" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
@@ -95,8 +95,8 @@ export default function PlatformLoginPage() {
                 }
               }}
             >
-              <h2 className="text-[16px] font-semibold">Reset your password</h2>
-              <p className="text-[13px] text-[var(--absquare-text-secondary)]">
+              <h2 className="type-body font-semibold">Reset your password</h2>
+              <p className="type-body text-[var(--absquare-text-secondary)]">
                 Enter the platform owner email to receive a 15-minute password reset code.
               </p>
               <Input
@@ -151,9 +151,9 @@ export default function PlatformLoginPage() {
                 }
               }}
             >
-              <h2 className="text-[16px] font-semibold">Set a new password</h2>
+              <h2 className="type-body font-semibold">Set a new password</h2>
               {resetNotice && (
-                <p className="rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-2.5 text-[12px] text-[var(--absquare-text-secondary)]">
+                <p className="rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-2 type-caption text-[var(--absquare-text-secondary)]">
                   {resetNotice}
                 </p>
               )}
@@ -247,7 +247,7 @@ export default function PlatformLoginPage() {
                     setResetEmail(email);
                     setStep("forgot_password");
                   }}
-                  className="text-[12px] font-medium text-[var(--absquare-brand)] hover:underline"
+                  className="type-caption font-medium text-[var(--accent-text)] hover:underline"
                 >
                   Forgot password?
                 </button>
@@ -278,10 +278,10 @@ export default function PlatformLoginPage() {
               }}
             >
               {enroll && secret && (
-                <div className="space-y-2 text-[13px] text-[var(--absquare-text-secondary)]">
+                <div className="space-y-2 type-body text-[var(--absquare-text-secondary)]">
                   <p>Add this secret to your authenticator app, then enter the 6-digit code.</p>
-                  <p className="break-all font-mono text-[12px] text-[var(--absquare-text-primary)]">{secret}</p>
-                  {uri && <p className="break-all font-mono text-[11px]">{uri}</p>}
+                  <p className="break-all font-mono type-caption text-[var(--absquare-text-primary)]">{secret}</p>
+                  {uri && <p className="break-all font-mono type-caption">{uri}</p>}
                 </div>
               )}
               <Input
@@ -296,8 +296,8 @@ export default function PlatformLoginPage() {
             </form>
           )}
         </Card>
-        <p className="text-center text-[13px] text-[var(--absquare-text-secondary)]">
-          <Link href="/" className="font-medium text-[var(--absquare-brand)] hover:underline">
+        <p className="text-center type-body text-[var(--absquare-text-secondary)]">
+          <Link href="/" className="font-medium text-[var(--accent-text)] hover:underline">
             Back to sign-in options
           </Link>
         </p>

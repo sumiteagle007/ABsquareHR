@@ -81,15 +81,15 @@ const capabilities = [
 
 function MarqueeRow({ hidden = false }: { hidden?: boolean }) {
   return (
-    <div className="flex shrink-0 items-center gap-3 pr-3" aria-hidden={hidden || undefined}>
+    <div className="flex shrink-0 items-center gap-2 pr-2" aria-hidden={hidden || undefined}>
       {marqueeItems.map((item) => {
         const Icon = item.icon;
         return (
           <span
             key={`${hidden ? "copy" : "lead"}-${item.label}`}
-            className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[#eadfd4] bg-white px-3.5 py-2 text-sm font-medium text-[#071426] shadow-sm"
+            className="type-caption glass-1 inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-[var(--text-secondary)]"
           >
-            <Icon size={16} className="text-[#F04419]" aria-hidden="true" />
+            <Icon size={16} className="text-[var(--accent-text)]" aria-hidden="true" />
             {item.label}
           </span>
         );
@@ -109,28 +109,26 @@ export function LandingPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#071426] text-white">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#071426]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:h-20 sm:gap-3 sm:px-6 lg:px-8">
-          <span className="rounded-2xl bg-white px-2 py-1 shadow-lg shadow-indigo-950/20 sm:px-3 sm:py-1.5">
-            <BrandLogo href="/" priority className="h-7 sm:h-9 [&_img]:h-7 [&_img]:w-7 sm:[&_img]:h-9 sm:[&_img]:w-9 [&_span]:text-sm sm:[&_span]:text-base" />
-          </span>
+    <div className="min-h-screen bg-transparent text-[var(--text-primary)]">
+      <header className="glass-2 sticky top-0 z-40 border-x-0 border-t-0">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 md:h-20 md:px-6 lg:px-8">
+          <BrandLogo href="/" priority className="h-8" />
 
-          <nav className="hidden items-center gap-7 text-sm font-medium text-slate-200 lg:flex" aria-label="Page">
-            <a href="#platform" className="transition hover:text-white">
+          <nav className="type-body hidden items-center gap-6 font-medium text-[var(--text-secondary)] lg:flex" aria-label="Page">
+            <a href="#platform" className="transition-colors duration-ui ease-ui hover:text-[var(--text-primary)]">
               Platform
             </a>
-            <a href="#capabilities" className="transition hover:text-white">
+            <a href="#capabilities" className="transition-colors duration-ui ease-ui hover:text-[var(--text-primary)]">
               Capabilities
             </a>
-            <a href="#security" className="transition hover:text-white">
+            <a href="#security" className="transition-colors duration-ui ease-ui hover:text-[var(--text-primary)]">
               Security
             </a>
           </nav>
 
           <Link
             href="/login"
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#F04419] px-3 text-sm font-semibold text-white shadow-lg shadow-[#F04419]/25 transition hover:-translate-y-0.5 hover:bg-[#d93b14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#071426] sm:gap-2 sm:px-4"
+            className="type-body inline-flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-[var(--accent)] px-4 font-semibold text-white transition-[background-color] duration-ui ease-ui hover:bg-[var(--accent-hover)] md:h-10"
           >
             <User size={16} aria-hidden="true" />
             Employee Login
@@ -139,20 +137,16 @@ export function LandingPage() {
         </div>
       </header>
 
-      <section id="platform" className="relative overflow-hidden scroll-mt-24">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(240,68,25,0.28),_transparent_42%),radial-gradient(circle_at_80%_20%,_rgba(0,168,216,0.22),_transparent_36%),linear-gradient(180deg,_#0e213b_0%,_#071426_55%,_#05101c_100%)]" />
-        <div className="absquare-hero-grid pointer-events-none absolute inset-0 opacity-40" />
-        <div className="absquare-hero-glow pointer-events-none absolute -right-24 top-16 h-72 w-[42rem] rounded-full bg-gradient-to-r from-cyan-300/0 via-[#00A8D8]/30 to-[#F04419]/0 blur-2xl" />
-
-        <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
+      <section id="platform" className="relative scroll-mt-24 overflow-hidden">
+        <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 md:px-6 md:py-16 lg:grid-cols-12 lg:gap-8 lg:px-8 lg:py-20">
           <div className="lg:col-span-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#FF7448] sm:text-sm lg:tracking-[0.08em]">
+            <p className="type-caption uppercase text-[var(--text-muted)]">
               ABsquare Solutions Pvt Ltd · Internal workforce platform
             </p>
-            <h1 className="mt-4 max-w-xl text-4xl font-semibold tracking-tight text-white sm:text-5xl lg:text-[3.15rem] lg:leading-[1.08]">
+            <h1 className="type-display mt-4 max-w-xl text-[var(--text-primary)]">
               One Unified Workspace for 24/7 Workforce Operations & HR
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-7 text-slate-200 sm:text-lg">
+            <p className="type-body mt-4 max-w-xl text-[var(--text-secondary)]">
               Manage overnight shifts, real-time punch and break tracking, leave and approvals, org
               hierarchy, asset custody, India statutory payroll, and US Healthcare RCM production in
               one role-scoped, tenant-isolated platform.
@@ -163,9 +157,9 @@ export function LandingPage() {
                 return (
                   <li
                     key={pill.label}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-100 sm:text-sm"
+                    className="type-caption glass-1 inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-[var(--text-secondary)]"
                   >
-                    <Icon size={15} className="text-[#7dd3fc]" aria-hidden="true" />
+                    <Icon size={16} className="text-[var(--accent-text)]" aria-hidden="true" />
                     {pill.label}
                   </li>
                 );
@@ -173,7 +167,7 @@ export function LandingPage() {
             </ul>
             <a
               href="#capabilities"
-              className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-cyan-100 transition hover:text-white"
+              className="type-body mt-6 inline-flex min-h-12 items-center gap-2 font-medium text-[var(--text-secondary)] transition-colors duration-ui ease-ui hover:text-[var(--text-primary)] md:min-h-10"
             >
               Explore features
               <span aria-hidden="true">↓</span>
@@ -186,7 +180,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="border-y border-white/10 bg-[#fff8f2] py-5" aria-label="Platform modules">
+      <section className="border-y border-[var(--glass-1-border)] py-4" aria-label="Platform modules">
         <div className="absquare-marquee overflow-hidden">
           <div className="absquare-marquee-track flex w-max">
             <MarqueeRow />
@@ -195,16 +189,16 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section id="capabilities" className="scroll-mt-24 bg-[#fff8f2] px-4 py-16 text-[#071426] sm:px-6 lg:px-8">
+      <section id="capabilities" className="scroll-mt-24 px-4 py-16 md:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl">
-          <h2 className="max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h2 className="type-display max-w-2xl text-[var(--text-primary)]">
             Capabilities built for overnight operations and India payroll
           </h2>
-          <p className="mt-3 max-w-2xl text-slate-600">
+          <p className="type-body mt-4 max-w-2xl text-[var(--text-secondary)]">
             The public site stays separate from employee records. These modules describe what a
             signed-in workspace can do.
           </p>
-          <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {capabilities.map((capability) => {
               const Icon = capability.icon;
               const security = capability.title.startsWith("Zero-Trust");
@@ -212,19 +206,19 @@ export function LandingPage() {
                 <article
                   key={capability.title}
                   id={security ? "security" : undefined}
-                  className="group scroll-mt-24 rounded-3xl border border-[#eadfd4] bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md"
+                  className="glass-1 group scroll-mt-24 rounded-2xl p-6"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#fff8f2] text-[#071426]">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--text-primary)]">
+                      <Icon size={20} aria-hidden="true" />
                     </div>
-                    <span className="absquare-live-dot h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                    <span className="absquare-live-dot h-2 w-2 rounded-full bg-[var(--success-fg)]" />
                   </div>
-                  <h3 className="mt-4 text-lg font-semibold">{capability.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">{capability.body}</p>
-                  <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[#f3ebe3]">
+                  <h3 className="type-heading mt-4 text-[var(--text-primary)]">{capability.title}</h3>
+                  <p className="type-body mt-2 text-[var(--text-secondary)]">{capability.body}</p>
+                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-[var(--surface-recessed)]">
                     <div
-                      className="absquare-card-meter h-full rounded-full bg-[#071426]/80"
+                      className="absquare-card-meter h-full rounded-full bg-[var(--accent)]"
                       style={{ width: capability.accent }}
                     />
                   </div>
@@ -235,15 +229,13 @@ export function LandingPage() {
         </div>
       </section>
 
-      <footer className="border-t border-white/10 bg-[#05101c] px-4 py-5 text-sm text-slate-300 sm:px-6 lg:px-8">
+      <footer className="border-t border-[var(--glass-1-border)] px-4 py-6 md:px-6 lg:px-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <span className="inline-flex self-start rounded-xl bg-white px-2.5 py-1">
-            <BrandLogo href="/" className="h-8" />
-          </span>
-          <p className="sm:text-center">© 2026 ABsquare Solutions Pvt Ltd. ABsquareHR.</p>
+          <BrandLogo href="/" className="h-8" />
+          <p className="type-caption text-[var(--text-muted)] sm:text-center">© 2026 ABsquare Solutions Pvt Ltd. ABsquareHR.</p>
           <Link
             href="/platform/login"
-            className="inline-flex h-10 items-center gap-2 self-end rounded-full border border-white/15 bg-white/5 px-3.5 text-sm font-medium text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:self-auto"
+            className="type-body inline-flex h-12 items-center gap-2 self-end rounded-lg border border-[var(--glass-2-border)] bg-[var(--glass-2-fill)] px-4 font-medium text-[var(--text-secondary)] transition-[background-color,border-color,color] duration-ui ease-ui hover:border-[var(--glass-2-border-hover)] hover:bg-[var(--glass-2-fill-hover)] hover:text-[var(--text-primary)] md:h-10 sm:self-auto"
           >
             <ShieldCheck size={16} aria-hidden="true" />
             Platform Owner

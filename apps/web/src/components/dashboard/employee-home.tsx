@@ -189,15 +189,15 @@ export function EmployeeHome() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--absquare-brand)] text-[15px] font-semibold text-white">
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--absquare-brand)] type-body font-semibold text-white">
           {initials(me?.full_name ?? "")}
         </div>
         <div className="min-w-0 flex-1">
           <h1 className="absquare-page-title break-words">
             {greetingForHour(hour)}, {me?.full_name}
           </h1>
-          <p className="mt-0.5 text-[14px] text-[var(--absquare-text-secondary)]">{me?.tenant_name}</p>
+          <p className="mt-1 type-body text-[var(--absquare-text-secondary)]">{me?.tenant_name}</p>
         </div>
         {role && <StatusBadge tone="info">{formatLabel(role)}</StatusBadge>}
         {me && me.role_codes.length > 1 && (
@@ -205,11 +205,11 @@ export function EmployeeHome() {
         )}
       </div>
 
-      <section className="rounded-xl border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-4 shadow-xs md:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <section className="rounded-xl border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-4 shadow-xs md:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="absquare-section-title">Today’s attendance</h2>
-            <p className="mt-1 text-[13px] text-[var(--absquare-text-secondary)]">
+            <p className="mt-1 type-body text-[var(--absquare-text-secondary)]">
               {linked
                 ? `${today?.shift_name ?? "No shift assigned"} · ${formatLabel(today?.status ?? "not_punched")}`
                 : "Punch and break controls appear after this login is linked to an employee profile."}
@@ -224,7 +224,7 @@ export function EmployeeHome() {
 
         {linked && permSet.has("attendance.view") ? (
           <div className="mt-4 grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
-            <div className="grid grid-cols-2 gap-3 text-[13px]">
+            <div className="grid grid-cols-2 gap-4 type-body">
               <p>
                 <span className="text-[var(--absquare-text-muted)]">Punch in</span>
                 <span className="mt-1 block font-semibold tabular-nums">
@@ -260,14 +260,14 @@ export function EmployeeHome() {
         ) : null}
 
         {linked && breaksQ.data && (
-          <p className="mt-3 text-[13px] text-[var(--absquare-text-secondary)]">
+          <p className="mt-4 type-body text-[var(--absquare-text-secondary)]">
             {breaksQ.data.break_count} break{breaksQ.data.break_count === 1 ? "" : "s"} ·{" "}
             {formatDuration(breaksQ.data.total_seconds)} total
             {breaksQ.data.active_break ? " · break in progress" : ""}
           </p>
         )}
         {todayQ.isError && (
-          <p className="mt-2 text-[12px] text-[var(--absquare-danger-fg)]">
+          <p className="mt-2 type-caption text-[var(--absquare-danger-fg)]">
             {todayQ.error instanceof ApiError ? todayQ.error.message : "Could not load today's attendance."}
           </p>
         )}
@@ -276,19 +276,19 @@ export function EmployeeHome() {
       {quickAccess.length > 0 && (
         <section>
           <h2 className="absquare-section-title">Quick access</h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {quickAccess.map((item) => {
               const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="flex min-h-[72px] items-center gap-3 rounded-xl border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 py-3 shadow-xs hover:border-[var(--absquare-brand)]"
+                  className="flex min-h-20 items-center gap-4 rounded-xl border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 py-4 shadow-xs hover:border-[var(--absquare-brand)]"
                 >
                   <IconBadge domain={item.domain} size="nav">
-                    <Icon size={18} weight="duotone" aria-hidden="true" />
+                    <Icon size={20} weight="duotone" aria-hidden="true" />
                   </IconBadge>
-                  <span className="text-[13px] font-medium">{item.label}</span>
+                  <span className="type-body font-medium">{item.label}</span>
                 </Link>
               );
             })}

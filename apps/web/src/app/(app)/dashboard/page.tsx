@@ -158,7 +158,7 @@ export default function DashboardPage() {
       <PageShell>
         <EmployeeHome />
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-4">
           <KpiCard
             label="Hours today"
             value={todayAttQ.data ? `${(todayAttQ.data.worked_mins / 60).toFixed(1)}h` : me.employee_id ? "0.0h" : "Unlinked"}
@@ -212,11 +212,11 @@ export default function DashboardPage() {
           <Card className="lg:col-span-7">
             <div className="flex items-center justify-between">
               <h2 className="absquare-section-title">Announcements</h2>
-              <Link href="/ess" className="text-[12px] font-medium text-[var(--absquare-brand)] hover:underline">
+              <Link href="/ess" className="type-caption font-medium text-[var(--accent-text)] hover:underline">
                 View all
               </Link>
             </div>
-            <div className="mt-3">
+            <div className="mt-4">
               {(announcementsQ.data ?? []).length === 0 ? (
                 <EmptyState
                   title="No announcements"
@@ -225,12 +225,12 @@ export default function DashboardPage() {
               ) : (
                 <div className="divide-y divide-[var(--absquare-border-default)]">
                   {(announcementsQ.data ?? []).slice(0, 3).map((item) => (
-                    <div key={item.id} className="py-3">
+                    <div key={item.id} className="py-4">
                       <div className="flex items-center gap-2">
-                        <span className="text-[14px] font-medium">{item.title}</span>
+                        <span className="type-body font-medium">{item.title}</span>
                         {item.is_pinned && <StatusBadge tone="info">Pinned</StatusBadge>}
                       </div>
-                      <p className="mt-1 text-[13px] text-[var(--absquare-text-secondary)]">{item.content}</p>
+                      <p className="mt-1 type-body text-[var(--absquare-text-secondary)]">{item.content}</p>
                     </div>
                   ))}
                 </div>
@@ -240,36 +240,36 @@ export default function DashboardPage() {
 
           {hasNonSelfRole && (
             <Card className="lg:col-span-5">
-              <div id="checklist" className="flex items-start justify-between gap-3">
+              <div id="checklist" className="flex items-start justify-between gap-4">
                 <div>
                   <h2 className="absquare-section-title">Workspace readiness</h2>
-                  <p className="mt-1 text-[12px] text-[var(--absquare-text-secondary)]">
+                  <p className="mt-1 type-caption text-[var(--absquare-text-secondary)]">
                     {completed} of {totalSteps} · {progress}%
                   </p>
                 </div>
                 <button
                   type="button"
-                  className="text-[12px] font-medium text-[var(--absquare-brand)]"
+                  className="type-caption font-medium text-[var(--accent-text)]"
                   onClick={() => setChecklistOpen((open) => !open)}
                 >
                   {checklistOpen ? "Collapse" : "Expand"}
                 </button>
               </div>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--absquare-bg-subtle)]">
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-[var(--absquare-bg-subtle)]">
                 <div
                   className="h-full rounded-full bg-[var(--absquare-brand)]"
                   style={{ width: `${progress}%` }}
                 />
               </div>
               {checklistOpen && (
-                <ul className="mt-3 divide-y divide-[var(--absquare-border-default)]">
+                <ul className="mt-4 divide-y divide-[var(--absquare-border-default)]">
                   {me.setup_checklist.map((item) => (
                     <li key={item.id}>
                       <Link
                         href={CHECKLIST_LINKS[item.id] ?? "/org"}
-                        className="flex min-h-12 items-center justify-between gap-3 py-3"
+                        className="flex min-h-12 items-center justify-between gap-4 py-4"
                       >
-                        <span className="text-[13.5px] font-medium">{item.title}</span>
+                        <span className="type-body font-medium">{item.title}</span>
                         <StatusBadge tone={item.completed ? "success" : "warning"}>
                           {item.completed ? "Ready" : formatLabel(item.phase)}
                         </StatusBadge>

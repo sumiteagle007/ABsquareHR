@@ -24,7 +24,7 @@ export function Tabs({
     <div
       role="tablist"
       className={cn(
-        "flex items-center gap-1 overflow-x-auto border-b border-[var(--absquare-border-default)]",
+        "flex items-center gap-2 overflow-x-auto border-b border-[var(--glass-1-border)]",
         className
       )}
     >
@@ -38,15 +38,15 @@ export function Tabs({
             aria-selected={active}
             onClick={() => onChange(tab.id)}
             className={cn(
-              "inline-flex min-h-[40px] shrink-0 items-center gap-2 border-b-2 px-3.5 text-[13px] font-medium transition-colors",
+              "type-body inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-4 font-medium transition-[color,border-color] duration-ui ease-ui md:min-h-10",
               active
-                ? "border-[var(--absquare-brand)] text-[var(--absquare-brand)]"
-                : "border-transparent text-[var(--absquare-text-secondary)] hover:text-[var(--absquare-text-primary)]"
+                ? "border-[var(--accent)] text-[var(--text-primary)]"
+                : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             )}
           >
             <span>{tab.label}</span>
             {typeof tab.count === "number" && (
-              <span className="rounded-full bg-[var(--absquare-bg-subtle)] px-1.5 py-0.5 tabular-nums text-[11px] text-[var(--absquare-text-secondary)]">
+              <span className="type-caption rounded-full bg-[var(--surface-recessed)] px-2 py-1 tabular-nums text-[var(--text-secondary)]">
                 {tab.count}
               </span>
             )}

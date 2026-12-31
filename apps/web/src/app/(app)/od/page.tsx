@@ -108,9 +108,9 @@ export default function OnDutyPage() {
 
         {canSubmit && (
           <Card>
-            <h2 className="text-[16px] font-semibold">OD request</h2>
+            <h2 className="type-body font-semibold">OD request</h2>
             <form
-              className="mt-4 grid gap-3 sm:grid-cols-2"
+              className="mt-4 grid gap-4 sm:grid-cols-2"
               onSubmit={(event) => {
                 event.preventDefault();
                 submitMut.mutate();
@@ -131,25 +131,25 @@ export default function OnDutyPage() {
 
         <div ref={historyRef}>
           <Card>
-            <h2 className="text-[16px] font-semibold">OD Log History</h2>
-            {odQ.isLoading && <p className="mt-3 text-[13px] text-[var(--absquare-text-muted)]">Loading OD history…</p>}
+            <h2 className="type-body font-semibold">OD Log History</h2>
+            {odQ.isLoading && <p className="mt-4 type-body text-[var(--absquare-text-muted)]">Loading OD history…</p>}
             {odQ.isError && (
-              <p className="mt-3 text-[13px] text-[var(--absquare-danger-fg)]">
+              <p className="mt-4 type-body text-[var(--absquare-danger-fg)]">
                 {odQ.error instanceof ApiError ? odQ.error.message : "Could not load OD history."}
               </p>
             )}
             {!odQ.isLoading && !odQ.isError && (odQ.data ?? []).length === 0 && (
-              <p className="mt-3 text-[13px] text-[var(--absquare-text-muted)]">No OD requests yet.</p>
+              <p className="mt-4 type-body text-[var(--absquare-text-muted)]">No OD requests yet.</p>
             )}
-            <div className="mt-3 divide-y divide-[var(--absquare-border-default)]">
+            <div className="mt-4 divide-y divide-[var(--absquare-border-default)]">
               {(odQ.data ?? []).map((row) => (
-                <div key={row.id} className="flex flex-wrap items-start justify-between gap-2 py-3">
+                <div key={row.id} className="flex flex-wrap items-start justify-between gap-2 py-4">
                   <div>
-                    <p className="text-[14px] font-medium">{row.work_date}</p>
-                    <p className="text-[12px] text-[var(--absquare-text-secondary)]">
+                    <p className="type-body font-medium">{row.work_date}</p>
+                    <p className="type-caption text-[var(--absquare-text-secondary)]">
                       {formatClock(row.start_at)} – {formatClock(row.end_at)}
                     </p>
-                    <p className="mt-1 text-[13px] text-[var(--absquare-text-secondary)]">{row.reason}</p>
+                    <p className="mt-1 type-body text-[var(--absquare-text-secondary)]">{row.reason}</p>
                   </div>
                   <StatusBadge tone={statusTone[row.approval_status] ?? "neutral"}>{formatLabel(row.approval_status)}</StatusBadge>
                 </div>

@@ -42,11 +42,11 @@ export function Sidebar({
     <aside
       aria-label="Primary navigation"
       className={cn(
-        "hidden flex-col border-r border-[var(--border-subtle)] bg-[var(--surface-recessed)] transition-[width] duration-150 md:flex",
-        collapsed ? "w-[4.5rem]" : "w-[17.5rem]"
+        "glass-1 hidden flex-col rounded-none border-y-0 border-l-0 transition-[width] duration-ui ease-ui md:flex",
+        collapsed ? "w-16" : "w-72"
       )}
     >
-      <div className="flex h-14 items-center justify-between border-b border-[var(--absquare-border-default)] px-3">
+      <div className="flex h-16 items-center justify-between border-b border-[var(--glass-1-border)] px-4">
         {!collapsed ? (
           <div className="flex min-w-0 items-center gap-2 overflow-hidden">
             <BrandLogo href="/dashboard" className="h-8" />
@@ -58,21 +58,21 @@ export function Sidebar({
           type="button"
           onClick={onToggleCollapse}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--absquare-text-muted)] hover:bg-[var(--absquare-bg-subtle)] hover:text-[var(--absquare-text-primary)]"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[var(--text-muted)] transition-[background-color,color] duration-ui ease-ui hover:bg-[var(--glass-1-fill-hover)] hover:text-[var(--text-primary)]"
         >
           {collapsed ? <CaretRight size={16} /> : <CaretLeft size={16} />}
         </button>
       </div>
 
-      <nav className="flex-1 space-y-4 overflow-y-auto px-2 py-3">
+      <nav className="flex-1 space-y-6 overflow-y-auto px-2 py-4">
         {groups.map(({ group, items }) => (
           <div key={group}>
             {!collapsed && (
-              <p className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--absquare-text-muted)]">
+              <p className="type-caption mb-2 px-2 uppercase text-[var(--text-muted)]">
                 {group}
               </p>
             )}
-            <div className="space-y-1">
+            <div className="space-y-2">
               {items.map((item) => {
                 const Icon = item.icon;
                 const hrefPath = item.href.split("#")[0];
@@ -84,27 +84,27 @@ export function Sidebar({
                     title={item.label}
                     aria-label={item.label}
                     className={cn(
-                      "relative flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-[13px] transition-colors",
+                      "type-body relative flex min-h-10 items-center gap-2 rounded-lg px-2 transition-[background-color,color] duration-ui ease-ui",
                       collapsed && "justify-center px-0",
                       active
-                        ? "bg-[var(--absquare-brand-soft)] font-semibold text-[var(--absquare-brand)]"
-                        : "font-medium text-[var(--absquare-text-secondary)] hover:bg-[var(--absquare-bg-subtle)] hover:text-[var(--absquare-text-primary)]"
+                        ? "bg-[var(--accent-soft)] font-semibold text-[var(--text-primary)]"
+                        : "font-medium text-[var(--text-secondary)] hover:bg-[var(--glass-1-fill-hover)] hover:text-[var(--text-primary)]"
                     )}
                   >
                     {active && (
                       <span
-                        className="absolute bottom-2 left-0 top-2 w-[3px] rounded-full bg-[var(--absquare-brand)]"
+                        className="absolute bottom-2 left-0 top-2 w-1 rounded-full bg-[var(--accent)]"
                         aria-hidden="true"
                       />
                     )}
-                    <IconBadge domain={item.domain} size="nav" active={active} className={cn(!active && "transition-transform hover:scale-[1.06]")}>
-                      <Icon size={18} weight="duotone" aria-hidden="true" />
+                    <IconBadge domain={item.domain} size="nav" active={active}>
+                      <Icon size={16} aria-hidden="true" />
                     </IconBadge>
                     {!collapsed && (
                       <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
                         <span className="truncate">{item.label}</span>
                         {item.id === "inbox" && inboxCount > 0 && (
-                          <span className="rounded-full bg-[var(--absquare-brand)] px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
+                          <span className="type-caption rounded-full bg-[var(--accent)] px-2 py-1 text-white tabular-nums">
                             {inboxCount > 99 ? "99+" : inboxCount}
                           </span>
                         )}
