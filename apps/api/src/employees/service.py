@@ -46,6 +46,7 @@ from src.employees.schemas import (
     ProbationActionRequest,
 )
 from src.employees.validation import (
+    MASTER_EDIT_ROLES,
     extract_aadhaar_last4,
     filter_employee_fields_by_permissions,
     normalize_emp_code,
@@ -919,6 +920,242 @@ async def get_employee_detail(
     )
 
 
+async def _require_org_record(
+    session: AsyncSession,
+    model: type[Branch] | type[Department] | type[Designation],
+    *,
+    tenant_id: uuid.UUID,
+    record_id: uuid.UUID,
+    label: str,
+) -> None:
+    found = (
+        await session.execute(
+            select(model.id).where(
+                model.id == record_id,
+                model.tenant_id == tenant_id,
+                model.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if found is None:
+        raise NotFoundError(f"{label} not found.")
+
+
+async def _sync_login_identity(
+    session: AsyncSession,
+    emp: Employee,
+    *,
+    previous_email: str,
+    next_email: str | None,
+    next_name: str | None,
+) -> None:
+    if emp.membership_id is None:
+        return
+    identity = await load_identity_by_email(session, previous_email)
+    if identity is None or identity.is_platform_admin:
+        return
+    if next_email is not None and next_email != identity.email:
+        taken = await load_identity_by_email(session, next_email)
+        if taken is not None and taken.id != identity.id:
+            raise ConflictError(
+                f"Login email '{next_email}' is already in use.",
+                code="DUPLICATE_EMAIL",
+            )
+        identity.email = next_email
+    if next_name:
+        identity.full_name = next_name
+
+
+async def _apply_master_details(
+    session: AsyncSession,
+    ctx: TenantContext,
+    emp: Employee,
+    payload: EmployeeUpdateRequest,
+) -> None:
+    fields = payload.model_fields_set
+    previous_email = emp.work_email
+    previous_name = f"{emp.first_name} {emp.last_name}".strip()
+
+    if "first_name" in fields:
+        if not payload.first_name or not payload.first_name.strip():
+            raise ValidationError("First name is required.")
+        emp.first_name = payload.first_name.strip()
+    if "last_name" in fields:
+        if not payload.last_name or not payload.last_name.strip():
+            raise ValidationError("Last name is required.")
+        emp.last_name = payload.last_name.strip()
+    if "phone" in fields:
+        emp.phone = payload.phone.strip() if payload.phone and payload.phone.strip() else None
+    if "dob" in fields:
+        emp.dob = payload.dob
+    if "gender" in fields:
+        emp.gender = payload.gender.strip() if payload.gender and payload.gender.strip() else None
+    if "employment_type" in fields:
+        if payload.employment_type is None:
+            raise ValidationError("Employment type is required.")
+        emp.employment_type = payload.employment_type
+    if "employee_category" in fields:
+        emp.employee_category = (
+            payload.employee_category.strip()
+            if payload.employee_category and payload.employee_category.strip()
+            else None
+        )
+    if "status" in fields:
+        if payload.status is None:
+            raise ValidationError("Employment status is required.")
+        emp.status = payload.status
+    if "doj" in fields:
+        if payload.doj is None:
+            raise ValidationError("Date of joining is required.")
+        emp.doj = payload.doj
+    if "probation_end_date" in fields:
+        emp.probation_end_date = payload.probation_end_date
+    if "contract_end_date" in fields:
+        emp.contract_end_date = payload.contract_end_date
+
+    next_email: str | None = None
+    if "work_email" in fields:
+        if payload.work_email is None:
+            raise ValidationError("Work email is required.")
+        next_email = str(payload.work_email).strip().lower()
+        if next_email != emp.work_email:
+            duplicate = (
+                await session.execute(
+                    select(Employee.id).where(
+                        Employee.tenant_id == ctx.tenant_id,
+                        Employee.work_email == next_email,
+                        Employee.id != emp.id,
+                        Employee.deleted_at.is_(None),
+                    )
+                )
+            ).scalar_one_or_none()
+            if duplicate is not None:
+                raise ConflictError(
+                    f"Employee with email '{next_email}' already exists.",
+                    code="DUPLICATE_EMAIL",
+                )
+            emp.work_email = next_email
+
+    next_name = f"{emp.first_name} {emp.last_name}".strip()
+    if next_email is not None or next_name != previous_name:
+        await _sync_login_identity(
+            session,
+            emp,
+            previous_email=previous_email,
+            next_email=next_email if next_email and next_email != previous_email else None,
+            next_name=next_name if next_name != previous_name else None,
+        )
+
+    next_branch = payload.branch_id if "branch_id" in fields else emp.branch_id
+    next_dept = payload.dept_id if "dept_id" in fields else emp.dept_id
+    next_designation = payload.designation_id if "designation_id" in fields else emp.designation_id
+    next_manager = payload.manager_id if "manager_id" in fields else emp.manager_id
+    if "branch_id" in fields and payload.branch_id is None:
+        raise ValidationError("Branch is required.")
+    if "dept_id" in fields and payload.dept_id is None:
+        raise ValidationError("Department is required.")
+    if "designation_id" in fields and payload.designation_id is None:
+        raise ValidationError("Designation is required.")
+
+    job_changed = (
+        next_branch != emp.branch_id
+        or next_dept != emp.dept_id
+        or next_designation != emp.designation_id
+        or next_manager != emp.manager_id
+    )
+    if not job_changed:
+        return
+
+    if next_branch is None or next_dept is None or next_designation is None:
+        raise ValidationError("Branch, department, and designation are required.")
+    await _require_org_record(
+        session, Branch, tenant_id=ctx.tenant_id, record_id=next_branch, label="Branch"
+    )
+    await _require_org_record(
+        session, Department, tenant_id=ctx.tenant_id, record_id=next_dept, label="Department"
+    )
+    await _require_org_record(
+        session,
+        Designation,
+        tenant_id=ctx.tenant_id,
+        record_id=next_designation,
+        label="Designation",
+    )
+    if next_manager != emp.manager_id:
+        await require_manager_edit_permission(session, ctx)
+        role_codes = await employee_role_codes(
+            session, tenant_id=ctx.tenant_id, membership_id=emp.membership_id
+        )
+        await assert_reporting_manager(
+            session,
+            tenant_id=ctx.tenant_id,
+            employee_id=emp.id,
+            manager_id=next_manager,
+            role_codes=role_codes or ["employee"],
+            required=False,
+        )
+
+    effective_from = payload.job_effective_from or date.today()
+    existing = (
+        await session.execute(
+            select(EmployeeJobHistory).where(
+                EmployeeJobHistory.tenant_id == ctx.tenant_id,
+                EmployeeJobHistory.employee_id == emp.id,
+            )
+        )
+    ).scalars().all()
+    reason = payload.change_reason or "restructure"
+    open_row = next((row for row in existing if row.effective_to is None), None)
+    if open_row is not None and open_row.effective_from == effective_from:
+        open_row.branch_id = next_branch
+        open_row.dept_id = next_dept
+        open_row.designation_id = next_designation
+        open_row.manager_id = next_manager
+        open_row.change_reason = reason
+        open_row.updated_by = ctx.identity_id
+    else:
+        prior_close_date = validate_non_overlapping_effective_date(
+            [(row.effective_from, row.effective_to) for row in existing],
+            effective_from,
+        )
+        for row in existing:
+            if row.effective_to is None:
+                row.effective_to = prior_close_date
+                row.updated_by = ctx.identity_id
+        session.add(
+            EmployeeJobHistory(
+                tenant_id=ctx.tenant_id,
+                employee_id=emp.id,
+                effective_from=effective_from,
+                effective_to=None,
+                branch_id=next_branch,
+                dept_id=next_dept,
+                designation_id=next_designation,
+                grade_id=emp.grade_id,
+                manager_id=next_manager,
+                pay_group_id=emp.pay_group_id,
+                change_reason=reason,
+                created_by=ctx.identity_id,
+                updated_by=ctx.identity_id,
+            )
+        )
+    emp.branch_id = next_branch
+    emp.dept_id = next_dept
+    emp.designation_id = next_designation
+    emp.manager_id = next_manager
+    await session.flush()
+    await write_audit_log(
+        session=session,
+        tenant_id=ctx.tenant_id,
+        actor_identity_id=ctx.identity_id,
+        action="employee.job_changed",
+        entity_type="employee",
+        entity_id=emp.id,
+        after_jsonb={"change_reason": reason, "effective_from": effective_from.isoformat()},
+        support_grant_id=ctx.support_grant_id,
+    )
+
+
 async def update_employee(
     *,
     session: AsyncSession,
@@ -964,7 +1201,10 @@ async def update_employee(
     ):
         raise ForbiddenError("Self-service profile updates cannot change reporting hierarchy.")
 
-    if "manager_id" in payload.model_fields_set:
+    actor_roles = {grant.role_code for grant in grants}
+    can_edit_master = bool(actor_roles & MASTER_EDIT_ROLES) and has_non_self_edit
+
+    if "manager_id" in payload.model_fields_set and not can_edit_master:
         await require_manager_edit_permission(session, ctx)
         role_codes = await employee_role_codes(
             session, tenant_id=ctx.tenant_id, membership_id=emp.membership_id
@@ -1001,19 +1241,44 @@ async def update_employee(
                 )
             emp.emp_code = next_code
 
-    editable_fields = (
+    master_fields = {
         "first_name",
         "last_name",
+        "work_email",
         "phone",
-        "dotted_manager_id",
+        "dob",
+        "gender",
+        "branch_id",
+        "dept_id",
+        "designation_id",
+        "employment_type",
         "employee_category",
+        "status",
+        "doj",
+        "probation_end_date",
         "contract_end_date",
+        "job_effective_from",
+        "change_reason",
+    }
+    requested_master = master_fields.intersection(payload.model_fields_set)
+    if requested_master and not can_edit_master:
+        raise ForbiddenError(
+            "Only HR Executive, HR Head, Company Admin, or Owner can edit employee master details."
+        )
+
+    if can_edit_master:
+        await _apply_master_details(session, ctx, emp, payload)
+
+    editable_fields = (
+        "dotted_manager_id",
     )
     for field in editable_fields:
         val = getattr(payload, field)
         if val is not None:
             setattr(emp, field, val)
     if payload.custom_fields is not None:
+        if not can_edit_master and not has_non_self_edit:
+            raise ForbiddenError("Only HR, Admin, or Owner can change employee custom fields.")
         emp.custom_fields_jsonb = payload.custom_fields
 
     if "shift_id" in payload.model_fields_set and payload.shift_id is not None:

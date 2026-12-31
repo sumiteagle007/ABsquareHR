@@ -15,6 +15,7 @@ _EMP_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{1,63}$")
 MANAGER_EDIT_ROLES = frozenset(
     {"company_owner", "company_admin", "dept_head", "hr_head", "hr_executive"}
 )
+MASTER_EDIT_ROLES = frozenset({"company_owner", "company_admin", "hr_head", "hr_executive"})
 
 
 def normalize_emp_code(raw: str) -> str:
@@ -151,5 +152,6 @@ __all__ = [
     "validate_no_reporting_cycle",
     "normalize_emp_code",
     "MANAGER_EDIT_ROLES",
+    "MASTER_EDIT_ROLES",
     "validate_non_overlapping_effective_date",
 ]
