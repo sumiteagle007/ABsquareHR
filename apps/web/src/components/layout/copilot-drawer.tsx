@@ -99,33 +99,33 @@ export function CopilotDrawer({
       description={`Context: /${contextModule} • RBAC-scoped • PII-masked • Zero autonomous mutations`}
     >
       <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] px-3 py-2 text-[12px]">
-          <span className="flex items-center gap-1.5 text-[var(--absquare-text-secondary)]">
-            <Sparkle size={14} className="text-[var(--absquare-brand)]" />
+        <div className="flex items-center justify-between rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] px-4 py-2 type-caption">
+          <span className="flex items-center gap-2 text-[var(--absquare-text-secondary)]">
+            <Sparkle size={16} className="text-[var(--accent-text)]" />
             <span>Need charts, CSV exports, or announcement drafts?</span>
           </span>
           <Link
             href="/ai"
             onClick={onClose}
-            className="inline-flex items-center gap-1 font-medium text-[var(--absquare-brand)] hover:underline"
+            className="inline-flex items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
           >
             <span>Open AI Co-Pilot</span>
-            <ArrowUpRight size={14} />
+            <ArrowUpRight size={16} />
           </Link>
         </div>
 
-        <div className="space-y-1.5">
-          <div className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--absquare-text-muted)]">
+        <div className="space-y-2">
+          <div className="type-caption font-semibold uppercase tracking-wider text-[var(--absquare-text-muted)]">
             Suggested Prompts for Your Role
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {(promptsQ.data ?? []).map((p) => (
               <button
                 key={p}
                 type="button"
                 onClick={() => askMut.mutate(p)}
                 disabled={askMut.isPending}
-                className="rounded-full border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2.5 py-1 text-left text-[12px] text-[var(--absquare-text-secondary)] hover:border-[var(--absquare-brand)] hover:text-[var(--absquare-brand)]"
+                className="rounded-full border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 py-1 text-left type-caption text-[var(--absquare-text-secondary)] hover:border-[var(--absquare-brand)] hover:text-[var(--accent-text)]"
               >
                 {p}
               </button>
@@ -153,15 +153,15 @@ export function CopilotDrawer({
             loading={askMut.isPending}
             disabled={prompt.trim().length < 3}
           >
-            <PaperPlaneTilt size={14} />
+            <PaperPlaneTilt size={16} />
             <span>Ask</span>
           </Button>
         </form>
 
         {lastExchange && (
-          <div className="space-y-3 rounded-[var(--absquare-radius-md)] border border-[var(--absquare-border-default)] p-3.5 text-[13px]">
+          <div className="space-y-4 rounded-[var(--absquare-radius-md)] border border-[var(--absquare-border-default)] p-4 type-body">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] text-[var(--absquare-text-muted)]">
+              <span className="font-mono type-caption text-[var(--absquare-text-muted)]">
                 intent: {lastExchange.intent_code}
               </span>
               <StatusBadge
@@ -172,7 +172,7 @@ export function CopilotDrawer({
             </div>
 
             {lastExchange.guardrail_status !== "allowed" && (
-              <div className="flex items-center gap-2 rounded bg-red-50/80 px-2.5 py-1.5 text-[12px] text-red-900">
+              <div className="flex items-center gap-2 rounded bg-red-50/80 px-2 py-2 type-caption text-red-900">
                 <ShieldWarning size={16} className="shrink-0" />
                 <span>Guardrail Enforced — Action blocked &amp; recorded in Audit Trail.</span>
               </div>
@@ -183,9 +183,9 @@ export function CopilotDrawer({
             </p>
 
             {lastExchange.citations.length > 0 && (
-              <div className="space-y-1.5 border-t border-[var(--absquare-border-default)] pt-2.5">
-                <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--absquare-text-secondary)]">
-                  <BookmarkSimple size={14} className="text-[var(--absquare-brand)]" />
+              <div className="space-y-2 border-t border-[var(--absquare-border-default)] pt-2">
+                <div className="flex items-center gap-2 type-caption font-semibold text-[var(--absquare-text-secondary)]">
+                  <BookmarkSimple size={16} className="text-[var(--accent-text)]" />
                   <span>Verified Policy Sources</span>
                 </div>
                 {lastExchange.citations.map((c) => (
@@ -193,12 +193,12 @@ export function CopilotDrawer({
                     key={c.policy_id}
                     href="/ess"
                     onClick={onClose}
-                    className="block rounded bg-[var(--absquare-bg-subtle)] p-2 text-[12px] hover:border-[var(--absquare-brand)]"
+                    className="block rounded bg-[var(--absquare-bg-subtle)] p-2 type-caption hover:border-[var(--absquare-brand)]"
                   >
                     <div className="font-medium">
                       {c.title} ({c.version_label})
                     </div>
-                    <div className="mt-0.5 line-clamp-2 text-[var(--absquare-text-secondary)]">
+                    <div className="mt-1 line-clamp-2 text-[var(--absquare-text-secondary)]">
                       {c.excerpt}
                     </div>
                   </Link>
@@ -211,7 +211,7 @@ export function CopilotDrawer({
                 {lastExchange.data_rows.map((r, idx) => (
                   <div
                     key={`${r.label}-${idx}`}
-                    className="flex items-center justify-between gap-2 px-3 py-2 text-[12px]"
+                    className="flex items-center justify-between gap-2 px-4 py-2 type-caption"
                   >
                     <div>
                       <div className="font-medium">{r.label}</div>
@@ -221,7 +221,7 @@ export function CopilotDrawer({
                       <Link
                         href={r.href}
                         onClick={onClose}
-                        className="shrink-0 font-medium text-[var(--absquare-brand)] hover:underline"
+                        className="shrink-0 font-medium text-[var(--accent-text)] hover:underline"
                       >
                         Open
                       </Link>

@@ -37,8 +37,8 @@ export function SearchableSelect({
   });
 
   return (
-    <div className="relative flex flex-col gap-1.5">
-      <label className="text-[13px] font-medium text-[var(--absquare-text-primary)]">
+    <div className="relative flex flex-col gap-2">
+      <label className="type-body font-medium text-[var(--text-primary)]">
         {label}
         {required && (
           <span className="ml-1 text-[var(--absquare-danger-fg)]" aria-hidden="true">
@@ -65,7 +65,7 @@ export function SearchableSelect({
             window.setTimeout(() => setOpen(false), 120);
           }}
           className={cn(
-            "h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]",
+            "type-body h-12 w-full rounded-lg border border-[var(--glass-1-border)] bg-[var(--glass-1-fill)] px-4 md:h-10",
             disabled && "opacity-60",
             !required && value && "pr-16"
           )}
@@ -73,7 +73,7 @@ export function SearchableSelect({
         {!required && value && !disabled && (
           <button
             type="button"
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-[12px] text-[var(--absquare-text-secondary)]"
+            className="type-caption absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => {
               onChange("");
@@ -86,15 +86,15 @@ export function SearchableSelect({
         )}
       </div>
       {open && !disabled && (
-        <ul className="absolute top-full z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] shadow-sm">
+        <ul className="glass-overlay absolute top-full z-20 mt-2 max-h-48 w-full overflow-y-auto rounded-2xl">
           {filtered.length === 0 ? (
-            <li className="px-3 py-2 text-[13px] text-[var(--absquare-text-muted)]">{emptyText}</li>
+            <li className="type-body px-4 py-2 text-[var(--text-muted)]">{emptyText}</li>
           ) : (
             filtered.map((option) => (
               <li key={option.id}>
                 <button
                   type="button"
-                  className="w-full px-3 py-2 text-left text-[13px] hover:bg-[var(--absquare-bg-subtle)]"
+                  className="type-body min-h-12 w-full px-4 py-2 text-left hover:bg-[var(--glass-1-fill-hover)] md:min-h-10"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
                     onChange(option.id);

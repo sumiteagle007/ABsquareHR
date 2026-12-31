@@ -309,12 +309,12 @@ export default function AiWorkspacePage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <PageHeader
             title="AI Co-Pilot & Analytics"
             description="Ask operational questions and review analytics within your permissions."
           />
-          <div className="flex items-center gap-2 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 py-1.5 text-[12px] text-[var(--absquare-text-secondary)]">
+          <div className="flex items-center gap-2 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 py-2 type-caption text-[var(--absquare-text-secondary)]">
             <ShieldCheck size={16} className="text-[var(--absquare-success-fg)]" />
             <span>PII Masked • Zero Raw SQL • Immutable AI Audit Log</span>
           </div>
@@ -343,11 +343,11 @@ export default function AiWorkspacePage() {
 
         {/* TAB 1: AI HR CO-PILOT */}
         {tab === "copilot" && (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Sidebar Thread List */}
-            <Card className="space-y-3 p-4 lg:col-span-4">
+            <Card className="space-y-4 p-4 lg:col-span-4">
               <div className="flex items-center justify-between">
-                <span className="text-[13px] font-semibold">My Co-Pilot Sessions</span>
+                <span className="type-body font-semibold">My Co-Pilot Sessions</span>
                 <Button
                   size="sm"
                   variant="outline"
@@ -361,7 +361,7 @@ export default function AiWorkspacePage() {
               </div>
               <div className="max-h-96 divide-y divide-[var(--absquare-border-default)] overflow-y-auto">
                 {(convsQ.data ?? []).length === 0 ? (
-                  <p className="py-6 text-center text-[12.5px] text-[var(--absquare-text-muted)]">
+                  <p className="py-6 text-center type-caption text-[var(--absquare-text-muted)]">
                     No prior sessions yet. Select a suggested prompt to begin.
                   </p>
                 ) : (
@@ -373,13 +373,13 @@ export default function AiWorkspacePage() {
                         setActiveConvId(c.id);
                         setLatestResponse(null);
                       }}
-                      className={`flex w-full items-start gap-2 px-2.5 py-2.5 text-left text-[12.5px] transition-colors ${
+                      className={`flex w-full items-start gap-2 px-2 py-2 text-left type-caption transition-colors ${
                         activeConvId === c.id
-                          ? "bg-[var(--absquare-brand-soft)] font-medium text-[var(--absquare-brand)]"
+                          ? "bg-[var(--absquare-brand-soft)] font-medium text-[var(--accent-text)]"
                           : "hover:bg-[var(--absquare-bg-subtle)]"
                       }`}
                     >
-                      <ChatCircle size={14} className="mt-0.5 shrink-0" />
+                      <ChatCircle size={16} className="mt-1 shrink-0" />
                       <span className="line-clamp-2">{c.title}</span>
                     </button>
                   ))
@@ -389,19 +389,19 @@ export default function AiWorkspacePage() {
 
             {/* Co-Pilot Main Panel */}
             <div className="space-y-4 lg:col-span-8">
-              <Card className="space-y-4 p-5">
+              <Card className="space-y-4 p-6">
                 <div className="space-y-2">
-                  <div className="text-[12px] font-semibold uppercase tracking-wider text-[var(--absquare-text-muted)]">
+                  <div className="type-caption font-semibold uppercase tracking-wider text-[var(--absquare-text-muted)]">
                     Role-Scoped Suggested Prompts
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     {(promptsQ.data ?? []).map((p) => (
                       <button
                         key={p}
                         type="button"
                         disabled={askMut.isPending}
                         onClick={() => askMut.mutate(p)}
-                        className="rounded-full border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-subtle)] px-3 py-1 text-[12px] font-medium text-[var(--absquare-text-secondary)] hover:border-[var(--absquare-brand)] hover:text-[var(--absquare-brand)]"
+                        className="rounded-full border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-subtle)] px-4 py-1 type-caption font-medium text-[var(--absquare-text-secondary)] hover:border-[var(--absquare-brand)] hover:text-[var(--accent-text)]"
                       >
                         {p}
                       </button>
@@ -414,7 +414,7 @@ export default function AiWorkspacePage() {
                     e.preventDefault();
                     if (promptInput.trim().length >= 3) askMut.mutate(promptInput);
                   }}
-                  className="flex items-end gap-2.5"
+                  className="flex items-end gap-2"
                 >
                   <div className="flex-1">
                     <Input
@@ -429,7 +429,7 @@ export default function AiWorkspacePage() {
                     loading={askMut.isPending}
                     disabled={promptInput.trim().length < 3}
                   >
-                    <PaperPlaneTilt size={14} />
+                    <PaperPlaneTilt size={16} />
                     <span>Ask Co-Pilot</span>
                   </Button>
                 </form>
@@ -437,9 +437,9 @@ export default function AiWorkspacePage() {
 
               {/* Inline Human-in-the-Loop Draft Confirmation Card */}
               {latestResponse?.draft_proposal && canConfirmDrafts && (
-                <Card className="space-y-3 border-amber-300 p-5">
+                <Card className="space-y-4 border-amber-300 p-6">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-[14px] font-semibold">
+                    <div className="flex items-center gap-2 type-body font-semibold">
                       <NotePencil size={16} className="text-amber-600" />
                       <span>AI Draft — Review &amp; Confirm Before Publishing</span>
                     </div>
@@ -450,13 +450,13 @@ export default function AiWorkspacePage() {
                     value={editDraftTitle}
                     onChange={(e) => setEditDraftTitle(e.target.value)}
                   />
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[13px] font-medium">Announcement Content</label>
+                  <div className="flex flex-col gap-2">
+                    <label className="type-body font-medium">Announcement Content</label>
                     <textarea
                       rows={4}
                       value={editDraftBody}
                       onChange={(e) => setEditDraftBody(e.target.value)}
-                      className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-3 text-[13px]"
+                      className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-4 type-body"
                     />
                   </div>
                   <div className="flex items-center gap-2">
@@ -472,7 +472,7 @@ export default function AiWorkspacePage() {
                         })
                       }
                     >
-                      <CheckCircle size={14} />
+                      <CheckCircle size={16} />
                       <span>Confirm &amp; Publish Announcement</span>
                     </Button>
                     <Button
@@ -486,7 +486,7 @@ export default function AiWorkspacePage() {
                         })
                       }
                     >
-                      <XCircle size={14} />
+                      <XCircle size={16} />
                       <span>Discard Draft</span>
                     </Button>
                   </div>
@@ -496,19 +496,19 @@ export default function AiWorkspacePage() {
               {/* Thread Transcript */}
               <Card className="divide-y divide-[var(--absquare-border-default)]">
                 {(msgsQ.data ?? []).length === 0 ? (
-                  <div className="p-10 text-center text-[13px] text-[var(--absquare-text-muted)]">
-                    <Sparkle size={20} className="mx-auto mb-2 text-[var(--absquare-brand)]" />
+                  <div className="p-10 text-center type-body text-[var(--absquare-text-muted)]">
+                    <Sparkle size={20} className="mx-auto mb-2 text-[var(--accent-text)]" />
                     Ask any policy, onboarding, attendance, leave, or payroll exception question.
                   </div>
                 ) : (
                   (msgsQ.data ?? []).map((m) => (
-                    <div key={m.id} className="space-y-2.5 p-4 text-[13px]">
+                    <div key={m.id} className="space-y-2 p-4 type-body">
                       <div className="flex items-center justify-between">
                         <span className="font-semibold capitalize">
                           {m.role === "user" ? "You (PII-Scrubbed)" : "ABsquareHR AI Co-Pilot"}
                         </span>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] text-[var(--absquare-text-muted)]">
+                          <span className="font-mono type-caption text-[var(--absquare-text-muted)]">
                             {m.intent_code}
                           </span>
                           <StatusBadge tone={guardrailTone[m.guardrail_status] ?? "neutral"}>
@@ -518,7 +518,7 @@ export default function AiWorkspacePage() {
                       </div>
 
                       {m.guardrail_status !== "allowed" && m.role === "assistant" && (
-                        <div className="flex items-center gap-2 rounded bg-red-50/70 px-3 py-2 text-[12px] text-red-900">
+                        <div className="flex items-center gap-2 rounded bg-red-50/70 px-4 py-2 type-caption text-red-900">
                           <ShieldWarning size={16} className="shrink-0" />
                           <span>Intercepted by ABsquareHR AI Security / RBAC Policy.</span>
                         </div>
@@ -527,20 +527,20 @@ export default function AiWorkspacePage() {
                       <p className="whitespace-pre-line leading-relaxed">{m.redacted_content}</p>
 
                       {(m.structured_payload?.citations ?? []).length > 0 && (
-                        <div className="space-y-1.5 pt-1">
-                          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--absquare-text-secondary)]">
-                            <BookmarkSimple size={14} className="text-[var(--absquare-brand)]" />
+                        <div className="space-y-2 pt-1">
+                          <div className="flex items-center gap-2 type-caption font-semibold text-[var(--absquare-text-secondary)]">
+                            <BookmarkSimple size={16} className="text-[var(--accent-text)]" />
                             <span>Policy Source Citations</span>
                           </div>
                           {(m.structured_payload.citations ?? []).map((c) => (
                             <div
                               key={c.policy_id}
-                              className="rounded bg-[var(--absquare-bg-subtle)] p-2.5 text-[12px]"
+                              className="rounded bg-[var(--absquare-bg-subtle)] p-2 type-caption"
                             >
                               <div className="font-medium">
                                 {c.title} ({c.version_label}) • {formatLabel(c.category)}
                               </div>
-                              <div className="mt-0.5 text-[var(--absquare-text-secondary)]">
+                              <div className="mt-1 text-[var(--absquare-text-secondary)]">
                                 {c.excerpt}
                               </div>
                             </div>
@@ -553,7 +553,7 @@ export default function AiWorkspacePage() {
                           {(m.structured_payload.data_rows ?? []).map((row, idx) => (
                             <div
                               key={`${row.label}-${idx}`}
-                              className="flex items-center justify-between px-3 py-2 text-[12px]"
+                              className="flex items-center justify-between px-4 py-2 type-caption"
                             >
                               <div>
                                 <div className="font-medium">{row.label}</div>
@@ -564,7 +564,7 @@ export default function AiWorkspacePage() {
                               {row.href && (
                                 <Link
                                   href={row.href}
-                                  className="font-medium text-[var(--absquare-brand)] hover:underline"
+                                  className="font-medium text-[var(--accent-text)] hover:underline"
                                 >
                                   View Record →
                                 </Link>
@@ -583,13 +583,13 @@ export default function AiWorkspacePage() {
 
         {/* TAB 2: CONVERSATIONAL ANALYTICS (NL -> VALIDATED REPORT SPEC) */}
         {tab === "analytics" && canAnalytics && (
-          <div className="space-y-5">
-            <Card className="space-y-4 p-5">
+          <div className="space-y-6">
+            <Card className="space-y-4 p-6">
               <div className="space-y-2">
-                <div className="text-[12px] font-semibold uppercase tracking-wider text-[var(--absquare-text-muted)]">
+                <div className="type-caption font-semibold uppercase tracking-wider text-[var(--absquare-text-muted)]">
                   Natural-Language Analytical Queries (Zero Raw SQL)
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {presetAnalyticsQueries.map((q) => (
                     <button
                       key={q}
@@ -598,7 +598,7 @@ export default function AiWorkspacePage() {
                         setNlQuery(q);
                         analyticsMut.mutate(q);
                       }}
-                      className="rounded-full border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-subtle)] px-3 py-1 text-[12px] font-medium text-[var(--absquare-text-secondary)] hover:border-[var(--absquare-brand)] hover:text-[var(--absquare-brand)]"
+                      className="rounded-full border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-subtle)] px-4 py-1 type-caption font-medium text-[var(--absquare-text-secondary)] hover:border-[var(--absquare-brand)] hover:text-[var(--accent-text)]"
                     >
                       {q}
                     </button>
@@ -611,7 +611,7 @@ export default function AiWorkspacePage() {
                   e.preventDefault();
                   if (nlQuery.trim().length >= 3) analyticsMut.mutate(nlQuery);
                 }}
-                className="flex items-end gap-2.5"
+                className="flex items-end gap-2"
               >
                 <div className="flex-1">
                   <Input
@@ -625,7 +625,7 @@ export default function AiWorkspacePage() {
                   loading={analyticsMut.isPending}
                   disabled={nlQuery.trim().length < 3}
                 >
-                  <ChartBar size={14} />
+                  <ChartBar size={16} />
                   <span>Generate Report</span>
                 </Button>
               </form>
@@ -634,16 +634,16 @@ export default function AiWorkspacePage() {
             {analyticsRes && (
               <div className="space-y-4">
                 {/* Traceability & Definition Header */}
-                <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <Card className="flex flex-wrap items-center justify-between gap-4 p-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-[15px] font-semibold">{analyticsRes.report_name}</span>
+                      <span className="type-body font-semibold">{analyticsRes.report_name}</span>
                       <StatusBadge tone="info">{analyticsRes.report_code}</StatusBadge>
-                      <span className="tabular-nums text-[12px] text-[var(--absquare-text-secondary)]">
+                      <span className="tabular-nums type-caption text-[var(--absquare-text-secondary)]">
                         ({analyticsRes.total_source_rows} verified source rows)
                       </span>
                     </div>
-                    <p className="text-[12.5px] text-[var(--absquare-text-secondary)]">
+                    <p className="type-caption text-[var(--absquare-text-secondary)]">
                       <strong>Definition:</strong> {analyticsRes.metric_definition} •{" "}
                       <strong>Group By:</strong>{" "}
                       <code>{analyticsRes.resolved_filters.group_by}</code> •{" "}
@@ -655,27 +655,27 @@ export default function AiWorkspacePage() {
                     variant="outline"
                     onClick={() => void downloadAnalyticsCsv(analyticsRes.report_code)}
                   >
-                    <DownloadSimple size={14} />
+                    <DownloadSimple size={16} />
                     <span>Export Verified CSV</span>
                   </Button>
                 </Card>
 
                 {/* Chart Breakdown */}
-                <Card className="space-y-3 p-5">
-                  <h3 className="text-[14px] font-semibold">Aggregated Breakdown</h3>
+                <Card className="space-y-4 p-6">
+                  <h3 className="type-body font-semibold">Aggregated Breakdown</h3>
                   {analyticsRes.chart_series.length === 0 ? (
-                    <p className="text-[13px] text-[var(--absquare-text-muted)]">
+                    <p className="type-body text-[var(--absquare-text-muted)]">
                       No matching rows in the selected period.
                     </p>
                   ) : (
-                    <div className="space-y-2.5">
+                    <div className="space-y-2">
                       {analyticsRes.chart_series.map((pt) => {
                         const pct = Math.min(
                           100,
                           Math.round(((Number(pt.value) || 0) / maxSeriesVal) * 100)
                         );
                         return (
-                          <div key={pt.label} className="space-y-1 text-[12.5px]">
+                          <div key={pt.label} className="space-y-1 type-caption">
                             <div className="flex items-center justify-between">
                               <span className="font-medium">{pt.label}</span>
                               <span className="tabular-nums font-semibold">
@@ -712,7 +712,7 @@ export default function AiWorkspacePage() {
         {tab === "drafts" && canConfirmDrafts && (
           <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(draftsQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
+              <div className="p-8 text-center type-body text-[var(--absquare-text-muted)]">
                 No AI communication drafts generated yet.
               </div>
             ) : (
@@ -720,7 +720,7 @@ export default function AiWorkspacePage() {
                 <div key={d.id} className="space-y-2 px-4 py-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-medium text-[14px]">{d.title}</span>
+                      <span className="font-medium type-body">{d.title}</span>
                       <StatusBadge tone={guardrailTone[d.status] ?? "neutral"}>
                         {formatLabel(d.status)}
                       </StatusBadge>
@@ -747,7 +747,7 @@ export default function AiWorkspacePage() {
                       </div>
                     )}
                   </div>
-                  <p className="whitespace-pre-line text-[12.5px] text-[var(--absquare-text-secondary)]">
+                  <p className="whitespace-pre-line type-caption text-[var(--absquare-text-secondary)]">
                     {d.body}
                   </p>
                 </div>

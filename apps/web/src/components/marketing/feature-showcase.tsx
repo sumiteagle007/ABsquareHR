@@ -50,55 +50,55 @@ function DutyScene({ active }: { active: boolean }) {
   const punched = reduceMotion || tick >= 2;
 
   return (
-    <div className="flex h-full flex-col gap-3">
-      <div className="flex items-start justify-between gap-3">
+    <div className="flex h-full flex-col gap-4">
+      <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-cyan-100/80">Duty window</p>
-          <h3 className="mt-1 text-base font-semibold text-white sm:text-lg">Night · 17:00 → 02:00 (+1d)</h3>
-          <p className="mt-1 text-sm text-slate-300">One workday, even after midnight.</p>
+          <p className="type-caption font-medium uppercase tracking-[0.16em] text-[var(--text-muted)]">Duty window</p>
+          <h3 className="mt-1 type-body font-semibold text-[var(--text-primary)] sm:type-heading">Night · 17:00 → 02:00 (+1d)</h3>
+          <p className="mt-1 type-body text-[var(--text-secondary)]">One workday, even after midnight.</p>
         </div>
-        <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/30 bg-emerald-400/10 px-2.5 py-1 text-xs font-semibold text-emerald-200">
+        <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/30 bg-emerald-400/10 px-2 py-1 type-caption font-semibold text-[var(--success-fg)]">
           <span className="absquare-live-dot h-2 w-2 rounded-full bg-emerald-400" />
           Live
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col justify-between rounded-2xl border border-white/10 bg-white/5 p-3 sm:p-4">
-        <div className="flex items-center justify-between text-xs text-slate-300">
+      <div className="flex flex-1 flex-col justify-between rounded-2xl border border-[var(--glass-1-border)] bg-[var(--glass-1-fill)] p-4 sm:p-4">
+        <div className="flex items-center justify-between type-caption text-[var(--text-secondary)]">
           <span>17:00</span>
           <span>Midnight</span>
           <span>02:00 (+1d)</span>
         </div>
-        <div className="relative mt-2 h-2 rounded-full bg-white/10">
-          <div className="absolute inset-y-0 left-0 w-[72%] rounded-full bg-gradient-to-r from-[#F04419] to-[#00A8D8]" />
+        <div className="relative mt-2 h-2 rounded-full bg-[var(--surface-recessed)]">
+          <div className="absolute inset-y-0 left-0 w-[72%] rounded-full bg-[var(--accent)]" />
           <motion.span
-            className="absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-white bg-[#F04419]"
+            className="absolute top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border-2 border-[var(--text-primary)] bg-[var(--accent)]"
             initial={false}
             animate={{ left: punched ? "68%" : "4%" }}
             transition={{ duration: reduceMotion ? 0 : 0.6, ease: [0.16, 1, 0.3, 1] }}
           />
         </div>
-        <div className="mt-3 flex items-center justify-between text-sm text-slate-300">
+        <div className="mt-4 flex items-center justify-between type-body text-[var(--text-secondary)]">
           <span>Workday</span>
-          <span className="font-medium text-white">Mon 28 Dec</span>
+          <span className="font-medium text-[var(--text-primary)]">Mon 28 Dec</span>
         </div>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <div className="rounded-xl bg-[#071426]/70 px-3 py-2">
-            <p className="text-xs text-slate-400">Punch in</p>
-            <p className="mt-1 font-mono text-lg tabular-nums text-white">{punched ? "17:02" : "—:—"}</p>
+          <div className="rounded-xl bg-[var(--surface-recessed)] px-4 py-2">
+            <p className="type-caption text-[var(--text-muted)]">Punch in</p>
+            <p className="mt-1 font-mono type-heading tabular-nums text-[var(--text-primary)]">{punched ? "17:02" : "—:—"}</p>
           </div>
-          <div className="rounded-xl bg-[#071426]/70 px-3 py-2">
-            <p className="text-xs text-slate-400">Punch out</p>
-            <p className="mt-1 font-mono text-lg tabular-nums text-white">—:—</p>
+          <div className="rounded-xl bg-[var(--surface-recessed)] px-4 py-2">
+            <p className="type-caption text-[var(--text-muted)]">Punch out</p>
+            <p className="mt-1 font-mono type-heading tabular-nums text-[var(--text-primary)]">—:—</p>
           </div>
         </div>
-        <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="mt-4 flex items-center justify-between gap-4">
           <motion.span
             key={punched ? "active" : "ready"}
             initial={reduceMotion ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${
-              punched ? "bg-emerald-400/15 text-emerald-200" : "bg-white/10 text-slate-200"
+            className={`rounded-full px-4 py-1 type-caption font-semibold ${
+              punched ? "bg-[var(--success-bg)] text-[var(--success-fg)]" : "bg-[var(--surface-recessed)] text-[var(--text-secondary)]"
             }`}
           >
             {punched ? "Active Duty" : "Ready to punch"}
@@ -107,8 +107,8 @@ function DutyScene({ active }: { active: boolean }) {
             key={punched ? "on-duty" : "punch"}
             initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className={`inline-flex h-10 min-w-[108px] items-center justify-center rounded-full px-4 text-sm font-semibold ${
-              punched ? "bg-white/10 text-slate-300" : "bg-[#F04419] text-white"
+            className={`inline-flex h-10 min-w-[108px] items-center justify-center rounded-full px-4 type-body font-semibold ${
+              punched ? "bg-[var(--surface-recessed)] text-[var(--text-secondary)]" : "bg-[var(--accent)] text-[var(--on-accent)]"
             }`}
           >
             {punched ? "On duty" : "Punch In"}
@@ -127,44 +127,44 @@ function BreakScene({ active }: { active: boolean }) {
   const width = Math.min(78, 42 + (reduceMotion ? 20 : tick * 8));
 
   return (
-    <div className="flex h-full flex-col gap-3">
-      <div className="flex flex-1 flex-col justify-center rounded-2xl border border-white/10 bg-white/5 p-4">
-        <p className="text-xs font-medium uppercase tracking-[0.16em] text-cyan-100/80">Live break</p>
-        <p className="mt-2 font-mono text-4xl font-semibold tabular-nums tracking-tight text-white">
+    <div className="flex h-full flex-col gap-4">
+      <div className="flex flex-1 flex-col justify-center rounded-2xl border border-[var(--glass-1-border)] bg-[var(--glass-1-fill)] p-4">
+        <p className="type-caption font-medium uppercase tracking-[0.16em] text-[var(--text-muted)]">Live break</p>
+        <p className="mt-2 font-mono type-display font-semibold tabular-nums tracking-tight text-[var(--text-primary)]">
           {formatTimer(elapsed)}
         </p>
-        <p className="mt-1 text-sm text-slate-300">Break timer stays on the open duty.</p>
+        <p className="mt-1 type-body text-[var(--text-secondary)]">Break timer stays on the open duty.</p>
       </div>
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-        <div className="mb-2 flex items-center justify-between text-xs text-slate-300">
+      <div className="rounded-2xl border border-[var(--glass-1-border)] bg-[var(--glass-1-fill)] p-4">
+        <div className="mb-2 flex items-center justify-between type-caption text-[var(--text-secondary)]">
           <span>Breaks today</span>
           <span className="tabular-nums">1 of 2 · 28 min</span>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-white/10">
+        <div className="h-2 overflow-hidden rounded-full bg-[var(--surface-recessed)]">
           <div
-            className="h-full origin-left rounded-full bg-[#00A8D8] transition-transform duration-500"
+            className="h-full origin-left rounded-full bg-[var(--accent)] transition-transform duration-500"
             style={{ transform: `scaleX(${width / 100})` }}
           />
         </div>
       </div>
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-        <div className="flex items-center justify-between gap-3">
+      <div className="rounded-2xl border border-[var(--glass-1-border)] bg-[var(--glass-1-fill)] p-4">
+        <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-[0.14em] text-slate-400">Task Inbox</p>
-            <p className="mt-1 text-sm font-medium text-white">Leave request · CL · 1 day</p>
+            <p className="type-caption uppercase tracking-[0.14em] text-[var(--text-muted)]">Task Inbox</p>
+            <p className="mt-1 type-body font-medium text-[var(--text-primary)]">Leave request · CL · 1 day</p>
           </div>
           <motion.span
             key={approved ? "approved" : "pending"}
             initial={reduceMotion ? false : { opacity: 0, rotateX: -70 }}
             animate={{ opacity: 1, rotateX: 0 }}
             transition={{ duration: 0.35 }}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
-              approved ? "bg-emerald-400/15 text-emerald-200" : "bg-amber-300/15 text-amber-100"
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-1 type-caption font-semibold ${
+              approved ? "bg-[var(--success-bg)] text-[var(--success-fg)]" : "bg-[var(--warning-bg)] text-[var(--warning-fg)]"
             }`}
           >
             {approved ? (
               <>
-                <CheckCircle size={14} weight="fill" aria-hidden="true" />
+                <CheckCircle size={16} weight="fill" aria-hidden="true" />
                 Approved
               </>
             ) : (
@@ -185,11 +185,11 @@ function ProductionScene({ active }: { active: boolean }) {
   const utilization = Math.round(91 * progress);
 
   return (
-    <div className="flex h-full flex-col justify-between gap-3">
+    <div className="flex h-full flex-col justify-between gap-4">
       <div>
-        <p className="text-xs font-medium uppercase tracking-[0.16em] text-cyan-100/80">Sample reconciliation</p>
-        <h3 className="mt-1 text-lg font-semibold text-white">Worked − Breaks − Aux = Net</h3>
-        <p className="mt-1 text-sm text-slate-300">Fictional hours only. No patient or claim data.</p>
+        <p className="type-caption font-medium uppercase tracking-[0.16em] text-[var(--text-muted)]">Sample reconciliation</p>
+        <h3 className="mt-1 type-heading font-semibold text-[var(--text-primary)]">Worked − Breaks − Aux = Net</h3>
+        <p className="mt-1 type-body text-[var(--text-secondary)]">Fictional hours only. No patient or claim data.</p>
       </div>
       <div className="grid grid-cols-4 gap-2 text-center">
         {[
@@ -198,25 +198,25 @@ function ProductionScene({ active }: { active: boolean }) {
           ["Aux", "0.6h"],
           ["Net", "6.6h"],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-white/10 bg-white/5 px-2 py-3">
-            <p className="text-[11px] text-slate-400">{label}</p>
-            <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-white">{value}</p>
+          <div key={label} className="rounded-xl border border-[var(--glass-1-border)] bg-[var(--glass-1-fill)] px-2 py-4">
+            <p className="type-caption text-[var(--text-muted)]">{label}</p>
+            <p className="mt-1 font-mono type-body font-semibold tabular-nums text-[var(--text-primary)]">{value}</p>
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-4">
         {[
           ["Efficiency", efficiency],
           ["Utilization", utilization],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-2xl border border-white/10 bg-[#071426]/60 p-3">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-300">{label}</span>
-              <span className="font-mono font-semibold tabular-nums text-white">{value}%</span>
+          <div key={label} className="rounded-2xl border border-[var(--glass-1-border)] bg-[var(--surface-recessed)] p-4">
+            <div className="flex items-center justify-between type-body">
+              <span className="text-[var(--text-secondary)]">{label}</span>
+              <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">{value}%</span>
             </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--surface-recessed)]">
               <div
-                className="h-full origin-left rounded-full bg-[#FF7448] transition-transform duration-300"
+                className="h-full origin-left rounded-full bg-[var(--accent)] transition-transform duration-300"
                 style={{ transform: `scaleX(${Number(value) / 100})` }}
               />
             </div>
@@ -233,35 +233,35 @@ function PeopleScene({ active }: { active: boolean }) {
   const expanded = reduceMotion || tick >= 1;
 
   return (
-    <div className="flex h-full flex-col gap-3">
+    <div className="flex h-full flex-col gap-4">
       <div>
-        <p className="text-xs font-medium uppercase tracking-[0.16em] text-cyan-100/80">Org hierarchy</p>
-        <h3 className="mt-1 text-lg font-semibold text-white">Reporting tree and asset custody</h3>
+        <p className="type-caption font-medium uppercase tracking-[0.16em] text-[var(--text-muted)]">Org hierarchy</p>
+        <h3 className="mt-1 type-heading font-semibold text-[var(--text-primary)]">Reporting tree and asset custody</h3>
       </div>
-      <div className="flex flex-1 flex-col justify-center rounded-2xl border border-white/10 bg-white/5 p-4">
-        <div className="mx-auto w-fit rounded-xl border border-cyan-200/20 bg-cyan-300/10 px-3 py-2 text-center">
-          <p className="text-sm font-semibold text-white">Asha Menon</p>
-          <p className="text-xs text-slate-300">Operations Lead</p>
+      <div className="flex flex-1 flex-col justify-center rounded-2xl border border-[var(--glass-1-border)] bg-[var(--glass-1-fill)] p-4">
+        <div className="mx-auto w-fit rounded-xl border border-cyan-200/20 bg-cyan-300/10 px-4 py-2 text-center">
+          <p className="type-body font-semibold text-[var(--text-primary)]">Asha Menon</p>
+          <p className="type-caption text-[var(--text-secondary)]">Operations Lead</p>
         </div>
         <div
-          className={`mx-auto mt-3 grid max-w-sm grid-cols-2 gap-2 transition duration-500 ${
+          className={`mx-auto mt-4 grid max-w-sm grid-cols-2 gap-2 transition duration-500 ${
             expanded ? "translate-y-0 opacity-100" : "translate-y-2 opacity-40"
           }`}
         >
           {["Night desk", "Day desk"].map((team) => (
-            <div key={team} className="rounded-xl border border-white/10 bg-[#071426]/70 px-3 py-2 text-center">
-              <TreeStructure size={16} className="mx-auto text-cyan-200" aria-hidden="true" />
-              <p className="mt-1 text-xs font-medium text-white">{team}</p>
+            <div key={team} className="rounded-xl border border-[var(--glass-1-border)] bg-[var(--surface-recessed)] px-4 py-2 text-center">
+              <TreeStructure size={16} className="mx-auto text-[var(--accent-text)]" aria-hidden="true" />
+              <p className="mt-1 type-caption font-medium text-[var(--text-primary)]">{team}</p>
             </div>
           ))}
         </div>
       </div>
-      <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+      <div className="flex items-center justify-between rounded-2xl border border-[var(--glass-1-border)] bg-[var(--glass-1-fill)] px-4 py-4">
         <div>
-          <p className="text-sm font-medium text-white">Laptop · ABS-LT-204</p>
-          <p className="text-xs text-slate-300">Serial tracked to the assignee</p>
+          <p className="type-body font-medium text-[var(--text-primary)]">Laptop · ABS-LT-204</p>
+          <p className="type-caption text-[var(--text-secondary)]">Serial tracked to the assignee</p>
         </div>
-        <span className="rounded-full bg-emerald-400/15 px-2.5 py-1 text-xs font-semibold text-emerald-200">
+        <span className="rounded-full bg-[var(--success-bg)] px-2 py-1 type-caption font-semibold text-[var(--success-fg)]">
           Assigned · Verified
         </span>
       </div>
@@ -275,16 +275,16 @@ function PayrollScene({ active }: { active: boolean }) {
   const locked = reduceMotion || tick >= 2;
 
   return (
-    <div className="flex h-full flex-col gap-3">
+    <div className="flex h-full flex-col gap-4">
       <div>
-        <p className="text-xs font-medium uppercase tracking-[0.16em] text-cyan-100/80">Payroll governance</p>
-        <h3 className="mt-1 text-lg font-semibold text-white">2-Stage Maker-Checker Lock</h3>
-        <p className="mt-1 text-sm text-slate-300">Review, then lock. Sample run only.</p>
+        <p className="type-caption font-medium uppercase tracking-[0.16em] text-[var(--text-muted)]">Payroll governance</p>
+        <h3 className="mt-1 type-heading font-semibold text-[var(--text-primary)]">2-Stage Maker-Checker Lock</h3>
+        <p className="mt-1 type-body text-[var(--text-secondary)]">Review, then lock. Sample run only.</p>
       </div>
-      <div className="flex flex-1 flex-col justify-center rounded-2xl border border-white/10 bg-white/5 p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm text-slate-200">
-            <LockKey size={18} aria-hidden="true" />
+      <div className="flex flex-1 flex-col justify-center rounded-2xl border border-[var(--glass-1-border)] bg-[var(--glass-1-fill)] p-4">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 type-body text-[var(--text-secondary)]">
+            <LockKey size={20} aria-hidden="true" />
             December payroll
           </div>
           <motion.span
@@ -292,13 +292,13 @@ function PayrollScene({ active }: { active: boolean }) {
             initial={reduceMotion ? false : { opacity: 0, rotateX: -70 }}
             animate={{ opacity: 1, rotateX: 0 }}
             transition={{ duration: 0.35 }}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
-              locked ? "bg-emerald-400/15 text-emerald-200" : "bg-amber-300/15 text-amber-100"
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-1 type-caption font-semibold ${
+              locked ? "bg-[var(--success-bg)] text-[var(--success-fg)]" : "bg-[var(--warning-bg)] text-[var(--warning-fg)]"
             }`}
           >
             {locked ? (
               <>
-                <LockKey size={13} aria-hidden="true" />
+                <LockKey size={16} aria-hidden="true" />
                 Locked
               </>
             ) : (
@@ -306,14 +306,14 @@ function PayrollScene({ active }: { active: boolean }) {
             )}
           </motion.span>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
-          <div className="rounded-xl bg-[#071426]/70 p-3">
-            <p className="text-xs text-slate-400">Stage 1</p>
-            <p className="mt-1 font-medium text-white">Maker submitted</p>
+        <div className="mt-4 grid grid-cols-2 gap-2 type-body">
+          <div className="rounded-xl bg-[var(--surface-recessed)] p-4">
+            <p className="type-caption text-[var(--text-muted)]">Stage 1</p>
+            <p className="mt-1 font-medium text-[var(--text-primary)]">Maker submitted</p>
           </div>
-          <div className="rounded-xl bg-[#071426]/70 p-3">
-            <p className="text-xs text-slate-400">Stage 2</p>
-            <p className="mt-1 font-medium text-white">{locked ? "Checker locked" : "Checker review"}</p>
+          <div className="rounded-xl bg-[var(--surface-recessed)] p-4">
+            <p className="type-caption text-[var(--text-muted)]">Stage 2</p>
+            <p className="mt-1 font-medium text-[var(--text-primary)]">{locked ? "Checker locked" : "Checker review"}</p>
           </div>
         </div>
       </div>
@@ -321,9 +321,9 @@ function PayrollScene({ active }: { active: boolean }) {
         {["Tenant RLS", "TOTP MFA", "Encrypted Payslips"].map((badge) => (
           <span
             key={badge}
-            className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-slate-100"
+            className="inline-flex items-center gap-1 rounded-full border border-[var(--glass-1-border)] bg-[var(--glass-1-fill)] px-2 py-1 type-caption font-medium text-[var(--text-primary)]"
           >
-            <ShieldCheck size={13} aria-hidden="true" />
+            <ShieldCheck size={16} aria-hidden="true" />
             {badge}
           </span>
         ))}
@@ -351,13 +351,13 @@ export function FeatureShowcase() {
   const scene = SCENES[index];
 
   return (
-    <div className="min-w-0 rounded-[28px] border border-white/10 bg-[#0b1c33]/80 p-4 shadow-2xl shadow-indigo-950/40 backdrop-blur-md sm:p-5">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-cyan-100/80">
-          <Clock size={14} aria-hidden="true" />
+    <div className="glass-2 min-w-0 rounded-2xl p-4 sm:p-6">
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2 type-caption font-medium uppercase tracking-[0.16em] text-[var(--text-muted)]">
+          <Clock size={16} aria-hidden="true" />
           Live workspace preview
         </div>
-        <span className="text-xs tabular-nums text-slate-400">
+        <span className="type-caption tabular-nums text-[var(--text-muted)]">
           {index + 1} / {SCENES.length}
         </span>
       </div>
@@ -381,15 +381,15 @@ export function FeatureShowcase() {
         </AnimatePresence>
       </div>
 
-      <div className="mt-4 h-1 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+      <div className="mt-4 h-1 overflow-hidden rounded-full bg-[var(--surface-recessed)]" aria-hidden="true">
         <div
           key={`${scene.id}-${cycle}`}
-          className="absquare-scene-progress h-full rounded-full bg-[#F04419]"
+          className="absquare-scene-progress h-full rounded-full bg-[var(--accent)]"
           style={{ animationDuration: `${SCENE_MS}ms` }}
         />
       </div>
 
-      <div className="mt-3 grid grid-cols-5 gap-1 sm:gap-2" role="tablist" aria-label="Feature preview">
+      <div className="mt-4 grid grid-cols-5 gap-1 sm:gap-2" role="tablist" aria-label="Feature preview">
         {SCENES.map((item, itemIndex) => {
           const selected = itemIndex === index;
           return (
@@ -398,8 +398,8 @@ export function FeatureShowcase() {
               type="button"
               role="tab"
               aria-selected={selected}
-              className={`min-w-0 rounded-full px-1 py-1.5 text-center text-[10px] font-semibold leading-tight transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:px-2 sm:text-xs ${
-                selected ? "bg-white text-[#071426]" : "bg-white/5 text-slate-200 hover:bg-white/10"
+              className={`min-w-0 rounded-full px-1 py-2 text-center type-caption font-semibold leading-tight transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:px-2 sm:type-caption ${
+                selected ? "bg-[var(--accent)] text-white" : "bg-[var(--glass-1-fill)] text-[var(--text-secondary)] hover:bg-[var(--surface-recessed)]"
               }`}
               onClick={() => {
                 setIndex(itemIndex);

@@ -280,7 +280,7 @@ export default function EssPortalPage() {
   });
 
   const dirCols: DataColumn<DirectoryRow>[] = [
-    { key: "emp_code", header: "ID", render: (r) => <span className="font-mono text-[12px]">{r.emp_code}</span> },
+    { key: "emp_code", header: "ID", render: (r) => <span className="font-mono type-caption">{r.emp_code}</span> },
     { key: "full_name", header: "Name", render: (r) => <span className="font-medium">{r.full_name}</span> },
     { key: "designation", header: "Designation", render: (r) => r.designation_name },
     { key: "dept", header: "Department", render: (r) => r.dept_name },
@@ -291,7 +291,7 @@ export default function EssPortalPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <PageHeader
             title="ESS & Policies"
             description="Announcements, policies, HR queries, and the employee directory."
@@ -321,32 +321,32 @@ export default function EssPortalPage() {
 
         {tab === "policies" && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Card className="space-y-4 p-5">
+            <Card className="space-y-4 p-6">
               <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-[16px] font-semibold">
-                  <Megaphone size={16} className="text-[var(--absquare-brand)]" />
+                <h2 className="flex items-center gap-2 type-body font-semibold">
+                  <Megaphone size={16} className="text-[var(--accent-text)]" />
                   <span>Announcements</span>
                 </h2>
                 {canPublish && (
                   <Button size="sm" variant="secondary" onClick={() => setAnnOpen(true)}>
-                    <Plus size={14} />
+                    <Plus size={16} />
                     <span>Publish</span>
                   </Button>
                 )}
               </div>
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {(announcementsQ.data ?? []).length === 0 ? (
-                  <p className="py-6 text-center text-[13px] text-[var(--absquare-text-muted)]">
+                  <p className="py-6 text-center type-body text-[var(--absquare-text-muted)]">
                     No active company announcements.
                   </p>
                 ) : (
                   (announcementsQ.data ?? []).map((ann) => (
                     <div
                       key={ann.id}
-                      className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-3.5"
+                      className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-4"
                     >
-                      <div className="font-semibold text-[14px]">{ann.title}</div>
-                      <p className="mt-1 text-[13px] text-[var(--absquare-text-secondary)]">
+                      <div className="font-semibold type-body">{ann.title}</div>
+                      <p className="mt-1 type-body text-[var(--absquare-text-secondary)]">
                         {ann.content}
                       </p>
                     </div>
@@ -355,35 +355,35 @@ export default function EssPortalPage() {
               </div>
             </Card>
 
-            <Card className="space-y-4 p-5">
+            <Card className="space-y-4 p-6">
               <div className="flex items-center justify-between">
-                <h2 className="text-[16px] font-semibold">Policies & SOP Library</h2>
+                <h2 className="type-body font-semibold">Policies & SOP Library</h2>
                 {canPublish && (
                   <Button size="sm" variant="secondary" onClick={() => setPolOpen(true)}>
-                    <Plus size={14} />
+                    <Plus size={16} />
                     <span>Add Policy</span>
                   </Button>
                 )}
               </div>
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {(policiesQ.data ?? []).length === 0 ? (
-                  <p className="py-6 text-center text-[13px] text-[var(--absquare-text-muted)]">
+                  <p className="py-6 text-center type-body text-[var(--absquare-text-muted)]">
                     No policies uploaded yet.
                   </p>
                 ) : (
                   (policiesQ.data ?? []).map((pol) => (
                     <div
                       key={pol.id}
-                      className="flex items-start justify-between gap-3 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-3.5"
+                      className="flex items-start justify-between gap-4 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-4"
                     >
                       <div>
-                        <div className="font-semibold text-[14px]">
+                        <div className="font-semibold type-body">
                           {pol.title}{" "}
-                          <span className="text-[11px] font-normal text-[var(--absquare-text-muted)]">
+                          <span className="type-caption font-normal text-[var(--absquare-text-muted)]">
                             {pol.version_label}
                           </span>
                         </div>
-                        <p className="mt-1 text-[12px] text-[var(--absquare-text-secondary)]">
+                        <p className="mt-1 type-caption text-[var(--absquare-text-secondary)]">
                           {pol.content_or_s3_key}
                         </p>
                       </div>
@@ -396,7 +396,7 @@ export default function EssPortalPage() {
                             variant="outline"
                             onClick={() => ackPolicyMut.mutate(pol.id)}
                           >
-                            <CheckCircle size={14} />
+                            <CheckCircle size={16} />
                             <span>Acknowledge</span>
                           </Button>
                         ))}
@@ -411,7 +411,7 @@ export default function EssPortalPage() {
         {tab === "queries" && (
           <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(queriesQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
+              <div className="p-8 text-center type-body text-[var(--absquare-text-muted)]">
                 No HR queries submitted yet.
               </div>
             ) : (
@@ -420,16 +420,16 @@ export default function EssPortalPage() {
                   key={q.id}
                   type="button"
                   onClick={() => setActiveQuery(q)}
-                  className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[var(--absquare-bg-subtle)]"
+                  className="flex w-full items-center justify-between px-4 py-4 text-left hover:bg-[var(--absquare-bg-subtle)]"
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[12px] text-[var(--absquare-text-muted)]">
+                      <span className="font-mono type-caption text-[var(--absquare-text-muted)]">
                         {q.ticket_no}
                       </span>
-                      <span className="font-medium text-[14px]">{q.subject}</span>
+                      <span className="font-medium type-body">{q.subject}</span>
                     </div>
-                    <div className="mt-0.5 text-[12px] text-[var(--absquare-text-secondary)]">
+                    <div className="mt-1 type-caption text-[var(--absquare-text-secondary)]">
                       {q.emp_name} • {formatLabel(q.category)} • {q.messages.length} message(s)
                     </div>
                   </div>
@@ -445,15 +445,15 @@ export default function EssPortalPage() {
         {tab === "requests" && (
           <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(myReqsQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
+              <div className="p-8 text-center type-body text-[var(--absquare-text-muted)]">
                 You have no submitted leave, attendance, profile, or exit requests yet.
               </div>
             ) : (
               (myReqsQ.data ?? []).map((req) => (
-                <div key={req.request_id} className="flex items-center justify-between px-4 py-3.5">
+                <div key={req.request_id} className="flex items-center justify-between px-4 py-4">
                   <div>
-                    <div className="font-medium text-[14px]">{req.title}</div>
-                    <div className="text-[12px] text-[var(--absquare-text-secondary)]">
+                    <div className="font-medium type-body">{req.title}</div>
+                    <div className="type-caption text-[var(--absquare-text-secondary)]">
                       {formatLabel(req.category)} • {req.subtitle}
                     </div>
                   </div>
@@ -465,7 +465,7 @@ export default function EssPortalPage() {
         )}
 
         {tab === "directory" && (
-          <div className="space-y-3">
+          <div className="space-y-4">
             <div className="max-w-sm">
               <Input
                 label="Search Directory"
@@ -519,12 +519,12 @@ export default function EssPortalPage() {
 
       <Drawer open={queryOpen} onClose={() => setQueryOpen(false)} title="Submit HR Query Ticket">
         <div className="space-y-4">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium">Category</label>
+          <div className="flex flex-col gap-2">
+            <label className="type-body font-medium">Category</label>
             <select
               value={queryCategory}
               onChange={(e) => setQueryCategory(e.target.value)}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
             >
               <option value="payroll">Payroll & Payslip</option>
               <option value="leave">Leave Balance</option>
@@ -549,13 +549,13 @@ export default function EssPortalPage() {
       >
         {activeQuery && (
           <div className="space-y-4">
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {activeQuery.messages.map((m, i) => (
                 <div
                   key={i}
-                  className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-3 text-[13px]"
+                  className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-4 type-body"
                 >
-                  <div className="font-semibold text-[12px]">{m.sender_name}</div>
+                  <div className="font-semibold type-caption">{m.sender_name}</div>
                   <div className="mt-1 text-[var(--absquare-text-secondary)]">{m.message}</div>
                 </div>
               ))}
@@ -594,12 +594,12 @@ export default function EssPortalPage() {
         description="Bank Account, PAN, and Legal Name edits require HR verification before taking effect."
       >
         <div className="space-y-4">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium">Field Group</label>
+          <div className="flex flex-col gap-2">
+            <label className="type-body font-medium">Field Group</label>
             <select
               value={fieldGroup}
               onChange={(e) => setFieldGroup(e.target.value as "bank_account" | "pan" | "legal_name")}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
             >
               <option value="bank_account">Bank Account & IFSC</option>
               <option value="pan">PAN Number</option>

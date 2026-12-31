@@ -275,16 +275,16 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--absquare-bg-canvas)] px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-transparent px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <div className="flex justify-center">
             <BrandLogo href="/" priority className="h-12" />
           </div>
-          <h1 className="mt-4 text-[24px] font-semibold tracking-tight text-[var(--absquare-text-primary)]">
+          <h1 className="mt-4 type-display font-semibold tracking-tight text-[var(--absquare-text-primary)]">
             Employee login
           </h1>
-          <p className="mt-1 text-[14px] text-[var(--absquare-text-secondary)]">
+          <p className="mt-1 type-body text-[var(--absquare-text-secondary)]">
             Enter your work email, password, and workspace ID or name.
           </p>
         </div>
@@ -293,9 +293,9 @@ export default function LoginPage() {
           {serverError && (
             <div
               role="alert"
-              className="mb-4 flex items-start gap-2 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-danger-border)] bg-[var(--absquare-danger-bg)] p-3 text-[13px] text-[var(--absquare-danger-fg)]"
+              className="mb-4 flex items-start gap-2 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-danger-border)] bg-[var(--absquare-danger-bg)] p-4 type-body text-[var(--absquare-danger-fg)]"
             >
-              <ShieldWarning size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <ShieldWarning size={16} className="mt-1 shrink-0" aria-hidden="true" />
               <span>{serverError}</span>
             </div>
           )}
@@ -327,7 +327,7 @@ export default function LoginPage() {
                     setResetEmail(getValues("email") ?? "");
                     setStep("forgot_password");
                   }}
-                  className="text-[12px] font-medium text-[var(--absquare-brand)] hover:underline"
+                  className="type-caption font-medium text-[var(--accent-text)] hover:underline"
                 >
                   Forgot password?
                 </button>
@@ -381,9 +381,9 @@ export default function LoginPage() {
           )}
 
           {step === "account" && (
-            <div className="space-y-3">
-              <h2 className="text-[16px] font-semibold">Choose an account</h2>
-              <p className="text-[13px] text-[var(--absquare-text-secondary)]">
+            <div className="space-y-4">
+              <h2 className="type-body font-semibold">Choose an account</h2>
+              <p className="type-body text-[var(--absquare-text-secondary)]">
                 This email is linked to more than one account. Select the one you want to use.
               </p>
               {accounts.map((account) => (
@@ -391,37 +391,37 @@ export default function LoginPage() {
                   key={account.role_code}
                   type="button"
                   onClick={() => void onSelectAccount(account.role_code)}
-                  className="flex w-full items-center justify-between rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-3 text-left hover:bg-[var(--absquare-bg-subtle)]"
+                  className="flex w-full items-center justify-between rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-4 text-left hover:bg-[var(--absquare-bg-subtle)]"
                 >
                   <div>
-                    <p className="text-[14px] font-medium">{account.label}</p>
-                    <p className="text-[12px] text-[var(--absquare-text-muted)]">
+                    <p className="type-body font-medium">{account.label}</p>
+                    <p className="type-caption text-[var(--absquare-text-muted)]">
                       {workspaces[0]?.tenant_name ?? "Workspace"}
                     </p>
                   </div>
-                  <span className="text-[12px] font-medium text-[var(--absquare-brand)]">Open</span>
+                  <span className="type-caption font-medium text-[var(--accent-text)]">Open</span>
                 </button>
               ))}
             </div>
           )}
 
           {step === "workspace" && (
-            <div className="space-y-3">
-              <h2 className="text-[16px] font-semibold">Select a workspace</h2>
+            <div className="space-y-4">
+              <h2 className="type-body font-semibold">Select a workspace</h2>
               {workspaces.map((ws) => (
                 <button
                   key={ws.tenant_id}
                   type="button"
                   onClick={() => void onSelectWorkspace(ws.tenant_slug)}
-                  className="flex w-full items-center justify-between rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-3 text-left hover:bg-[var(--absquare-bg-subtle)]"
+                  className="flex w-full items-center justify-between rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-4 text-left hover:bg-[var(--absquare-bg-subtle)]"
                 >
                   <div>
-                    <p className="text-[14px] font-medium">{ws.tenant_name}</p>
-                    <p className="font-mono text-[12px] text-[var(--absquare-text-muted)]">
+                    <p className="type-body font-medium">{ws.tenant_name}</p>
+                    <p className="font-mono type-caption text-[var(--absquare-text-muted)]">
                       {ws.tenant_slug}
                     </p>
                   </div>
-                  <span className="text-[12px] font-medium text-[var(--absquare-brand)]">Open</span>
+                  <span className="type-caption font-medium text-[var(--accent-text)]">Open</span>
                 </button>
               ))}
             </div>
@@ -430,16 +430,16 @@ export default function LoginPage() {
           {(step === "mfa" || step === "enroll_mfa") && (
             <form method="post" onSubmit={onVerifyMfa} className="space-y-4">
               {step === "enroll_mfa" && mfaSecret && (
-                <div className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-info-border)] bg-[var(--absquare-info-bg)] p-3 text-[13px] text-[var(--absquare-info-fg)]">
+                <div className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-info-border)] bg-[var(--absquare-info-bg)] p-4 type-body text-[var(--absquare-info-fg)]">
                   <p className="font-medium">Mandatory Role MFA Enrollment</p>
                   <p className="mt-1">
                     Add this secret key to your authenticator app (Google Authenticator / 1Password):
                   </p>
-                  <p className="mt-2 break-all rounded bg-white/80 p-2 font-mono text-[12px] text-[var(--absquare-text-primary)]">
+                  <p className="type-caption mt-2 break-all rounded-lg bg-[var(--glass-1-fill)] p-2 font-mono text-[var(--text-primary)]">
                     {mfaSecret}
                   </p>
                   {mfaUri && (
-                    <p className="mt-1 break-all text-[11px] opacity-80">URI: {mfaUri}</p>
+                    <p className="mt-1 break-all type-caption opacity-80">URI: {mfaUri}</p>
                   )}
                   <p className="mt-2">
                     Keep this screen open until the code is accepted. Signing in again creates a new
@@ -464,7 +464,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={restartSignIn}
-                  className="w-full text-center text-[12px] font-medium text-[var(--absquare-brand)] hover:underline"
+                  className="w-full text-center type-caption font-medium text-[var(--accent-text)] hover:underline"
                 >
                   Sign in again to start over
                 </button>
@@ -474,8 +474,8 @@ export default function LoginPage() {
 
           {step === "forgot_password" && (
             <form method="post" onSubmit={onRequestPasswordReset} className="space-y-4">
-              <h2 className="text-[16px] font-semibold">Reset your password</h2>
-              <p className="text-[13px] text-[var(--absquare-text-secondary)]">
+              <h2 className="type-body font-semibold">Reset your password</h2>
+              <p className="type-body text-[var(--absquare-text-secondary)]">
                 Enter your work email address to receive a 15-minute password reset code.
               </p>
               <Input
@@ -506,9 +506,9 @@ export default function LoginPage() {
 
           {step === "reset_password" && (
             <form method="post" onSubmit={onConfirmPasswordReset} className="space-y-4">
-              <h2 className="text-[16px] font-semibold">Set a new password</h2>
+              <h2 className="type-body font-semibold">Set a new password</h2>
               {resetNotice && (
-                <p className="rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-2.5 text-[12px] text-[var(--absquare-text-secondary)]">
+                <p className="rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-2 type-caption text-[var(--absquare-text-secondary)]">
                   {resetNotice}
                 </p>
               )}
@@ -547,8 +547,8 @@ export default function LoginPage() {
           )}
         </Card>
 
-        <p className="text-center text-[13px] text-[var(--absquare-text-secondary)]">
-          <Link href="/" className="font-medium text-[var(--absquare-brand)] hover:underline">
+        <p className="text-center type-body text-[var(--absquare-text-secondary)]">
+          <Link href="/" className="font-medium text-[var(--accent-text)] hover:underline">
             Back to sign-in options
           </Link>
         </p>

@@ -20,15 +20,15 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-6 py-10 text-center",
+        "glass-1 flex flex-col items-center justify-center rounded-2xl border-dashed px-6 py-10 text-center",
         className
       )}
     >
-      <span className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--absquare-bg-subtle)] text-[var(--absquare-text-secondary)]">
-        {icon ?? <Tray size={20} weight="duotone" aria-hidden="true" />}
+      <span className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-recessed)] text-[var(--text-secondary)]">
+        {icon ?? <Tray size={24} aria-hidden="true" />}
       </span>
-      <p className="text-[15px] font-semibold text-[var(--absquare-text-primary)]">{title}</p>
-      <p className="mt-1 max-w-md text-[13px] text-[var(--absquare-text-secondary)]">{description}</p>
+      <p className="type-heading text-[var(--text-primary)]">{title}</p>
+      <p className="type-body mt-2 max-w-md text-[var(--text-secondary)]">{description}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );

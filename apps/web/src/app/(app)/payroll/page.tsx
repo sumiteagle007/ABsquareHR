@@ -480,7 +480,7 @@ export default function PayrollPage() {
       header: "Emp ID",
       sortable: true,
       sortValue: (r) => r.emp_code,
-      render: (r) => <span className="font-mono text-[12px] font-medium">{r.emp_code}</span>,
+      render: (r) => <span className="font-mono type-caption font-medium">{r.emp_code}</span>,
     },
     {
       key: "emp_name",
@@ -490,7 +490,7 @@ export default function PayrollPage() {
       render: (r) => (
         <div>
           <div className="font-medium text-[var(--absquare-text-primary)]">{r.emp_name}</div>
-          <div className="text-[11px] text-[var(--absquare-text-muted)]">
+          <div className="type-caption text-[var(--absquare-text-muted)]">
             {r.segment_start_date} → {r.segment_end_date}
           </div>
         </div>
@@ -501,7 +501,7 @@ export default function PayrollPage() {
       header: "Paid / LOP",
       align: "right",
       render: (r) => (
-        <span className="tabular-nums text-[13px]">
+        <span className="tabular-nums type-body">
           {r.paid_days} / <span className="text-[var(--absquare-text-muted)]">{r.lop_days}</span>
         </span>
       ),
@@ -569,7 +569,7 @@ export default function PayrollPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <PageHeader
             title={topMode === "admin" ? "Payroll" : "My Payslips & Tax"}
             description={
@@ -579,14 +579,14 @@ export default function PayrollPage() {
             }
           />
           {canManagePayroll && (
-            <div className="inline-flex rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-0.5">
+            <div className="inline-flex rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-1">
               <button
                 type="button"
                 onClick={() => {
                   payrollModeTouched.current = true;
                   setTopMode("admin");
                 }}
-                className={`rounded-[var(--absquare-radius-sm)] px-3 py-1.5 text-[12px] font-medium ${
+                className={`rounded-[var(--absquare-radius-sm)] px-4 py-2 type-caption font-medium ${
                   topMode === "admin"
                     ? "bg-[var(--absquare-brand)] text-white"
                     : "text-[var(--absquare-text-secondary)]"
@@ -600,7 +600,7 @@ export default function PayrollPage() {
                   payrollModeTouched.current = true;
                   setTopMode("ess");
                 }}
-                className={`rounded-[var(--absquare-radius-sm)] px-3 py-1.5 text-[12px] font-medium ${
+                className={`rounded-[var(--absquare-radius-sm)] px-4 py-2 type-caption font-medium ${
                   topMode === "ess"
                     ? "bg-[var(--absquare-brand)] text-white"
                     : "text-[var(--absquare-text-secondary)]"
@@ -617,9 +617,9 @@ export default function PayrollPage() {
             {activeRun?.is_dry_run && (
               <div
                 role="status"
-                className="flex items-center justify-between rounded-[var(--absquare-radius-md)] border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] text-amber-950"
+                className="flex items-center justify-between rounded-[var(--absquare-radius-md)] border border-amber-300 bg-amber-50 px-4 py-4 type-body text-amber-950"
               >
-                <div className="flex items-center gap-2.5 font-medium">
+                <div className="flex items-center gap-2 font-medium">
                   <Flask size={16} className="shrink-0 text-amber-700" />
                   <span>
                     SANDBOX DRY-RUN MODE — Watermarked preview only. Bank NEFT exports, statutory locks,
@@ -630,15 +630,15 @@ export default function PayrollPage() {
             )}
 
             <Card className="p-4">
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-5 md:items-end">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[13px] font-medium text-[var(--absquare-text-primary)]">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-5 md:items-end">
+                <div className="flex flex-col gap-2">
+                  <label className="type-body font-medium text-[var(--absquare-text-primary)]">
                     Pay Group
                   </label>
                   <select
                     value={selectedGroupId}
                     onChange={(e) => setSelectedGroupId(e.target.value)}
-                    className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
+                    className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
                   >
                     {(payGroupsQ.data ?? []).map((pg) => (
                       <option key={pg.id} value={pg.id}>
@@ -663,14 +663,14 @@ export default function PayrollPage() {
                   onChange={(e) => setPayMonth(e.target.value)}
                 />
 
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[13px] font-medium text-[var(--absquare-text-primary)]">
+                <div className="flex flex-col gap-2">
+                  <label className="type-body font-medium text-[var(--absquare-text-primary)]">
                     Execution Mode
                   </label>
                   <button
                     type="button"
                     onClick={() => setIsDryRunMode((v) => !v)}
-                    className={`flex h-10 items-center justify-center gap-2 rounded-[var(--absquare-radius-sm)] border px-3 text-[13px] font-medium ${
+                    className={`flex h-10 items-center justify-center gap-2 rounded-[var(--absquare-radius-sm)] border px-4 type-body font-medium ${
                       isDryRunMode
                         ? "border-amber-400 bg-amber-50 text-amber-900"
                         : "border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] text-[var(--absquare-text-primary)]"
@@ -694,8 +694,8 @@ export default function PayrollPage() {
               </div>
 
               {(runsQ.data ?? []).length > 0 && (
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--absquare-border-default)] pt-3">
-                  <span className="text-[12px] font-medium text-[var(--absquare-text-secondary)]">
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--absquare-border-default)] pt-4">
+                  <span className="type-caption font-medium text-[var(--absquare-text-secondary)]">
                     Recent Runs:
                   </span>
                   {(runsQ.data ?? []).slice(0, 6).map((r) => (
@@ -703,9 +703,9 @@ export default function PayrollPage() {
                       key={r.id}
                       type="button"
                       onClick={() => setSelectedRunId(r.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-[var(--absquare-radius-sm)] border px-2.5 py-1 text-[12px] ${
+                      className={`inline-flex items-center gap-2 rounded-[var(--absquare-radius-sm)] border px-2 py-1 type-caption ${
                         r.id === selectedRunId
-                          ? "border-[var(--absquare-brand)] bg-[var(--absquare-brand-soft)] font-medium text-[var(--absquare-brand)]"
+                          ? "border-[var(--absquare-brand)] bg-[var(--absquare-brand-soft)] font-medium text-[var(--accent-text)]"
                           : "border-[var(--absquare-border-default)] text-[var(--absquare-text-secondary)]"
                       }`}
                     >
@@ -713,7 +713,7 @@ export default function PayrollPage() {
                         {r.pay_year}-{String(r.pay_month).padStart(2, "0")}
                       </span>
                       {r.is_dry_run && (
-                        <span className="rounded bg-amber-100 px-1 text-[10px] font-semibold text-amber-900">
+                        <span className="rounded bg-amber-100 px-1 type-caption font-semibold text-amber-900">
                           DRY
                         </span>
                       )}
@@ -730,41 +730,41 @@ export default function PayrollPage() {
               <>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <Card className="p-4">
-                    <div className="text-[12px] text-[var(--absquare-text-secondary)]">
+                    <div className="type-caption text-[var(--absquare-text-secondary)]">
                       Processed Headcount
                     </div>
-                    <div className="mt-1 tabular-nums text-[22px] font-semibold text-[var(--absquare-text-primary)]">
+                    <div className="mt-1 tabular-nums type-display font-semibold text-[var(--absquare-text-primary)]">
                       {activeRun.total_employees}
                     </div>
-                    <div className="mt-1 text-[12px] text-[var(--absquare-text-muted)]">
+                    <div className="mt-1 type-caption text-[var(--absquare-text-muted)]">
                       {activeRun.held_employees} On-Hold (excluded from NEFT)
                     </div>
                   </Card>
                   <Card className="p-4">
-                    <div className="text-[12px] text-[var(--absquare-text-secondary)]">Total Gross</div>
-                    <div className="mt-1 tabular-nums text-[22px] font-semibold text-[var(--absquare-text-primary)]">
+                    <div className="type-caption text-[var(--absquare-text-secondary)]">Total Gross</div>
+                    <div className="mt-1 tabular-nums type-display font-semibold text-[var(--absquare-text-primary)]">
                       {formatInr(activeRun.total_gross)}
                     </div>
-                    <div className="mt-1 tabular-nums text-[12px] text-[var(--absquare-text-muted)]">
+                    <div className="mt-1 tabular-nums type-caption text-[var(--absquare-text-muted)]">
                       MoM Delta: {formatInr(reconQ.data?.gross_delta ?? "0")}
                     </div>
                   </Card>
                   <Card className="p-4">
-                    <div className="text-[12px] text-[var(--absquare-text-secondary)]">
+                    <div className="type-caption text-[var(--absquare-text-secondary)]">
                       Employer Statutory (PF/ESI/LWF)
                     </div>
-                    <div className="mt-1 tabular-nums text-[22px] font-semibold text-[var(--absquare-text-primary)]">
+                    <div className="mt-1 tabular-nums type-display font-semibold text-[var(--absquare-text-primary)]">
                       {formatInr(activeRun.total_employer_statutory)}
                     </div>
-                    <div className="mt-1 tabular-nums text-[12px] text-[var(--absquare-text-muted)]">
+                    <div className="mt-1 tabular-nums type-caption text-[var(--absquare-text-muted)]">
                       Employee Ded: {formatInr(activeRun.total_deductions)}
                     </div>
                   </Card>
                   <Card className="p-4">
-                    <div className="text-[12px] text-[var(--absquare-text-secondary)]">
+                    <div className="type-caption text-[var(--absquare-text-secondary)]">
                       Net Disbursement
                     </div>
-                    <div className="mt-1 tabular-nums text-[22px] font-semibold text-[var(--absquare-brand)]">
+                    <div className="mt-1 tabular-nums type-display font-semibold text-[var(--accent-text)]">
                       {formatInr(activeRun.total_net)}
                     </div>
                     <div className="mt-1">
@@ -795,13 +795,13 @@ export default function PayrollPage() {
                 />
 
                 {wizardStep === "inputs" && (
-                  <Card className="space-y-4 p-5">
+                  <Card className="space-y-4 p-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h2 className="text-[16px] font-semibold text-[var(--absquare-text-primary)]">
+                        <h2 className="type-body font-semibold text-[var(--absquare-text-primary)]">
                           Effective-Dated India Statutory Rule Packs
                         </h2>
-                        <p className="text-[13px] text-[var(--absquare-text-secondary)]">
+                        <p className="type-body text-[var(--absquare-text-secondary)]">
                           Zero hardcoded rates: EPF, ESI, State PT, State LWF, TDS (Old/New + 87A
                           Marginal Relief) & Gratuity.
                         </p>
@@ -816,22 +816,22 @@ export default function PayrollPage() {
                       </Button>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                       {(rulesQ.data ?? []).map((rule) => (
                         <div
                           key={rule.version_id}
-                          className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-3"
+                          className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-4"
                         >
                           <div className="flex items-center justify-between">
-                            <span className="font-semibold text-[13px] text-[var(--absquare-text-primary)]">
+                            <span className="font-semibold type-body text-[var(--absquare-text-primary)]">
                               {rule.rule_type} {rule.state_code ? `(${rule.state_code})` : "(National)"}
                             </span>
                             <StatusBadge tone="success">v{rule.version_no} Published</StatusBadge>
                           </div>
-                          <div className="mt-1 text-[12px] text-[var(--absquare-text-secondary)]">
+                          <div className="mt-1 type-caption text-[var(--absquare-text-secondary)]">
                             Effective from {rule.effective_from}
                           </div>
-                          <div className="mt-0.5 text-[11px] text-[var(--absquare-text-muted)]">
+                          <div className="mt-1 type-caption text-[var(--absquare-text-muted)]">
                             {rule.validated_by_ca ?? "CA Validated"}
                           </div>
                         </div>
@@ -842,17 +842,17 @@ export default function PayrollPage() {
 
                 {wizardStep === "validate" && (
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <Card className="p-5">
-                      <div className="flex items-center gap-2 text-[15px] font-semibold text-[var(--absquare-danger-fg)]">
+                    <Card className="p-6">
+                      <div className="flex items-center gap-2 type-body font-semibold text-[var(--absquare-danger-fg)]">
                         <ShieldWarning size={16} />
                         <span>Critical Blockers ({blockers.length})</span>
                       </div>
-                      <p className="mt-1 text-[12px] text-[var(--absquare-text-secondary)]">
+                      <p className="mt-1 type-caption text-[var(--absquare-text-secondary)]">
                         Must reach zero before submitting payroll to Finance Checker.
                       </p>
-                      <div className="mt-3 space-y-2">
+                      <div className="mt-4 space-y-2">
                         {blockers.length === 0 ? (
-                          <div className="flex items-center gap-2 text-[13px] text-emerald-700">
+                          <div className="flex items-center gap-2 type-body text-emerald-700">
                             <CheckCircle size={16} />
                             <span>All critical pre-payroll checks passed.</span>
                           </div>
@@ -860,7 +860,7 @@ export default function PayrollPage() {
                           blockers.map((b) => (
                             <div
                               key={b}
-                              className="rounded bg-red-50 px-3 py-2 font-mono text-[12px] text-red-900"
+                              className="rounded bg-red-50 px-4 py-2 font-mono type-caption text-red-900"
                             >
                               {b}
                             </div>
@@ -869,24 +869,24 @@ export default function PayrollPage() {
                       </div>
                     </Card>
 
-                    <Card className="p-5">
-                      <div className="flex items-center gap-2 text-[15px] font-semibold text-amber-700">
+                    <Card className="p-6">
+                      <div className="flex items-center gap-2 type-body font-semibold text-amber-700">
                         <Warning size={16} />
                         <span>Advisory Warnings ({warnings.length})</span>
                       </div>
-                      <p className="mt-1 text-[12px] text-[var(--absquare-text-secondary)]">
+                      <p className="mt-1 type-caption text-[var(--absquare-text-secondary)]">
                         Review missing UAN/PAN higher-TDS notices and &gt;15% MoM variances.
                       </p>
-                      <div className="mt-3 space-y-2">
+                      <div className="mt-4 space-y-2">
                         {warnings.length === 0 ? (
-                          <div className="text-[13px] text-[var(--absquare-text-muted)]">
+                          <div className="type-body text-[var(--absquare-text-muted)]">
                             No warnings flagged for this run.
                           </div>
                         ) : (
                           warnings.map((w) => (
                             <div
                               key={w}
-                              className="rounded bg-amber-50 px-3 py-2 font-mono text-[12px] text-amber-950"
+                              className="rounded bg-amber-50 px-4 py-2 font-mono type-caption text-amber-950"
                             >
                               {w}
                             </div>
@@ -911,17 +911,17 @@ export default function PayrollPage() {
 
                 {wizardStep === "lock" && (
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    <Card className="space-y-4 p-5">
-                      <h2 className="text-[16px] font-semibold text-[var(--absquare-text-primary)]">
+                    <Card className="space-y-4 p-6">
+                      <h2 className="type-body font-semibold text-[var(--absquare-text-primary)]">
                         2-Stage Maker-Checker Lock Governance
                       </h2>
-                      <p className="text-[13px] text-[var(--absquare-text-secondary)]">
+                      <p className="type-body text-[var(--absquare-text-secondary)]">
                         Stage 1 locks figures for Bank NEFT & ECR generation (unlockable only by
                         Company Owner + live TOTP MFA). Stage 2 permanently finalizes disbursement,
                         settles loan EMIs, and publishes AES-encrypted PDF payslips.
                       </p>
 
-                      <div className="flex flex-wrap gap-2.5 pt-2">
+                      <div className="flex flex-wrap gap-2 pt-2">
                         {canEditRun && activeRun.status === "draft" && (
                           <Button
                             disabled={activeRun.is_dry_run || blockers.length > 0}
@@ -958,19 +958,19 @@ export default function PayrollPage() {
                       </div>
                     </Card>
 
-                    <Card className="space-y-4 p-5">
-                      <h2 className="text-[16px] font-semibold text-[var(--absquare-text-primary)]">
+                    <Card className="space-y-4 p-6">
+                      <h2 className="type-body font-semibold text-[var(--absquare-text-primary)]">
                         Disbursement & Statutory Return Files
                       </h2>
                       <div className="flex items-end gap-2">
                         <div className="flex-1">
-                          <label className="text-[12px] font-medium text-[var(--absquare-text-secondary)]">
+                          <label className="type-caption font-medium text-[var(--absquare-text-secondary)]">
                             Bank NEFT Format (Excludes On-Hold Rows)
                           </label>
                           <select
                             value={bankFormat}
                             onChange={(e) => setBankFormat(e.target.value)}
-                            className="mt-1 h-9 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2.5 text-[13px]"
+                            className="mt-1 h-10 w-full rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 type-body"
                           >
                             <option value="HDFC">HDFC Corporate NEFT</option>
                             <option value="ICICI">ICICI CIB NEFT</option>
@@ -1003,7 +1003,7 @@ export default function PayrollPage() {
                       </div>
 
                       {canExportRun && (
-                        <div className="flex flex-wrap gap-2 border-t border-[var(--absquare-border-default)] pt-3">
+                        <div className="flex flex-wrap gap-2 border-t border-[var(--absquare-border-default)] pt-4">
                           <Button
                             size="sm"
                             variant="outline"
@@ -1063,13 +1063,13 @@ export default function PayrollPage() {
         ) : (
           /* Employee Self-Service (ESS) Payslips & Tax Portal */
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Card className="space-y-4 p-5">
+            <Card className="space-y-4 p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-[16px] font-semibold text-[var(--absquare-text-primary)]">
+                  <h2 className="type-body font-semibold text-[var(--absquare-text-primary)]">
                     My Published Payslips
                   </h2>
-                  <p className="text-[12px] text-[var(--absquare-text-secondary)]">
+                  <p className="type-caption text-[var(--absquare-text-secondary)]">
                     AES-256 encrypted PDF payslips unlocked with your personal formula password.
                   </p>
                 </div>
@@ -1083,7 +1083,7 @@ export default function PayrollPage() {
                 </Button>
               </div>
 
-              <div className="flex items-center justify-between rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] px-3 py-2 text-[12px]">
+              <div className="flex items-center justify-between rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] px-4 py-2 type-caption">
                 <span>Annual Tax Certificate (FY 2026-27)</span>
                 <Button
                   size="sm"
@@ -1095,27 +1095,27 @@ export default function PayrollPage() {
                     )
                   }
                 >
-                  <DownloadSimple size={14} />
+                  <DownloadSimple size={16} />
                   <span>Form 16 Part B PDF</span>
                 </Button>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {(essPayslipsQ.data ?? []).length === 0 ? (
-                  <p className="py-6 text-center text-[13px] text-[var(--absquare-text-muted)]">
+                  <p className="py-6 text-center type-body text-[var(--absquare-text-muted)]">
                     No finalized payslips published yet.
                   </p>
                 ) : (
                   (essPayslipsQ.data ?? []).map((ps) => (
                     <div
                       key={ps.id}
-                      className="flex items-center justify-between rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-3"
+                      className="flex items-center justify-between rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-4"
                     >
                       <div>
-                        <div className="font-medium text-[14px] text-[var(--absquare-text-primary)]">
+                        <div className="font-medium type-body text-[var(--absquare-text-primary)]">
                           {ps.segment_start_date} → {ps.segment_end_date}
                         </div>
-                        <div className="tabular-nums text-[12px] text-[var(--absquare-text-secondary)]">
+                        <div className="tabular-nums type-caption text-[var(--absquare-text-secondary)]">
                           Net Pay: {showEssAmounts ? formatInr(ps.net_pay) : "₹ ••••••"}
                         </div>
                       </div>
@@ -1134,7 +1134,7 @@ export default function PayrollPage() {
                             }
                           }}
                         >
-                          <DownloadSimple size={14} />
+                          <DownloadSimple size={16} />
                           <span>PDF</span>
                         </Button>
                       </div>
@@ -1144,13 +1144,13 @@ export default function PayrollPage() {
               </div>
             </Card>
 
-            <Card className="space-y-4 p-5">
+            <Card className="space-y-4 p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-[16px] font-semibold text-[var(--absquare-text-primary)]">
+                  <h2 className="type-body font-semibold text-[var(--absquare-text-primary)]">
                     Tax Regime & Investment Declaration (FY 2026-27)
                   </h2>
-                  <p className="text-[12px] text-[var(--absquare-text-secondary)]">
+                  <p className="type-caption text-[var(--absquare-text-secondary)]">
                     Compare Old vs. New Regime and preview live monthly TDS impact.
                   </p>
                 </div>
@@ -1159,33 +1159,33 @@ export default function PayrollPage() {
                 </StatusBadge>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-3">
+              <div className="grid grid-cols-2 gap-4 rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-4">
                 <div>
-                  <div className="text-[11px] text-[var(--absquare-text-secondary)]">
+                  <div className="type-caption text-[var(--absquare-text-secondary)]">
                     Projected Annual Tax
                   </div>
-                  <div className="tabular-nums text-[18px] font-semibold text-[var(--absquare-text-primary)]">
+                  <div className="tabular-nums type-heading font-semibold text-[var(--absquare-text-primary)]">
                     {formatInr(essTaxQ.data?.projected_annual_tax ?? "0")}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-[var(--absquare-text-secondary)]">
+                  <div className="type-caption text-[var(--absquare-text-secondary)]">
                     Projected Monthly TDS
                   </div>
-                  <div className="tabular-nums text-[18px] font-semibold text-[var(--absquare-brand)]">
+                  <div className="tabular-nums type-heading font-semibold text-[var(--accent-text)]">
                     {formatInr(essTaxQ.data?.projected_monthly_tds ?? "0")}
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium text-[var(--absquare-text-primary)]">
+              <div className="flex flex-col gap-2">
+                <label className="type-body font-medium text-[var(--absquare-text-primary)]">
                   Selected Income Tax Regime
                 </label>
                 <select
                   value={essRegime}
                   onChange={(e) => setEssRegime(e.target.value as "new" | "old")}
-                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
+                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
                 >
                   <option value="new">New Tax Regime (Sec 115BAC — Default)</option>
                   <option value="old">Old Tax Regime (With 80C / 80D / HRA Exemptions)</option>
@@ -1193,7 +1193,7 @@ export default function PayrollPage() {
               </div>
 
               {essRegime === "old" && (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <Input
                     label="Sec 80C (Max ₹1.5L)"
                     type="number"
@@ -1215,7 +1215,7 @@ export default function PayrollPage() {
                 </div>
               )}
 
-              <div className="flex gap-2.5 pt-2">
+              <div className="flex gap-2 pt-2">
                 <Button
                   variant="secondary"
                   loading={saveTaxMut.isPending}
@@ -1250,7 +1250,7 @@ export default function PayrollPage() {
         {activeItem && (
           <div className="space-y-4">
             {Boolean(activeItem.snapshot.watermark) && (
-              <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] font-semibold text-amber-900">
+              <div className="rounded border border-amber-300 bg-amber-50 px-4 py-2 type-caption font-semibold text-amber-900">
                 {String(activeItem.snapshot.watermark)}
               </div>
             )}
@@ -1258,13 +1258,13 @@ export default function PayrollPage() {
               {activeItem.lines.map((ln, idx) => (
                 <div
                   key={`${ln.component_code}-${idx}`}
-                  className="flex items-center justify-between border-b border-[var(--absquare-border-default)] py-2 text-[13px]"
+                  className="flex items-center justify-between border-b border-[var(--absquare-border-default)] py-2 type-body"
                 >
                   <div>
                     <span className="font-medium text-[var(--absquare-text-primary)]">
                       {ln.component_name}
                     </span>
-                    <span className="ml-2 rounded bg-[var(--absquare-bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--absquare-text-secondary)]">
+                    <span className="ml-2 rounded bg-[var(--absquare-bg-subtle)] px-2 py-1 type-caption text-[var(--absquare-text-secondary)]">
                       {formatLabel(ln.category)}
                     </span>
                   </div>
@@ -1272,20 +1272,20 @@ export default function PayrollPage() {
                 </div>
               ))}
             </div>
-            <div className="rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-3.5">
-              <div className="flex justify-between text-[13px]">
+            <div className="rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-4">
+              <div className="flex justify-between type-body">
                 <span>Gross Earnings</span>
                 <span className="tabular-nums font-medium">{formatInr(activeItem.gross_pay)}</span>
               </div>
-              <div className="mt-1 flex justify-between text-[13px]">
+              <div className="mt-1 flex justify-between type-body">
                 <span>Employee Deductions & Statutory</span>
                 <span className="tabular-nums font-medium">
                   -{formatInr(activeItem.total_deductions)}
                 </span>
               </div>
-              <div className="mt-2 flex justify-between border-t border-[var(--absquare-border-default)] pt-2 text-[15px] font-semibold">
+              <div className="mt-2 flex justify-between border-t border-[var(--absquare-border-default)] pt-2 type-body font-semibold">
                 <span>Net Take-Home Pay</span>
-                <span className="tabular-nums text-[var(--absquare-brand)]">
+                <span className="tabular-nums text-[var(--accent-text)]">
                   {formatInr(activeItem.net_pay)}
                 </span>
               </div>

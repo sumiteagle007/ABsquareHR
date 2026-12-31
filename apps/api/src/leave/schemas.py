@@ -90,6 +90,8 @@ class LeaveRequestCreate(BaseModel):
     end_session: LeaveSession = "FULL"
     attachment_s3_key: str | None = None
     reason: str = Field(min_length=3, max_length=500)
+    address_during_leave: str | None = Field(default=None, max_length=300)
+    contact_number: str | None = Field(default=None, max_length=32)
 
 
 class LeaveRequestResponse(BaseModel):
@@ -106,6 +108,8 @@ class LeaveRequestResponse(BaseModel):
     month_split: dict[str, str]
     status: str
     reason: str
+    address_during_leave: str | None = None
+    contact_number: str | None = None
 
 
 class LeaveAdjustmentRequest(BaseModel):

@@ -200,13 +200,13 @@ export default function BreaksPage() {
 
         {!me?.employee_id ? (
           <Card>
-            <p className="text-[14px] text-[var(--absquare-text-secondary)]">
+            <p className="type-body text-[var(--absquare-text-secondary)]">
               Start Break appears after this login is linked to an employee profile. Team break reports remain available for your role.
             </p>
           </Card>
         ) : todayQ.data?.active_break ? (
           <Card>
-            <p className="text-[13px] text-[var(--absquare-text-secondary)]">Break in progress</p>
+            <p className="type-body text-[var(--absquare-text-secondary)]">Break in progress</p>
             <p className="absquare-kpi-value mt-1">
               {formatDuration(
                 Math.max(
@@ -227,18 +227,18 @@ export default function BreaksPage() {
           onChange={setTab}
         />
 
-        <Card className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
           <Input label="From" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           <Input label="To" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
           {tab === "report" && canPickEmployees && (
             <>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium">Employee</label>
+              <div className="flex flex-col gap-2">
+                <label className="type-body font-medium">Employee</label>
                 <select
                   aria-label="Filter by employee"
                   value={employeeId}
                   onChange={(e) => setEmployeeId(e.target.value)}
-                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
+                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 type-body"
                 >
                   <option value="">All visible employees</option>
                   {(pickerQ.data ?? []).map((emp) => (
@@ -248,13 +248,13 @@ export default function BreaksPage() {
                   ))}
                 </select>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium">Reporting Manager</label>
+              <div className="flex flex-col gap-2">
+                <label className="type-body font-medium">Reporting Manager</label>
                 <select
                   aria-label="Filter by reporting manager"
                   value={managerId}
                   onChange={(e) => setManagerId(e.target.value)}
-                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 text-[13px]"
+                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 type-body"
                 >
                   <option value="">All managers</option>
                   {(pickerQ.data ?? []).map((emp) => (

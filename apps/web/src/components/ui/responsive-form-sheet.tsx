@@ -39,7 +39,7 @@ export function ResponsiveFormSheet({
         }}
       >
         <div className="flex-1 space-y-4 pb-24">{children}</div>
-        <div className="sticky bottom-0 -mx-5 mt-auto flex justify-end gap-2 border-t border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-5 py-3">
+        <div className="sticky bottom-0 -mx-6 mt-auto flex justify-end gap-2 border-t border-[var(--glass-2-border)] bg-[var(--glass-overlay)] px-6 py-4">
           <Button type="button" variant="outline" onClick={onClose}>
             {cancelLabel}
           </Button>

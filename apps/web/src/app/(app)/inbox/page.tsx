@@ -179,9 +179,9 @@ export default function InboxPage() {
                   setTab("all");
                 }
               }}
-              className={`min-h-11 shrink-0 rounded-full border px-3 text-[13px] ${
+              className={`min-h-12 shrink-0 rounded-full border px-4 type-body ${
                 (item.id === "all" && !entityFilter) || entityFilter === item.id
-                  ? "border-[var(--absquare-brand)] bg-[var(--absquare-brand-soft)] text-[var(--absquare-brand)]"
+                  ? "border-[var(--absquare-brand)] bg-[var(--absquare-brand-soft)] text-[var(--accent-text)]"
                   : "border-[var(--absquare-border-default)] text-[var(--absquare-text-secondary)]"
               }`}
             >
@@ -209,7 +209,7 @@ export default function InboxPage() {
         />
 
         {inboxQ.isLoading ? (
-          <div className="space-y-3">
+          <div className="space-y-4">
             <Skeleton className="h-20 w-full" />
             <Skeleton className="h-20 w-full" />
           </div>
@@ -226,7 +226,7 @@ export default function InboxPage() {
                   key={item.task_id}
                   type="button"
                   onClick={() => setActiveId(item.task_id)}
-                  className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left ${
+                  className={`flex w-full items-start gap-4 rounded-xl border p-4 text-left ${
                     activeItem?.task_id === item.task_id
                       ? "border-[var(--absquare-brand)] bg-[var(--absquare-brand-soft)]"
                       : "border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)]"
@@ -248,8 +248,8 @@ export default function InboxPage() {
                     />
                   )}
                   <span className="min-w-0">
-                    <span className="block text-[14px] font-semibold">{item.title}</span>
-                    <span className="mt-1 block text-[12px] text-[var(--absquare-text-secondary)]">
+                    <span className="block type-body font-semibold">{item.title}</span>
+                    <span className="mt-1 block type-caption text-[var(--absquare-text-secondary)]">
                       {item.subtitle}
                     </span>
                   </span>
@@ -264,9 +264,9 @@ export default function InboxPage() {
                   <StatusBadge tone={prioTone[activeItem.priority]}>{activeItem.aging_label}</StatusBadge>
                   <StatusBadge tone="neutral">{formatLabel(activeItem.entity_type)}</StatusBadge>
                 </div>
-                <p className="mt-2 text-[14px] text-[var(--absquare-text-secondary)]">{activeItem.subtitle}</p>
+                <p className="mt-2 type-body text-[var(--absquare-text-secondary)]">{activeItem.subtitle}</p>
                 {activeItem.instance_id ? (
-                  <div className="mt-4 space-y-3">
+                  <div className="mt-4 space-y-4">
                     <input
                       placeholder="Rejection remarks"
                       value={rejectRemarks[activeItem.instance_id] ?? ""}
@@ -276,7 +276,7 @@ export default function InboxPage() {
                           [activeItem.instance_id as string]: event.target.value,
                         }))
                       }
-                      className="h-10 w-full rounded-lg border border-[var(--absquare-border-default)] px-3 text-[13px]"
+                      className="h-10 w-full rounded-lg border border-[var(--absquare-border-default)] px-4 type-body"
                     />
                     <div className="flex flex-wrap gap-2">
                       <Button
@@ -289,7 +289,7 @@ export default function InboxPage() {
                           })
                         }
                       >
-                        <X size={14} aria-hidden="true" />
+                        <X size={16} aria-hidden="true" />
                         Reject
                       </Button>
                       <Button
@@ -300,7 +300,7 @@ export default function InboxPage() {
                           })
                         }
                       >
-                        <Check size={14} aria-hidden="true" />
+                        <Check size={16} aria-hidden="true" />
                         Approve
                       </Button>
                     </div>

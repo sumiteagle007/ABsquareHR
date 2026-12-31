@@ -71,12 +71,12 @@ function flatten(
       data: {
         label: (
           <div className="min-w-[200px] text-left">
-            <p className="text-[14px] font-semibold text-[var(--absquare-text-primary)]">{node.name}</p>
-            <p className="font-mono text-[12px] text-[var(--absquare-text-muted)]">{node.emp_code}</p>
-            <p className="text-[12px] text-[var(--absquare-text-secondary)]">
+            <p className="type-body font-semibold text-[var(--absquare-text-primary)]">{node.name}</p>
+            <p className="font-mono type-caption text-[var(--absquare-text-muted)]">{node.emp_code}</p>
+            <p className="type-caption text-[var(--absquare-text-secondary)]">
               {node.designation} · {node.department}
             </p>
-            <p className="mt-1 text-[12px] text-[var(--absquare-text-muted)]">
+            <p className="mt-1 type-caption text-[var(--absquare-text-muted)]">
               {node.children.length} direct report{node.children.length === 1 ? "" : "s"}
             </p>
           </div>
@@ -134,23 +134,23 @@ function OrgTreeNode({
             type="button"
             aria-label={isOpen ? `Collapse ${node.name}` : `Expand ${node.name}`}
             onClick={() => onToggle(node.id)}
-            className="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-[var(--absquare-text-muted)] hover:bg-[var(--absquare-bg-subtle)] md:h-8 md:w-8"
+            className="mt-1 inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-[var(--absquare-text-muted)] hover:bg-[var(--absquare-bg-subtle)] md:h-8 md:w-8"
           >
             {isOpen ? <CaretDown size={16} /> : <CaretRight size={16} />}
           </button>
         ) : (
-          <span className="inline-block h-11 w-11 shrink-0 md:h-8 md:w-8" />
+          <span className="inline-block h-12 w-12 shrink-0 md:h-8 md:w-8" />
         )}
         <div className="min-w-0">
-          <p className="text-[14px] font-medium">
+          <p className="type-body font-medium">
             {node.name}{" "}
-            <span className="font-mono text-[12px] text-[var(--absquare-text-muted)]">{node.emp_code}</span>
+            <span className="font-mono type-caption text-[var(--absquare-text-muted)]">{node.emp_code}</span>
           </p>
-          <p className="text-[12px] text-[var(--absquare-text-secondary)]">
+          <p className="type-caption text-[var(--absquare-text-secondary)]">
             {node.designation} · {node.department}
           </p>
           {node.manager_inactive && (
-            <p className="text-[12px] text-[var(--absquare-warning-fg)]">
+            <p className="type-caption text-[var(--absquare-warning-fg)]">
               Reporting manager is inactive. Reassign this employee.
             </p>
           )}
@@ -219,13 +219,13 @@ export default function OrgChartPage() {
         />
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <div className="relative w-full sm:min-w-[220px] sm:max-w-md sm:flex-1">
-            <MagnifyingGlass className="pointer-events-none absolute left-3 top-3 text-[var(--absquare-text-muted)]" size={16} />
+            <MagnifyingGlass className="pointer-events-none absolute left-4 top-4 text-[var(--absquare-text-muted)]" size={16} />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search people"
               aria-label="Search org chart"
-              className="h-10 w-full rounded-lg border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] pl-9 pr-3 text-[14px]"
+              className="h-10 w-full rounded-lg border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] pl-10 pr-4 type-body"
             />
           </div>
           <Button
@@ -280,7 +280,7 @@ export default function OrgChartPage() {
                 <Controls showInteractive={false} />
               </ReactFlow>
             </Card>
-            <Card className="p-3 md:hidden">
+            <Card className="p-4 md:hidden">
               <ul className="space-y-1">
                 {(chartQ.data ?? []).map((node) => (
                   <OrgTreeNode

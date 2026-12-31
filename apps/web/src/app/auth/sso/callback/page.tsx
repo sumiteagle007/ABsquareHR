@@ -73,11 +73,11 @@ function SsoCallbackInner() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--absquare-bg-canvas)] px-4">
+    <main className="flex min-h-screen items-center justify-center bg-transparent px-4">
       <Card>
         {challenge ? (
-          <form onSubmit={onVerifyMfa} className="space-y-3">
-            <p className="text-[14px] text-[var(--absquare-text-primary)]">
+          <form onSubmit={onVerifyMfa} className="space-y-4">
+            <p className="type-body text-[var(--absquare-text-primary)]">
               Enter your authenticator code to finish SSO.
             </p>
             <Input
@@ -86,13 +86,13 @@ function SsoCallbackInner() {
               onChange={(event) => setMfaCode(event.target.value)}
               required
             />
-            {error && <p className="text-[13px] text-[var(--absquare-danger-fg)]">{error}</p>}
+            {error && <p className="type-body text-[var(--absquare-danger-fg)]">{error}</p>}
             <Button type="submit" loading={busy}>
               Verify
             </Button>
           </form>
         ) : (
-          <p className="text-[14px] text-[var(--absquare-text-primary)]">
+          <p className="type-body text-[var(--absquare-text-primary)]">
             {error ?? "Completing enterprise sign-in…"}
           </p>
         )}
@@ -103,7 +103,7 @@ function SsoCallbackInner() {
 
 export default function SsoCallbackPage() {
   return (
-    <React.Suspense fallback={<p className="p-8 text-center text-[14px]">Completing enterprise sign-in…</p>}>
+    <React.Suspense fallback={<p className="p-8 text-center type-body">Completing enterprise sign-in…</p>}>
       <SsoCallbackInner />
     </React.Suspense>
   );

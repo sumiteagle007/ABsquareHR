@@ -88,11 +88,11 @@ function PreJoinerJoinForm() {
   };
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col gap-5 px-4 py-8">
+    <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col gap-6 px-4 py-8">
       <BrandLogo href={null} />
       <div>
-        <h1 className="text-[24px] font-semibold tracking-tight">Pre-Joiner KYC</h1>
-        <p className="text-[14px] text-[var(--absquare-text-secondary)]">
+        <h1 className="type-display font-semibold tracking-tight">Pre-Joiner KYC</h1>
+        <p className="type-body text-[var(--absquare-text-secondary)]">
           Submit your identity and bank details so HR can complete onboarding.
         </p>
       </div>
@@ -102,8 +102,8 @@ function PreJoinerJoinForm() {
 
       {portal && submitted && (
         <Card>
-          <h2 className="text-[16px] font-semibold">KYC received</h2>
-          <p className="mt-1 text-[14px] text-[var(--absquare-text-secondary)]">
+          <h2 className="type-body font-semibold">KYC received</h2>
+          <p className="mt-1 type-body text-[var(--absquare-text-secondary)]">
             Thank you, {portal.full_name}. HR will review your details before your joining date on{" "}
             {portal.expected_doj}.
           </p>
@@ -112,10 +112,10 @@ function PreJoinerJoinForm() {
 
       {portal && !submitted && !loadError && (
         <Card>
-          <p className="mb-4 text-[13px] text-[var(--absquare-text-secondary)]">
+          <p className="mb-4 type-body text-[var(--absquare-text-secondary)]">
             {portal.full_name} · {portal.email} · Expected joining {portal.expected_doj}
           </p>
-          <form onSubmit={(event) => void onSubmit(event)} className="space-y-3">
+          <form onSubmit={(event) => void onSubmit(event)} className="space-y-4">
             <Input label="Mobile number" required value={phone} onChange={(e) => setPhone(e.target.value)} />
             <Input label="PAN" required value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())} />
             <Input label="Aadhaar" required value={aadhaar} onChange={(e) => setAadhaar(e.target.value)} />
@@ -132,7 +132,7 @@ function PreJoinerJoinForm() {
               onChange={(e) => setBankIfsc(e.target.value.toUpperCase())}
             />
             <Input label="UAN (optional)" value={uan} onChange={(e) => setUan(e.target.value)} />
-            <label className="flex items-start gap-2 text-[13px] text-[var(--absquare-text-secondary)]">
+            <label className="flex items-start gap-2 type-body text-[var(--absquare-text-secondary)]">
               <input
                 type="checkbox"
                 checked={dpdpConsent}
@@ -144,7 +144,7 @@ function PreJoinerJoinForm() {
                 privacy notice.
               </span>
             </label>
-            {submitError && <p className="text-[13px] text-[var(--absquare-danger-fg)]">{submitError}</p>}
+            {submitError && <p className="type-body text-[var(--absquare-danger-fg)]">{submitError}</p>}
             <Button type="submit" loading={submitting} disabled={!dpdpConsent}>
               Submit KYC
             </Button>
@@ -157,7 +157,7 @@ function PreJoinerJoinForm() {
 
 export default function PreJoinerJoinPage() {
   return (
-    <Suspense fallback={<main className="p-8 text-[14px]">Checking your invitation…</main>}>
+    <Suspense fallback={<main className="p-8 type-body">Checking your invitation…</main>}>
       <PreJoinerJoinForm />
     </Suspense>
   );

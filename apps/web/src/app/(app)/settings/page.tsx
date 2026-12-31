@@ -236,7 +236,7 @@ export default function SettingsBuildersPage() {
   if (!me) {
     return (
       <AppShell>
-        <p className="text-[13px] text-[var(--absquare-text-secondary)]">Loading settings…</p>
+        <p className="type-body text-[var(--absquare-text-secondary)]">Loading settings…</p>
       </AppShell>
     );
   }
@@ -245,8 +245,8 @@ export default function SettingsBuildersPage() {
     return (
       <AppShell>
         <div className="rounded-[var(--absquare-radius-md)] border border-[var(--absquare-border-default)] p-6">
-          <h1 className="text-[20px] font-semibold">Settings unavailable</h1>
-          <p className="mt-2 text-[13px] text-[var(--absquare-text-secondary)]">
+          <h1 className="type-heading font-semibold">Settings unavailable</h1>
+          <p className="mt-2 type-body text-[var(--absquare-text-secondary)]">
             You do not have permission to view workspace settings.
           </p>
         </div>
@@ -278,35 +278,35 @@ export default function SettingsBuildersPage() {
 
         {tab === "workflows" && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Card className="space-y-4 p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-[16px] font-semibold">Configured Approval Workflows</h2>
+            <Card className="space-y-4 p-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <h2 className="type-body font-semibold">Configured Approval Workflows</h2>
                 <Button size="sm" variant="secondary" onClick={() => seedWfMut.mutate()}>
-                  <Plus size={14} />
+                  <Plus size={16} />
                   <span>Create Leave 2-Step Rule</span>
                 </Button>
               </div>
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {(workflowsQ.data ?? []).length === 0 ? (
-                  <p className="py-6 text-center text-[13px] text-[var(--absquare-text-muted)]">
+                  <p className="py-6 text-center type-body text-[var(--absquare-text-muted)]">
                     No conditional workflows configured yet.
                   </p>
                 ) : (
                   (workflowsQ.data ?? []).map((wf) => (
                     <div
                       key={wf.id}
-                      className="flex items-center justify-between rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-3.5"
+                      className="flex items-center justify-between rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] p-4"
                     >
                       <div>
                         <div className="font-semibold">
                           {formatLabel(wf.module)} (v{wf.workflow_version})
                         </div>
-                        <div className="text-[12px] text-[var(--absquare-text-secondary)]">
+                        <div className="type-caption text-[var(--absquare-text-secondary)]">
                           {wf.steps.length} step(s) • SLA {wf.sla_escalation_hours}h
                         </div>
                       </div>
                       <Button size="sm" variant="outline" onClick={() => simMut.mutate(wf.id)}>
-                        <Play size={14} />
+                        <Play size={16} />
                         <span>Simulate</span>
                       </Button>
                     </div>
@@ -315,12 +315,12 @@ export default function SettingsBuildersPage() {
               </div>
             </Card>
 
-            <Card className="space-y-4 p-5">
-              <h2 className="text-[16px] font-semibold">Workflow Dry-Run Simulator</h2>
-              <p className="text-[12px] text-[var(--absquare-text-secondary)]">
+            <Card className="space-y-4 p-6">
+              <h2 className="type-body font-semibold">Workflow Dry-Run Simulator</h2>
+              <p className="type-caption text-[var(--absquare-text-secondary)]">
                 Test sample payloads against conditional approval steps with zero database side-effects.
               </p>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-4">
                 <Input
                   label="Sample Days"
                   type="number"
@@ -335,7 +335,7 @@ export default function SettingsBuildersPage() {
                 />
               </div>
               {simResult && (
-                <div className="space-y-2 rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-3.5 text-[13px]">
+                <div className="space-y-2 rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-4 type-body">
                   <div className="font-semibold">
                     Simulation Trace (v{simResult.workflow_version})
                   </div>
@@ -344,11 +344,11 @@ export default function SettingsBuildersPage() {
                       <span>
                         Step {s.step_no}: <strong>{formatLabel(s.resolved_role_after_ooo)}</strong>
                       </span>
-                      <span className="text-[12px] text-[var(--absquare-text-secondary)]">{s.reason}</span>
+                      <span className="type-caption text-[var(--absquare-text-secondary)]">{s.reason}</span>
                     </div>
                   ))}
                   {simResult.skipped_steps.map((s) => (
-                    <div key={s.step_no} className="text-[12px] text-[var(--absquare-text-muted)]">
+                    <div key={s.step_no} className="type-caption text-[var(--absquare-text-muted)]">
                       Skipped Step {s.step_no} ({formatLabel(s.approver_role)}): {s.reason}
                     </div>
                   ))}
@@ -361,9 +361,9 @@ export default function SettingsBuildersPage() {
         {tab === "roles" && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {canCreateRoles && (
-              <Card className="space-y-4 p-5">
-                <h2 className="text-[16px] font-semibold">Create Workspace Role</h2>
-                <p className="text-[12px] text-[var(--absquare-text-secondary)]">
+              <Card className="space-y-4 p-6">
+                <h2 className="type-body font-semibold">Create Workspace Role</h2>
+                <p className="type-caption text-[var(--absquare-text-secondary)]">
                   Add roles such as Team Coach, Quality, Manager, or Developer. New roles start with
                   the access of the template you choose, limited to permissions you already hold.
                 </p>
@@ -373,15 +373,15 @@ export default function SettingsBuildersPage() {
                   value={roleName}
                   onChange={(e) => setRoleName(e.target.value)}
                 />
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="role-template" className="text-[13px] font-medium">
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="role-template" className="type-body font-medium">
                     Start from
                   </label>
                   <select
                     id="role-template"
                     value={roleTemplate}
                     onChange={(e) => setRoleTemplate(e.target.value)}
-                    className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
+                    className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
                   >
                     {(rolesQ.data ?? [])
                       .filter((role) => role.code !== "company_owner")
@@ -428,12 +428,12 @@ export default function SettingsBuildersPage() {
             )}
           <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(rolesQ.data ?? []).map((r) => (
-              <div key={r.id} className="flex items-center justify-between px-4 py-3 text-[13px]">
-                <div className="flex items-center gap-2.5">
-                  <Shield size={16} className="text-[var(--absquare-brand)]" />
+              <div key={r.id} className="flex items-center justify-between px-4 py-4 type-body">
+                <div className="flex items-center gap-2">
+                  <Shield size={16} className="text-[var(--accent-text)]" />
                   <div>
                     <div className="font-semibold">{r.name}</div>
-                    <div className="text-[12px] text-[var(--absquare-text-secondary)]">
+                    <div className="type-caption text-[var(--absquare-text-secondary)]">
                       {r.permissions.length} permission(s) • {r.requires_mfa ? "MFA Mandatory" : "Standard"}
                     </div>
                   </div>
@@ -449,8 +449,8 @@ export default function SettingsBuildersPage() {
 
         {tab === "fields" && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Card className="space-y-4 p-5">
-              <h2 className="text-[16px] font-semibold">Add Employee Custom Field</h2>
+            <Card className="space-y-4 p-6">
+              <h2 className="type-body font-semibold">Add Employee Custom Field</h2>
               <Input
                 label="Field key"
                 placeholder="t_shirt_size"
@@ -463,14 +463,14 @@ export default function SettingsBuildersPage() {
                 value={cfLabel}
                 onChange={(e) => setCfLabel(e.target.value)}
               />
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium">Field Type</label>
+              <div className="flex flex-col gap-2">
+                <label className="type-body font-medium">Field Type</label>
                 <select
                   value={cfType}
                   onChange={(e) =>
                     setCfType(e.target.value as "text" | "number" | "date" | "dropdown")
                   }
-                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
+                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
                 >
                   <option value="text">Text</option>
                   <option value="number">Number</option>
@@ -485,15 +485,15 @@ export default function SettingsBuildersPage() {
 
             <Card className="divide-y divide-[var(--absquare-border-default)]">
               {(fieldsQ.data ?? []).length === 0 ? (
-                <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
+                <div className="p-8 text-center type-body text-[var(--absquare-text-muted)]">
                   No custom fields defined yet.
                 </div>
               ) : (
                 (fieldsQ.data ?? []).map((f) => (
-                  <div key={f.id} className="flex items-center justify-between px-4 py-3 text-[13px]">
+                  <div key={f.id} className="flex items-center justify-between px-4 py-4 type-body">
                     <div>
                       <div className="font-medium">{f.label}</div>
-                      <div className="font-mono text-[11px] text-[var(--absquare-text-muted)]">
+                      <div className="font-mono type-caption text-[var(--absquare-text-muted)]">
                         {f.entity_type}.{f.field_key}
                       </div>
                     </div>
@@ -506,13 +506,13 @@ export default function SettingsBuildersPage() {
         )}
 
         {tab === "portability" && isCompanyOwner && (
-          <Card className="space-y-4 p-5">
+          <Card className="space-y-4 p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-[16px] font-semibold">
+                <h2 className="type-body font-semibold">
                   1-Click Workspace Data Takeout ZIP (DPDP &amp; SaaS Portability)
                 </h2>
-                <p className="mt-1 text-[13px] text-[var(--absquare-text-secondary)]">
+                <p className="mt-1 type-body text-[var(--absquare-text-secondary)]">
                   Exports your entire workspace (Org Structure, Employees with masked Aadhaar,
                   Attendance, Append-Only Leave Ledger, Finalized Payroll Runs &amp; Normalized
                   Lines, Expenses, Exits, and Audit Logs) with a SHA-256 checksum manifest.

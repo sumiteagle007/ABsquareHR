@@ -617,17 +617,17 @@ export default function IntegrationsPage() {
 
         {/* TAB 1: CUSTOM REPORT BUILDER & SCHEDULED EMAIL REPORTS */}
         {tab === "custom-reports" && canCustomReports && (
-          <div className="space-y-5">
+          <div className="space-y-6">
             <div className="flex justify-end">
               <Button size="sm" onClick={() => setReportDrawerOpen(true)}>
-                <Plus size={14} />
+                <Plus size={16} />
                 <span>New Custom Report &amp; Schedule</span>
               </Button>
             </div>
 
             <Card className="divide-y divide-[var(--absquare-border-default)]">
               {(customReportsQ.data ?? []).length === 0 ? (
-                <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
+                <div className="p-8 text-center type-body text-[var(--absquare-text-muted)]">
                   No custom report definitions saved yet. Create a custom column projection and
                   schedule weekly or monthly email delivery.
                 </div>
@@ -635,17 +635,17 @@ export default function IntegrationsPage() {
                 (customReportsQ.data ?? []).map((cr) => (
                   <div
                     key={cr.id}
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
+                    className="flex flex-wrap items-center justify-between gap-4 px-4 py-4"
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-medium text-[14px]">{cr.name}</span>
+                        <span className="font-medium type-body">{cr.name}</span>
                         <StatusBadge tone="info">{cr.base_report_code}</StatusBadge>
                         {cr.schedule_cadence && (
                           <StatusBadge tone="success">{formatLabel(cr.schedule_cadence)}</StatusBadge>
                         )}
                       </div>
-                      <div className="mt-0.5 text-[12px] text-[var(--absquare-text-secondary)]">
+                      <div className="mt-1 type-caption text-[var(--absquare-text-secondary)]">
                         Columns: {cr.selected_columns.join(", ")}
                         {cr.last_sent_at
                           ? ` • Last Emailed: ${new Date(cr.last_sent_at).toLocaleString()}`
@@ -658,7 +658,7 @@ export default function IntegrationsPage() {
                         variant="outline"
                         onClick={() => runCustomReportMut.mutate(cr.id)}
                       >
-                        <Play size={14} />
+                        <Play size={16} />
                         <span>Run Preview</span>
                       </Button>
                       <Button
@@ -666,7 +666,7 @@ export default function IntegrationsPage() {
                         variant="outline"
                         onClick={() => void downloadCustomReportCsv(cr.id, cr.name)}
                       >
-                        <DownloadSimple size={14} />
+                        <DownloadSimple size={16} />
                         <span>CSV</span>
                       </Button>
                       <Button
@@ -674,7 +674,7 @@ export default function IntegrationsPage() {
                         variant="ghost"
                         onClick={() => sendScheduledMut.mutate(cr.id)}
                       >
-                        <EnvelopeSimple size={14} />
+                        <EnvelopeSimple size={16} />
                         <span>Send Email Now</span>
                       </Button>
                     </div>
@@ -685,7 +685,7 @@ export default function IntegrationsPage() {
 
             {previewResult && (
               <div className="space-y-2">
-                <h3 className="text-[14px] font-semibold">
+                <h3 className="type-body font-semibold">
                   Live Preview: {previewResult.name} ({previewResult.total_rows} rows)
                 </h3>
                 <DataTable
@@ -703,13 +703,13 @@ export default function IntegrationsPage() {
         {/* TAB 2: TALLY PRIME / ZOHO BOOKS JV & RAZORPAYX / CASHFREE PAYOUTS */}
         {tab === "finance" && canFinanceExport && (
           <div className="space-y-6">
-            <Card className="space-y-4 p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <Card className="space-y-4 p-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-[15px] font-semibold">
+                  <h2 className="type-body font-semibold">
                     Double-Entry Payroll Journal Voucher (Tally Prime &amp; Zoho Books)
                   </h2>
-                  <p className="text-[12.5px] text-[var(--absquare-text-secondary)]">
+                  <p className="type-caption text-[var(--absquare-text-secondary)]">
                     Verifies Total Debits == Total Credits to ₹0.00 before exporting XML/CSV.
                   </p>
                 </div>
@@ -718,7 +718,7 @@ export default function IntegrationsPage() {
                     aria-label="Approved Payroll Run"
                     value={selectedRunId}
                     onChange={(e) => setSelectedRunId(e.target.value)}
-                    className="h-9 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
+                    className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
                   >
                     <option value="">Select Approved/Finalized Run</option>
                     {(runsQ.data ?? [])
@@ -740,7 +740,7 @@ export default function IntegrationsPage() {
                     disabled={!selectedRunId}
                     onClick={() => void downloadJvFile("tally_xml")}
                   >
-                    <FileXls size={14} />
+                    <FileXls size={16} />
                     <span>Tally Prime XML</span>
                   </Button>
                   <Button
@@ -749,17 +749,17 @@ export default function IntegrationsPage() {
                     disabled={!selectedRunId}
                     onClick={() => void downloadJvFile("zoho_csv")}
                   >
-                    <DownloadSimple size={14} />
+                    <DownloadSimple size={16} />
                     <span>Zoho Books CSV</span>
                   </Button>
                 </div>
               </div>
 
               {jvQ.data && (
-                <div className="space-y-3 border-t border-[var(--absquare-border-default)] pt-4 text-[13px]">
+                <div className="space-y-4 border-t border-[var(--absquare-border-default)] pt-4 type-body">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-[12px]">{jvQ.data.voucher_number}</span>
-                    <div className="flex items-center gap-3 tabular-nums">
+                    <span className="font-mono type-caption">{jvQ.data.voucher_number}</span>
+                    <div className="flex items-center gap-4 tabular-nums">
                       <span>Debits: ₹{jvQ.data.total_debits}</span>
                       <span>Credits: ₹{jvQ.data.total_credits}</span>
                       <StatusBadge tone={jvQ.data.is_balanced ? "success" : "danger"}>
@@ -771,11 +771,11 @@ export default function IntegrationsPage() {
                     {jvQ.data.lines.map((ln) => (
                       <div
                         key={`${ln.entry_side}-${ln.component_code}`}
-                        className="flex items-center justify-between px-3 py-2 text-[12.5px]"
+                        className="flex items-center justify-between px-4 py-2 type-caption"
                       >
                         <div>
                           <span className="font-medium">{ln.ledger_name}</span>{" "}
-                          <span className="font-mono text-[11px] text-[var(--absquare-text-muted)]">
+                          <span className="font-mono type-caption text-[var(--absquare-text-muted)]">
                             ({ln.component_code})
                           </span>
                         </div>
@@ -790,19 +790,19 @@ export default function IntegrationsPage() {
             </Card>
 
             {canBankView && (
-              <Card className="space-y-4 p-5">
-                <h2 className="text-[15px] font-semibold">
+              <Card className="space-y-4 p-6">
+                <h2 className="type-body font-semibold">
                   Direct Bank-API Salary Disbursal (RazorpayX / Cashfree)
                 </h2>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[13px] font-medium">Payout Rail</label>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="flex flex-col gap-2">
+                    <label className="type-body font-medium">Payout Rail</label>
                     <select
                       value={payoutProvider}
                       onChange={(e) =>
                         setPayoutProvider(e.target.value as "razorpayx" | "cashfree")
                       }
-                      className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
+                      className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
                     >
                       <option value="razorpayx">RazorpayX Payouts API</option>
                       <option value="cashfree">Cashfree Payouts API</option>
@@ -820,13 +820,13 @@ export default function IntegrationsPage() {
                       loading={directPayoutMut.isPending}
                       onClick={() => directPayoutMut.mutate()}
                     >
-                      <PaperPlaneTilt size={14} />
+                      <PaperPlaneTilt size={16} />
                       <span>Generate API Disbursal Batch</span>
                     </Button>
                   </div>
                 </div>
                 {latestPayout && (
-                  <div className="rounded bg-emerald-50/70 p-3 text-[12.5px] text-emerald-950">
+                  <div className="rounded bg-emerald-50/70 p-4 type-caption text-emerald-950">
                     Batch <code>{latestPayout.disbursement_batch_id}</code> generated for{" "}
                     <strong>{latestPayout.total_items}</strong> employees (₹
                     {latestPayout.total_amount_inr}) • Automatically excluded{" "}
@@ -836,9 +836,9 @@ export default function IntegrationsPage() {
               </Card>
             )}
 
-            <Card className="space-y-4 p-5">
-              <h2 className="text-[15px] font-semibold">Custom GL Account Mappings</h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+            <Card className="space-y-4 p-6">
+              <h2 className="type-body font-semibold">Custom GL Account Mappings</h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
                 <Input
                   label="Component Code"
                   value={compCode}
@@ -854,12 +854,12 @@ export default function IntegrationsPage() {
                   value={acctCode}
                   onChange={(e) => setAcctCode(e.target.value)}
                 />
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[13px] font-medium">Side</label>
+                <div className="flex flex-col gap-2">
+                  <label className="type-body font-medium">Side</label>
                   <select
                     value={entrySide}
                     onChange={(e) => setEntrySide(e.target.value as "debit" | "credit")}
-                    className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
+                    className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
                   >
                     <option value="debit">Debit (Expense)</option>
                     <option value="credit">Credit (Liability)</option>
@@ -876,10 +876,10 @@ export default function IntegrationsPage() {
         {/* TAB 3: PUBLIC REST API KEYS & OUTBOUND HMAC WEBHOOKS */}
         {tab === "developer" && canManageIntegrations && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Card className="space-y-4 p-5">
+            <Card className="space-y-4 p-6">
               <div className="flex items-center gap-2">
-                <Key size={16} className="text-[var(--absquare-brand)]" />
-                <h2 className="text-[15px] font-semibold">Scoped Public REST API Keys</h2>
+                <Key size={16} className="text-[var(--accent-text)]" />
+                <h2 className="type-body font-semibold">Scoped Public REST API Keys</h2>
               </div>
               <Input
                 label="Integration Name"
@@ -901,7 +901,7 @@ export default function IntegrationsPage() {
               </Button>
 
               {mintedKeyOnce && (
-                <div className="flex items-center justify-between gap-2 rounded border border-amber-300 bg-amber-50/80 p-3 text-[12px] text-amber-950">
+                <div className="flex items-center justify-between gap-2 rounded border border-amber-300 bg-amber-50/80 p-4 type-caption text-amber-950">
                   <code className="break-all font-mono">{mintedKeyOnce}</code>
                   <Button
                     size="sm"
@@ -911,7 +911,7 @@ export default function IntegrationsPage() {
                       pushToast({ tone: "info", title: "API key copied." });
                     }}
                   >
-                    <Copy size={14} />
+                    <Copy size={16} />
                   </Button>
                 </div>
               )}
@@ -920,11 +920,11 @@ export default function IntegrationsPage() {
                 {(apiKeysQ.data ?? []).map((k) => (
                   <div
                     key={k.id}
-                    className="flex items-center justify-between py-2.5 text-[12.5px]"
+                    className="flex items-center justify-between py-2 type-caption"
                   >
                     <div>
                       <div className="font-medium">
-                        {k.name} — <code className="text-[11.5px]">{k.key_prefix}...</code>
+                        {k.name} — <code className="type-caption">{k.key_prefix}...</code>
                       </div>
                       <div className="text-[var(--absquare-text-secondary)]">
                         {k.scopes.join(", ")}
@@ -938,7 +938,7 @@ export default function IntegrationsPage() {
                         variant="ghost"
                         onClick={() => revokeKeyMut.mutate(k.id)}
                       >
-                        <ShieldSlash size={14} />
+                        <ShieldSlash size={16} />
                         <span>Revoke</span>
                       </Button>
                     )}
@@ -947,10 +947,10 @@ export default function IntegrationsPage() {
               </div>
             </Card>
 
-            <Card className="space-y-4 p-5">
+            <Card className="space-y-4 p-6">
               <div className="flex items-center gap-2">
-                <WebhooksLogo size={16} className="text-[var(--absquare-brand)]" />
-                <h2 className="text-[15px] font-semibold">
+                <WebhooksLogo size={16} className="text-[var(--accent-text)]" />
+                <h2 className="type-body font-semibold">
                   SSRF-Protected HTTPS Webhooks (HMAC-SHA256)
                 </h2>
               </div>
@@ -978,7 +978,7 @@ export default function IntegrationsPage() {
               </Button>
 
               {whSecretOnce && (
-                <div className="rounded border border-emerald-300 bg-emerald-50/80 p-3 text-[12px] text-emerald-950">
+                <div className="rounded border border-emerald-300 bg-emerald-50/80 p-4 type-caption text-emerald-950">
                   Signing Secret (copy once): <code className="font-mono">{whSecretOnce}</code>
                 </div>
               )}
@@ -987,11 +987,11 @@ export default function IntegrationsPage() {
                 {(webhooksQ.data ?? []).map((w) => (
                   <div
                     key={w.id}
-                    className="flex items-center justify-between gap-2 py-2.5 text-[12.5px]"
+                    className="flex items-center justify-between gap-2 py-2 type-caption"
                   >
                     <div className="min-w-0">
                       <div className="truncate font-medium">{w.description}</div>
-                      <div className="truncate text-[11.5px] text-[var(--absquare-text-secondary)]">
+                      <div className="truncate type-caption text-[var(--absquare-text-secondary)]">
                         {w.target_url}
                       </div>
                     </div>
@@ -1012,20 +1012,20 @@ export default function IntegrationsPage() {
         {/* TAB 4: SMS / WHATSAPP & ENTERPRISE SSO */}
         {tab === "channels-sso" && canManageIntegrations && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Card className="space-y-4 p-5">
+            <Card className="space-y-4 p-6">
               <div className="flex items-center gap-2">
-                <ChatCircle size={16} className="text-[var(--absquare-brand)]" />
-                <h2 className="text-[15px] font-semibold">
+                <ChatCircle size={16} className="text-[var(--accent-text)]" />
+                <h2 className="type-body font-semibold">
                   SMS (Indian DLT) &amp; WhatsApp Business Alerts
                 </h2>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[13px] font-medium">Channel</label>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-2">
+                  <label className="type-body font-medium">Channel</label>
                   <select
                     value={msgChannel}
                     onChange={(e) => setMsgChannel(e.target.value as "sms" | "whatsapp")}
-                    className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
+                    className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
                   >
                     <option value="whatsapp">WhatsApp Business</option>
                     <option value="sms">Indian DLT SMS</option>
@@ -1037,7 +1037,7 @@ export default function IntegrationsPage() {
                   onChange={(e) => setMsgProvider(e.target.value)}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-4">
                 <Input
                   label="Sender Phone / 6-Char Header"
                   value={msgSender}
@@ -1065,16 +1065,16 @@ export default function IntegrationsPage() {
               </Button>
             </Card>
 
-            <Card className="space-y-4 p-5">
+            <Card className="space-y-4 p-6">
               <div className="flex items-center gap-2">
-                <Lock size={16} className="text-[var(--absquare-brand)]" />
-                <h2 className="text-[15px] font-semibold">
+                <Lock size={16} className="text-[var(--accent-text)]" />
+                <h2 className="type-body font-semibold">
                   Enterprise SSO (Google OIDC / Microsoft Entra / SAML 2.0)
                 </h2>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[13px] font-medium">Protocol</label>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-2">
+                  <label className="type-body font-medium">Protocol</label>
                   <select
                     value={ssoType}
                     onChange={(e) =>
@@ -1086,7 +1086,7 @@ export default function IntegrationsPage() {
                           | "saml2"
                       )
                     }
-                    className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
+                    className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
                   >
                     <option value="oidc_google">Google Workspace (OIDC)</option>
                     <option value="oidc_entra">Microsoft Entra ID (OIDC)</option>
@@ -1110,7 +1110,7 @@ export default function IntegrationsPage() {
                 value={ssoAuthUrl}
                 onChange={(e) => setSsoAuthUrl(e.target.value)}
               />
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-4">
                 <Input
                   label="Client ID"
                   value={ssoClientId}
@@ -1128,7 +1128,7 @@ export default function IntegrationsPage() {
                 value={ssoDomainsCsv}
                 onChange={(e) => setSsoDomainsCsv(e.target.value)}
               />
-              <label className="flex items-center gap-2 text-[13px]">
+              <label className="flex items-center gap-2 type-body">
                 <input
                   type="checkbox"
                   checked={ssoEnforce}
@@ -1163,8 +1163,8 @@ export default function IntegrationsPage() {
             value={crName}
             onChange={(e) => setCrName(e.target.value)}
           />
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium">Base Dataset</label>
+          <div className="flex flex-col gap-2">
+            <label className="type-body font-medium">Base Dataset</label>
             <select
               value={crDataset}
               onChange={(e) => {
@@ -1174,7 +1174,7 @@ export default function IntegrationsPage() {
                   setCrColsCsv(DATASET_DEFAULT_COLUMNS[code]);
                 }
               }}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
             >
               {(catalogQ.data ?? []).map((c) => (
                 <option key={c.code} value={c.code}>
@@ -1189,12 +1189,12 @@ export default function IntegrationsPage() {
             value={crColsCsv}
             onChange={(e) => setCrColsCsv(e.target.value)}
           />
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium">Automated Email Schedule</label>
+          <div className="flex flex-col gap-2">
+            <label className="type-body font-medium">Automated Email Schedule</label>
             <select
               value={crCadence}
               onChange={(e) => setCrCadence(e.target.value)}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
             >
               <option value="">On-Demand Only (No Schedule)</option>
               <option value="daily_0800">Daily at 08:00 IST</option>

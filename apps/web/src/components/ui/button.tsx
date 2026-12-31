@@ -12,21 +12,21 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const variantClasses: Record<NonNullable<ButtonProps["variant"]>, string> = {
   primary:
-    "bg-[var(--absquare-brand)] text-white hover:bg-[var(--absquare-brand-hover)] shadow-xs border border-transparent",
+    "border border-transparent bg-[var(--accent)] text-[var(--on-accent)] hover:bg-[var(--accent-hover)]",
   secondary:
-    "bg-[var(--absquare-bg-subtle)] text-[var(--absquare-text-primary)] hover:bg-[var(--absquare-border-default)] border border-[var(--absquare-border-default)]",
+    "border border-[var(--glass-1-border)] bg-[var(--glass-1-fill)] text-[var(--text-primary)] hover:border-[var(--glass-1-border-hover)] hover:bg-[var(--glass-1-fill-hover)]",
   outline:
-    "bg-[var(--absquare-bg-surface)] text-[var(--absquare-text-primary)] hover:bg-[var(--absquare-bg-subtle)] border border-[var(--absquare-border-strong)] shadow-xs",
+    "border border-[var(--glass-2-border)] bg-[var(--glass-2-fill)] text-[var(--text-primary)] hover:border-[var(--glass-2-border-hover)] hover:bg-[var(--glass-2-fill-hover)]",
   ghost:
-    "bg-transparent text-[var(--absquare-text-secondary)] hover:bg-[var(--absquare-bg-subtle)] hover:text-[var(--absquare-text-primary)] border border-transparent",
+    "border border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--glass-1-fill-hover)] hover:text-[var(--text-primary)]",
   destructive:
-    "bg-[var(--absquare-danger-fg)] text-white hover:opacity-90 shadow-xs border border-transparent",
+    "border border-transparent bg-[#9f1d1d] text-white hover:bg-[#861818]",
 };
 
 const sizeClasses: Record<NonNullable<ButtonProps["size"]>, string> = {
-  sm: "min-h-8 px-3 text-[13px]",
-  md: "min-h-9 px-4 text-[14px]",
-  lg: "min-h-11 px-5 text-[14px]",
+  sm: "min-h-12 px-4 md:min-h-10",
+  md: "min-h-12 px-4 md:min-h-10",
+  lg: "min-h-12 px-6",
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -51,7 +51,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={isDisabled}
         aria-busy={loading || undefined}
         className={cn(
-          "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-all duration-100 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-0",
+          "type-body inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-[background-color,border-color,color,opacity] duration-ui ease-ui active:opacity-90 disabled:cursor-not-allowed disabled:opacity-50",
           variantClasses[variant],
           sizeClasses[size],
           className

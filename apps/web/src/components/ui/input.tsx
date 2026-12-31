@@ -18,10 +18,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const helperId = `${inputId}-helper`;
 
     return (
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <label
           htmlFor={inputId}
-          className="text-[13px] font-medium text-[var(--absquare-text-primary)]"
+          className="type-body font-medium text-[var(--text-primary)]"
         >
           {label}
           {required && (
@@ -38,7 +38,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           aria-invalid={error ? "true" : undefined}
           aria-describedby={error ? errorId : helperText ? helperId : undefined}
           className={cn(
-            "h-10 w-full rounded-[var(--absquare-radius-sm)] border bg-[var(--absquare-bg-surface)] px-3 text-[14px] text-[var(--absquare-text-primary)] placeholder:text-[var(--absquare-text-muted)] transition-colors",
+            "type-body h-12 w-full rounded-lg border bg-[var(--glass-1-fill)] px-4 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[background-color,border-color] duration-ui ease-ui md:h-10",
             error
               ? "border-[var(--absquare-danger-fg)]"
               : "border-[var(--absquare-border-default)] hover:border-[var(--absquare-border-strong)]",
@@ -53,13 +53,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <p
             id={errorId}
             role="alert"
-            className="flex items-center gap-1.5 text-[12px] text-[var(--absquare-danger-fg)]"
+            className="type-caption flex items-center gap-1 text-[var(--danger-fg)]"
           >
-            <WarningCircle size={14} className="shrink-0" aria-hidden="true" />
+            <WarningCircle size={16} className="shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </p>
         ) : helperText ? (
-          <p id={helperId} className="text-[12px] text-[var(--absquare-text-muted)]">
+          <p id={helperId} className="type-caption text-[var(--text-muted)]">
             {helperText}
           </p>
         ) : null}

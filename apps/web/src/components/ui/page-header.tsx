@@ -17,17 +17,15 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between", className)}>
+    <div className={cn("flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between", className)}>
       <div className="min-w-0">
-        {breadcrumb && (
-          <p className="mb-1 text-[12px] font-medium text-[var(--text-muted)]">{breadcrumb}</p>
-        )}
+        {breadcrumb && <p className="type-caption mb-2 text-[var(--text-muted)]">{breadcrumb}</p>}
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="absquare-page-title text-[var(--text-primary)]">{title}</h1>
+          <h1 className="type-display text-[var(--text-primary)]">{title}</h1>
           {status}
         </div>
         {description && (
-          <p className="mt-1 max-w-3xl text-[14px] text-[var(--text-secondary)]">{description}</p>
+          <p className="type-body mt-2 max-w-3xl text-[var(--text-secondary)]">{description}</p>
         )}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
@@ -42,5 +40,5 @@ export function PageShell({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <div className={cn("space-y-4 md:space-y-6", className)}>{children}</div>;
+  return <div className={cn("space-y-6 md:space-y-8", className)}>{children}</div>;
 }

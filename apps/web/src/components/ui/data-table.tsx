@@ -206,31 +206,31 @@ export function DataTable<T>({
 
   const totalCount = query ? modelRows.length : (total ?? rows.length);
   const totalPages = Math.max(1, Math.ceil((total ?? rows.length) / pageSize));
-  const cellPad = density === "compact" ? "px-3 py-1.5" : "px-4 py-2.5";
+  const cellPad = density === "compact" ? "px-4 py-2" : "px-4 py-4";
   const isFiltered = Boolean(query) || filtered;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-xs">
-      <div className="flex flex-col gap-2 border-b border-[var(--border-subtle)] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+    <div className="glass-1 overflow-hidden rounded-2xl">
+      <div className="flex flex-col gap-2 border-b border-[var(--glass-1-border)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
         {hideSearch ? (
           <div className="min-w-0 flex-1" />
         ) : (
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">{searchPlaceholder}</span>
             <MagnifyingGlass
-              size={14}
-              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+              size={16}
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
             />
             <input
               value={query}
               onChange={(event) => void setQuery(event.target.value)}
               placeholder={searchPlaceholder}
-              className="h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-canvas)] pl-8 pr-3 text-[13px] sm:max-w-xs"
+              className="type-body h-12 w-full rounded-lg border border-[var(--glass-1-border)] bg-[var(--glass-1-fill)] pl-10 pr-4 md:h-10 sm:max-w-xs"
             />
           </label>
         )}
         <div className="flex items-center justify-between gap-2 sm:justify-end">
-          <span className="tabular-nums text-[12px] text-[var(--text-secondary)]">
+          <span className="type-caption tabular-nums text-[var(--text-secondary)]">
             {totalCount} record{totalCount === 1 ? "" : "s"}
           </span>
           <Button
@@ -241,7 +241,7 @@ export function DataTable<T>({
             {density === "compact" ? "Comfortable" : "Compact"}
           </Button>
           <Button variant="ghost" size="sm" onClick={downloadCsv}>
-            <DownloadSimple size={14} aria-hidden="true" />
+            <DownloadSimple size={16} aria-hidden="true" />
             <span>CSV</span>
           </Button>
           <div className="relative">
@@ -251,15 +251,15 @@ export function DataTable<T>({
               onClick={() => setColMenuOpen((value) => !value)}
               aria-expanded={colMenuOpen}
             >
-              <Columns size={14} aria-hidden="true" />
+              <Columns size={16} aria-hidden="true" />
               <span>Columns</span>
             </Button>
             {colMenuOpen && (
-              <div className="absolute right-0 z-20 mt-1 w-48 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2 shadow-md">
+              <div className="glass-overlay absolute right-0 z-20 mt-2 w-48 rounded-2xl p-2">
                 {columns.map((col) => (
                   <label
                     key={col.key}
-                    className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-[13px] hover:bg-[var(--surface-recessed)]"
+                    className="type-body flex min-h-12 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 hover:bg-[var(--glass-1-fill-hover)] md:min-h-10"
                   >
                     <input
                       type="checkbox"
@@ -279,9 +279,9 @@ export function DataTable<T>({
 
       {isLoading ? (
         <div className="space-y-2 p-4">
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
         </div>
       ) : modelRows.length === 0 ? (
         <EmptyState
@@ -297,8 +297,8 @@ export function DataTable<T>({
       ) : (
         <>
           <div className="hidden max-h-[70vh] overflow-auto md:block">
-            <table className="w-full border-collapse text-left text-[13px]">
-              <thead className="sticky top-0 z-10 bg-[var(--surface-recessed)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+            <table className="type-body w-full border-collapse text-left">
+              <thead className="type-caption sticky top-0 z-10 bg-[var(--canvas)] uppercase text-[var(--text-secondary)]">
                 {table.getHeaderGroups().map((group) => (
                   <tr key={group.id} className="border-b border-[var(--border-subtle)]">
                     {group.headers.map((header) => {
@@ -320,9 +320,9 @@ export function DataTable<T>({
                             >
                               <span>{col.header}</span>
                               {sorted === "asc" ? (
-                                <ArrowUp size={12} />
+                                <ArrowUp size={16} />
                               ) : sorted === "desc" ? (
-                                <ArrowDown size={12} />
+                                <ArrowDown size={16} />
                               ) : null}
                             </button>
                           ) : (
@@ -332,7 +332,7 @@ export function DataTable<T>({
                             role="separator"
                             aria-orientation="vertical"
                             onMouseDown={(event) => startResize(col.key, event.clientX, width ?? 150)}
-                            className="absolute bottom-1 right-0 top-1 w-1.5 cursor-col-resize hover:bg-[var(--border-strong)]"
+                            className="absolute bottom-1 right-0 top-1 w-2 cursor-col-resize hover:bg-[var(--border-strong)]"
                           />
                         </th>
                       );
@@ -388,19 +388,19 @@ export function DataTable<T>({
                         }
                       : undefined
                   }
-                  className="flex min-h-[44px] w-full flex-col gap-2 px-4 py-3 text-left"
+                  className="flex min-h-12 w-full flex-col gap-2 px-4 py-4 text-left"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 text-[14px] font-medium text-[var(--text-primary)]">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="type-body min-w-0 font-medium text-[var(--text-primary)]">
                       {titleColumn?.render(row.original as T)}
                     </div>
                     {statusColumn && <div className="shrink-0">{statusColumn.render(row.original as T)}</div>}
                   </div>
-                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
                     {detailColumns.slice(0, 3).map((col) => (
                       <div key={col.key} className="min-w-0">
-                        <dt className="text-[11px] text-[var(--text-muted)]">{col.header}</dt>
-                        <dd className="truncate text-[13px] text-[var(--text-secondary)]">
+                        <dt className="type-caption text-[var(--text-muted)]">{col.header}</dt>
+                        <dd className="type-body truncate text-[var(--text-secondary)]">
                           {col.render(row.original as T)}
                         </dd>
                       </div>
@@ -414,7 +414,7 @@ export function DataTable<T>({
       )}
 
       {onPageChange && totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-4 py-2.5 text-[12px] text-[var(--text-secondary)]">
+        <div className="type-caption flex items-center justify-between border-t border-[var(--glass-1-border)] px-4 py-4 text-[var(--text-secondary)]">
           <span className="tabular-nums">
             Page {page} of {totalPages}
           </span>

@@ -22,16 +22,16 @@ export default function SignupPage() {
   const [verifyBusy, setVerifyBusy] = React.useState(false);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--absquare-bg-canvas)] px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-transparent px-4 py-12">
       <div className="w-full max-w-lg space-y-6">
         <div className="text-center">
           <div className="mb-4 flex justify-center">
             <BrandLogo href="/" priority className="h-12" />
           </div>
-          <h1 className="text-[24px] font-semibold tracking-tight text-[var(--absquare-text-primary)]">
+          <h1 className="type-display font-semibold tracking-tight text-[var(--absquare-text-primary)]">
             Verify your workspace email
           </h1>
-          <p className="mt-1 text-[14px] text-[var(--absquare-text-secondary)]">
+          <p className="mt-1 type-body text-[var(--absquare-text-secondary)]">
             Workspace creation is limited to the ABsquareHR platform founder. Enter the code sent to
             the owner email after a workspace is provisioned.
           </p>
@@ -41,9 +41,9 @@ export default function SignupPage() {
           {serverError && (
             <div
               role="alert"
-              className="mb-4 flex items-start gap-2 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-danger-border)] bg-[var(--absquare-danger-bg)] p-3 text-[13px] text-[var(--absquare-danger-fg)]"
+              className="mb-4 flex items-start gap-2 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-danger-border)] bg-[var(--absquare-danger-bg)] p-4 type-body text-[var(--absquare-danger-fg)]"
             >
-              <ShieldWarning size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <ShieldWarning size={16} className="mt-1 shrink-0" aria-hidden="true" />
               <span>{serverError}</span>
             </div>
           )}
@@ -99,9 +99,9 @@ export default function SignupPage() {
           </form>
         </Card>
 
-        <p className="text-center text-[13px] text-[var(--absquare-text-secondary)]">
+        <p className="text-center type-body text-[var(--absquare-text-secondary)]">
           Already have a workspace?{" "}
-          <Link href="/login" className="font-medium text-[var(--absquare-brand)] hover:underline">
+          <Link href="/login" className="font-medium text-[var(--accent-text)] hover:underline">
             Employee login
           </Link>
         </p>

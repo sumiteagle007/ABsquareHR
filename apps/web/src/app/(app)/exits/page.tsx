@@ -211,7 +211,7 @@ export default function ExitsPage() {
   };
 
   const columns: DataColumn<ExitRow>[] = [
-    { key: "emp_code", header: "Emp ID", render: (r) => <span className="font-mono text-[12px]">{r.emp_code}</span> },
+    { key: "emp_code", header: "Emp ID", render: (r) => <span className="font-mono type-caption">{r.emp_code}</span> },
     { key: "emp_name", header: "Employee", render: (r) => <span className="font-medium">{r.emp_name}</span> },
     { key: "type", header: "Type", render: (r) => formatLabel(r.separation_type) },
     { key: "lwd", header: "LWD", render: (r) => <span className="tabular-nums">{r.approved_lwd ?? r.calculated_lwd}</span> },
@@ -237,7 +237,7 @@ export default function ExitsPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <PageHeader
             title="Exits & F&F"
             description="Separations, settlement, and last-working-day access."
@@ -277,14 +277,14 @@ export default function ExitsPage() {
           }}
           className="space-y-4"
         >
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium">Employee *</label>
+          <div className="flex flex-col gap-2">
+            <label className="type-body font-medium">Employee *</label>
             <select
               aria-label="Employee"
               required
               value={employeeId}
               onChange={(e) => setEmployeeId(e.target.value)}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
             >
               <option value="">Select employee...</option>
               {(employeesQ.data?.items ?? [])
@@ -296,12 +296,12 @@ export default function ExitsPage() {
                 ))}
             </select>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium">Separation Type</label>
+          <div className="flex flex-col gap-2">
+            <label className="type-body font-medium">Separation Type</label>
             <select
               value={sepType}
               onChange={(e) => setSepType(e.target.value)}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
             >
               <option value="resignation">Resignation</option>
               <option value="termination">Termination</option>
@@ -370,15 +370,15 @@ export default function ExitsPage() {
       >
         {selectedExit && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-3.5 text-[13px]">
+            <div className="grid grid-cols-2 gap-4 rounded-[var(--absquare-radius-sm)] bg-[var(--absquare-bg-subtle)] p-4 type-body">
               <div>
-                <div className="text-[11px] text-[var(--absquare-text-muted)]">Approved LWD</div>
+                <div className="type-caption text-[var(--absquare-text-muted)]">Approved LWD</div>
                 <div className="font-semibold">
                   {selectedExit.approved_lwd ?? selectedExit.calculated_lwd}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-[var(--absquare-text-muted)]">Encashable Leave</div>
+                <div className="type-caption text-[var(--absquare-text-muted)]">Encashable Leave</div>
                 <div className="font-semibold tabular-nums">
                   {selectedExit.encashable_leave_days} day(s)
                 </div>
@@ -387,26 +387,26 @@ export default function ExitsPage() {
 
             {selectedExit.fnf_summary.lines && selectedExit.fnf_summary.lines.length > 0 && (
               <div className="space-y-2">
-                <h3 className="text-[14px] font-semibold">F&amp;F Settlement Breakdown</h3>
+                <h3 className="type-body font-semibold">F&amp;F Settlement Breakdown</h3>
                 {selectedExit.fnf_summary.lines.map((ln, idx) => (
                   <div
                     key={idx}
-                    className="flex justify-between border-b border-[var(--absquare-border-default)] py-1.5 text-[13px]"
+                    className="flex justify-between border-b border-[var(--absquare-border-default)] py-2 type-body"
                   >
                     <span>{ln.name}</span>
                     <span className="tabular-nums font-medium">₹{ln.amount}</span>
                   </div>
                 ))}
-                <div className="flex justify-between pt-2 text-[15px] font-semibold">
+                <div className="flex justify-between pt-2 type-body font-semibold">
                   <span>Net F&amp;F Settlement</span>
-                  <span className="tabular-nums text-[var(--absquare-brand)]">
+                  <span className="tabular-nums text-[var(--accent-text)]">
                     ₹{selectedExit.fnf_summary.net_settlement}
                   </span>
                 </div>
               </div>
             )}
 
-            <div className="flex flex-wrap gap-2.5 pt-2">
+            <div className="flex flex-wrap gap-2 pt-2">
               {canComputeFnf &&
                 (selectedExit.status === "initiated" ||
                   selectedExit.status === "approved" ||

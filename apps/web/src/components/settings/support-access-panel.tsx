@@ -83,7 +83,7 @@ export function SupportAccessPanel() {
     <Card>
       <div id="support-access">
         <h2 className="absquare-section-title">Support access</h2>
-        <p className="mt-1 text-[13px] text-[var(--absquare-text-secondary)]">
+        <p className="mt-1 type-body text-[var(--absquare-text-secondary)]">
           Temporary, read-only diagnostic access for platform support. Disabled by default.
         </p>
       </div>
@@ -93,7 +93,7 @@ export function SupportAccessPanel() {
           event.preventDefault();
           if (reason.trim().length >= 5) createGrant.mutate();
         }}
-        className="mt-4 grid gap-3 md:grid-cols-4"
+        className="mt-4 grid gap-4 md:grid-cols-4"
       >
         <div className="md:col-span-2">
           <Input
@@ -105,15 +105,15 @@ export function SupportAccessPanel() {
             onChange={(event) => setReason(event.target.value)}
           />
         </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="access_level" className="text-[13px] font-medium">
+        <div className="flex flex-col gap-2">
+          <label htmlFor="access_level" className="type-body font-medium">
             Access level
           </label>
           <select
             id="access_level"
             value={accessLevel}
             onChange={(event) => setAccessLevel(event.target.value as "read_only" | "edit")}
-            className="h-10 rounded-lg border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
+            className="h-10 rounded-lg border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
           >
             <option value="read_only">Read only</option>
             <option value="edit">Edit, fully audited</option>
@@ -124,7 +124,7 @@ export function SupportAccessPanel() {
             aria-label="Duration"
             value={durationHours}
             onChange={(event) => setDurationHours(Number(event.target.value) as 4 | 24)}
-            className="h-10 rounded-lg border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 text-[14px]"
+            className="h-10 rounded-lg border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 type-body"
           >
             <option value={4}>4 hours</option>
             <option value={24}>24 hours</option>
@@ -135,7 +135,7 @@ export function SupportAccessPanel() {
         </div>
       </form>
 
-      <div className="mt-5">
+      <div className="mt-6">
         {grantsQuery.isLoading ? (
           <Skeleton className="h-20 w-full" />
         ) : (grantsQuery.data ?? []).length === 0 ? (
@@ -145,14 +145,14 @@ export function SupportAccessPanel() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-[13px]">
-              <thead className="border-b border-[var(--absquare-border-default)] bg-[var(--absquare-bg-subtle)] text-[11px] uppercase tracking-wider text-[var(--absquare-text-secondary)]">
+            <table className="w-full text-left type-body">
+              <thead className="border-b border-[var(--absquare-border-default)] bg-[var(--absquare-bg-subtle)] type-caption uppercase tracking-wider text-[var(--absquare-text-secondary)]">
                 <tr>
-                  <th className="px-3 py-2.5">Level</th>
-                  <th className="px-3 py-2.5">Reason</th>
-                  <th className="px-3 py-2.5">Expires</th>
-                  <th className="px-3 py-2.5">Status</th>
-                  <th className="px-3 py-2.5 text-right">Action</th>
+                  <th className="px-4 py-2">Level</th>
+                  <th className="px-4 py-2">Reason</th>
+                  <th className="px-4 py-2">Expires</th>
+                  <th className="px-4 py-2">Status</th>
+                  <th className="px-4 py-2 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--absquare-border-default)]">
@@ -160,17 +160,17 @@ export function SupportAccessPanel() {
                   const active = !grant.revoked_at && new Date(grant.expires_at) > new Date();
                   return (
                     <tr key={grant.id}>
-                      <td className="px-3 py-2.5">{formatLabel(grant.access_level)}</td>
-                      <td className="px-3 py-2.5">{grant.reason}</td>
-                      <td className="px-3 py-2.5 tabular-nums">
+                      <td className="px-4 py-2">{formatLabel(grant.access_level)}</td>
+                      <td className="px-4 py-2">{grant.reason}</td>
+                      <td className="px-4 py-2 tabular-nums">
                         {new Date(grant.expires_at).toLocaleString()}
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td className="px-4 py-2">
                         <StatusBadge tone={active ? "success" : "neutral"}>
                           {grant.revoked_at ? "Revoked" : active ? "Active" : "Expired"}
                         </StatusBadge>
                       </td>
-                      <td className="px-3 py-2.5 text-right">
+                      <td className="px-4 py-2 text-right">
                         {active && (
                           <Button
                             variant="destructive"

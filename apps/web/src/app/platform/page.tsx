@@ -91,21 +91,21 @@ export default function PlatformConsolePage() {
 
   if (!ready) {
     return (
-      <main className="flex min-h-screen items-center justify-center text-[14px] text-[var(--absquare-text-secondary)]">
+      <main className="flex min-h-screen items-center justify-center type-body text-[var(--absquare-text-secondary)]">
         Loading platform console…
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[var(--absquare-bg-canvas)] px-4 py-8">
+    <main className="min-h-screen bg-transparent px-4 py-8">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
             <BrandLogo href="/platform" className="h-10" />
             <div>
-              <h1 className="text-[22px] font-semibold">Platform console</h1>
-              <p className="text-[13px] text-[var(--absquare-text-secondary)]">
+              <h1 className="type-display font-semibold">Platform console</h1>
+              <p className="type-body text-[var(--absquare-text-secondary)]">
                 {me?.full_name} · {me?.email}
               </p>
             </div>
@@ -138,8 +138,8 @@ export default function PlatformConsolePage() {
 
         {changingPassword && (
           <Card>
-            <h2 className="mb-1 text-[16px] font-semibold">Change password</h2>
-            <p className="mb-4 text-[13px] text-[var(--absquare-text-secondary)]">
+            <h2 className="mb-1 type-body font-semibold">Change password</h2>
+            <p className="mb-4 type-body text-[var(--absquare-text-secondary)]">
               Enter your current password, then set a new one. You will sign in again after the change.
             </p>
             <form
@@ -205,14 +205,14 @@ export default function PlatformConsolePage() {
         )}
 
         {error && (
-          <div role="alert" className="rounded-lg border border-[var(--absquare-danger-border)] bg-[var(--absquare-danger-bg)] p-3 text-[13px] text-[var(--absquare-danger-fg)]">
+          <div role="alert" className="rounded-lg border border-[var(--absquare-danger-border)] bg-[var(--absquare-danger-bg)] p-4 type-body text-[var(--absquare-danger-fg)]">
             {error}
           </div>
         )}
 
         <Card>
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-[16px] font-semibold">Create workspace</h2>
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <h2 className="type-body font-semibold">Create workspace</h2>
             <Button variant="outline" onClick={() => setCreating((value) => !value)}>
               {creating ? "Close" : "New workspace"}
             </Button>
@@ -248,11 +248,11 @@ export default function PlatformConsolePage() {
               <Input label="Owner name" required value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} />
               <Input label="Owner email" type="email" required value={form.owner_email} onChange={(e) => setForm({ ...form, owner_email: e.target.value })} />
               <Input label="Owner password" type="password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="plan_code" className="text-[13px] font-medium">Plan</label>
+              <div className="flex flex-col gap-2">
+                <label htmlFor="plan_code" className="type-body font-medium">Plan</label>
                 <select
                   id="plan_code"
-                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
+                  className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
                   value={form.plan_code}
                   onChange={(e) => setForm({ ...form, plan_code: e.target.value })}
                 >
@@ -269,29 +269,29 @@ export default function PlatformConsolePage() {
         </Card>
 
         <Card>
-          <h2 className="mb-4 text-[16px] font-semibold">Workspaces</h2>
+          <h2 className="mb-4 type-body font-semibold">Workspaces</h2>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-[13px]">
+            <table className="w-full min-w-[720px] text-left type-body">
               <thead>
                 <tr className="border-b border-[var(--absquare-border-default)] text-[var(--absquare-text-secondary)]">
-                  <th className="py-2 pr-3 font-medium">Workspace</th>
-                  <th className="py-2 pr-3 font-medium">Status</th>
-                  <th className="py-2 pr-3 font-medium">Plan</th>
-                  <th className="py-2 pr-3 font-medium">Members</th>
+                  <th className="py-2 pr-4 font-medium">Workspace</th>
+                  <th className="py-2 pr-4 font-medium">Status</th>
+                  <th className="py-2 pr-4 font-medium">Plan</th>
+                  <th className="py-2 pr-4 font-medium">Members</th>
                   <th className="py-2 font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {workspaces.map((workspace) => (
                   <tr key={workspace.tenant_id} className="border-b border-[var(--absquare-border-default)]">
-                    <td className="py-3 pr-3">
+                    <td className="py-4 pr-4">
                       <div className="font-medium">{workspace.name}</div>
-                      <div className="text-[12px] text-[var(--absquare-text-muted)]">{workspace.slug}</div>
+                      <div className="type-caption text-[var(--absquare-text-muted)]">{workspace.slug}</div>
                     </td>
-                    <td className="py-3 pr-3 capitalize">{workspace.status}</td>
-                    <td className="py-3 pr-3">{workspace.plan_code ?? "—"}</td>
-                    <td className="py-3 pr-3">{workspace.member_count}</td>
-                    <td className="py-3">
+                    <td className="py-4 pr-4 capitalize">{workspace.status}</td>
+                    <td className="py-4 pr-4">{workspace.plan_code ?? "—"}</td>
+                    <td className="py-4 pr-4">{workspace.member_count}</td>
+                    <td className="py-4">
                       <div className="flex flex-wrap gap-2">
                         <Button
                           size="sm"
@@ -361,7 +361,7 @@ export default function PlatformConsolePage() {
               </tbody>
             </table>
             {workspaces.length === 0 && (
-              <p className="py-6 text-center text-[13px] text-[var(--absquare-text-secondary)]">
+              <p className="py-6 text-center type-body text-[var(--absquare-text-secondary)]">
                 No workspaces yet. Create the first one above.
               </p>
             )}

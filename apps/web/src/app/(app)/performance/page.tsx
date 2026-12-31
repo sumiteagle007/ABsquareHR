@@ -578,8 +578,8 @@ export default function PerformancePage() {
       sortValue: (r) => r.title,
       render: (r) => (
         <div>
-          <div className="font-medium text-[13.5px]">{r.title}</div>
-          <div className="text-[12px] text-[var(--absquare-text-secondary)]">
+          <div className="font-medium type-body">{r.title}</div>
+          <div className="type-caption text-[var(--absquare-text-secondary)]">
             {r.emp_name} ({r.emp_code}) • {formatLabel(r.category)}
           </div>
         </div>
@@ -596,13 +596,13 @@ export default function PerformancePage() {
       header: "Achievement",
       render: (r) => (
         <div className="w-36 space-y-1">
-          <div className="flex justify-between tabular-nums text-[11.5px]">
+          <div className="flex justify-between tabular-nums type-caption">
             <span>
               {r.achieved_value} / {r.target_value}
             </span>
             <span className="font-medium">{r.progress_pct}%</span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--absquare-bg-subtle)]">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--absquare-bg-subtle)]">
             <div
               className="h-full bg-[var(--absquare-brand)]"
               style={{ width: `${Math.min(100, Number(r.progress_pct))}%` }}
@@ -616,7 +616,7 @@ export default function PerformancePage() {
       header: "Self / Mgr Score",
       align: "right",
       render: (r) => (
-        <span className="tabular-nums text-[12.5px]">
+        <span className="tabular-nums type-caption">
           {r.self_rating ?? "—"} / {r.manager_rating ?? "—"}
         </span>
       ),
@@ -659,7 +659,7 @@ export default function PerformancePage() {
       render: (r) => (
         <div>
           <div className="font-medium">{r.emp_name}</div>
-          <div className="font-mono text-[11.5px] text-[var(--absquare-text-secondary)]">
+          <div className="font-mono type-caption text-[var(--absquare-text-secondary)]">
             {r.emp_code} • {r.cycle_code}
           </div>
         </div>
@@ -690,7 +690,7 @@ export default function PerformancePage() {
         r.calibrated_rating ? (
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 tabular-nums font-semibold">
-              <Star size={14} className="fill-amber-400 text-amber-500" />
+              <Star size={16} className="fill-amber-400 text-amber-500" />
               {r.calibrated_rating}/{r.rating_scale_max}
             </span>
             {r.final_band_code && (
@@ -707,7 +707,7 @@ export default function PerformancePage() {
       key: "merit",
       header: "Merit / Comp Sync",
       render: (r) => (
-        <div className="flex items-center gap-1.5 text-[12px]">
+        <div className="flex items-center gap-2 type-caption">
           {r.promotion_recommended && <StatusBadge tone="info">Promotion</StatusBadge>}
           {r.increment_pct ? (
             <span className="tabular-nums font-medium">+{r.increment_pct}%</span>
@@ -737,7 +737,7 @@ export default function PerformancePage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <PageHeader
             title="Performance & OKRs"
             description="Goals, review cycles, and appraisal outcomes."
@@ -749,7 +749,7 @@ export default function PerformancePage() {
                 aria-label="Active Review Cycle"
                 value={selectedCycleId}
                 onChange={(e) => setSelectedCycleId(e.target.value)}
-                className="h-9 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px] font-medium"
+                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body font-medium"
               >
                 {(cyclesQ.data ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
@@ -760,13 +760,13 @@ export default function PerformancePage() {
             )}
             {(canSelf || canManagerEdit) && selectedCycleId && (
               <Button size="sm" variant="outline" onClick={() => setGoalDrawerOpen(true)}>
-                <Target size={14} />
+                <Target size={16} />
                 <span>Add KPI / Goal</span>
               </Button>
             )}
             {canManageCycles && (
               <Button size="sm" onClick={() => setCycleDrawerOpen(true)}>
-                <Plus size={14} />
+                <Plus size={16} />
                 <span>New Review Cycle</span>
               </Button>
             )}
@@ -787,9 +787,9 @@ export default function PerformancePage() {
         {tab === "goals" && (
           <div className="space-y-4">
             {myOwnWeightTotal !== null && (
-              <Card className="flex items-center justify-between px-4 py-3 text-[13px]">
+              <Card className="flex items-center justify-between px-4 py-4 type-body">
                 <div className="flex items-center gap-2">
-                  <Sparkle size={16} className="text-[var(--absquare-brand)]" />
+                  <Sparkle size={16} className="text-[var(--accent-text)]" />
                   <span>My Active Goal Weightage Allocation in Selected Cycle:</span>
                 </div>
                 <span className="tabular-nums font-semibold">{myOwnWeightTotal}% / 100.00%</span>
@@ -832,7 +832,7 @@ export default function PerformancePage() {
         {tab === "cycles" && (
           <Card className="divide-y divide-[var(--absquare-border-default)]">
             {(cyclesQ.data ?? []).length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[var(--absquare-text-muted)]">
+              <div className="p-8 text-center type-body text-[var(--absquare-text-muted)]">
                 No performance review cycles configured yet.
               </div>
             ) : (
@@ -841,19 +841,19 @@ export default function PerformancePage() {
                 return (
                   <div
                     key={c.id}
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
+                    className="flex flex-wrap items-center justify-between gap-4 px-4 py-4"
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-[12px] text-[var(--absquare-text-secondary)]">
+                        <span className="font-mono type-caption text-[var(--absquare-text-secondary)]">
                           {c.code}
                         </span>
-                        <span className="font-medium text-[14px]">{c.name}</span>
+                        <span className="font-medium type-body">{c.name}</span>
                         <StatusBadge tone={pmsTone[c.status] ?? "neutral"}>
                           {formatLabel(c.status)}
                         </StatusBadge>
                       </div>
-                      <div className="mt-0.5 text-[12px] text-[var(--absquare-text-secondary)]">
+                      <div className="mt-1 type-caption text-[var(--absquare-text-secondary)]">
                         {formatLabel(c.cycle_type)} • {c.period_start} → {c.period_end} •
                         Scale: 1–{c.rating_scale_max} • Enrolled:{" "}
                         <span className="tabular-nums font-medium">{c.enrolled_count}</span>
@@ -884,21 +884,21 @@ export default function PerformancePage() {
         description="Auto-enrolls active and probation employees with pre-configured rating bands."
       >
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             <Input
               label="Cycle Code"
               required
               value={cycleCode}
               onChange={(e) => setCycleCode(e.target.value)}
             />
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Cadence</label>
+            <div className="flex flex-col gap-2">
+              <label className="type-body font-medium">Cadence</label>
               <select
                 value={cycleType}
                 onChange={(e) =>
                   setCycleType(e.target.value as "quarterly" | "half_yearly" | "annual")
                 }
-                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
+                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
               >
                 <option value="annual">Annual</option>
                 <option value="half_yearly">Half-Yearly</option>
@@ -912,7 +912,7 @@ export default function PerformancePage() {
             value={cycleName}
             onChange={(e) => setCycleName(e.target.value)}
           />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             <Input
               label="Period Start"
               type="date"
@@ -926,12 +926,12 @@ export default function PerformancePage() {
               onChange={(e) => setPeriodEnd(e.target.value)}
             />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium">Rating Scale</label>
+          <div className="flex flex-col gap-2">
+            <label className="type-body font-medium">Rating Scale</label>
             <select
               value={ratingScale}
               onChange={(e) => setRatingScale(Number(e.target.value) as 5 | 10)}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
             >
               <option value={5}>5-Point Scale (1.00 – 5.00)</option>
               <option value={10}>10-Point Scale (1.00 – 10.00)</option>
@@ -970,29 +970,29 @@ export default function PerformancePage() {
             onChange={(e) => setGoalTitle(e.target.value)}
             placeholder="e.g., Reduce monthly payroll closing turnaround to < 4 hours"
           />
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Alignment Level</label>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-2">
+              <label className="type-body font-medium">Alignment Level</label>
               <select
                 value={goalCategory}
                 onChange={(e) =>
                   setGoalCategory(e.target.value as "individual" | "department" | "company")
                 }
-                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
+                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
               >
                 <option value="individual">Individual KPI</option>
                 <option value="department">Department Objective</option>
                 <option value="company">Company OKR</option>
               </select>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Metric Unit</label>
+            <div className="flex flex-col gap-2">
+              <label className="type-body font-medium">Metric Unit</label>
               <select
                 value={goalUnit}
                 onChange={(e) =>
                   setGoalUnit(e.target.value as "percentage" | "number" | "currency")
                 }
-                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
+                className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
               >
                 <option value="percentage">Percentage (%)</option>
                 <option value="number">Numeric Count</option>
@@ -1000,7 +1000,7 @@ export default function PerformancePage() {
               </select>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             <Input
               label="Target Value"
               required
@@ -1045,7 +1045,7 @@ export default function PerformancePage() {
               value={achievedVal}
               onChange={(e) => setAchievedVal(e.target.value)}
             />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               <Input
                 label="Self Rating (Optional)"
                 value={goalSelfRating}
@@ -1090,7 +1090,7 @@ export default function PerformancePage() {
       >
         {selectedReview && (
           <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--absquare-radius-md)] bg-[var(--absquare-bg-subtle)] px-4 py-3 text-[13px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--absquare-radius-md)] bg-[var(--absquare-bg-subtle)] px-4 py-4 type-body">
               <div className="flex items-center gap-2">
                 <span className="text-[var(--absquare-text-secondary)]">Status:</span>
                 <StatusBadge tone={pmsTone[selectedReview.status] ?? "neutral"}>
@@ -1112,7 +1112,7 @@ export default function PerformancePage() {
                       void downloadAppraisalPdf(selectedReview.id, selectedReview.emp_code)
                     }
                   >
-                    <DownloadSimple size={14} />
+                    <DownloadSimple size={16} />
                     <span>Appraisal PDF</span>
                   </Button>
                 )}
@@ -1123,21 +1123,21 @@ export default function PerformancePage() {
               canSelf &&
               selectedReview.status !== "calibrated" &&
               selectedReview.status !== "released" && (
-                <Card className="space-y-3 p-4">
-                  <h3 className="text-[14px] font-semibold">Submit My Self-Assessment</h3>
+                <Card className="space-y-4 p-4">
+                  <h3 className="type-body font-semibold">Submit My Self-Assessment</h3>
                   <Input
                     label={`Overall Self Rating (1.00 – ${selectedReview.rating_scale_max}.00)`}
                     required
                     value={selfRating}
                     onChange={(e) => setSelfRating(e.target.value)}
                   />
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[13px] font-medium">Key Achievements *</label>
+                  <div className="flex flex-col gap-2">
+                    <label className="type-body font-medium">Key Achievements *</label>
                     <textarea
                       rows={3}
                       value={selfAchievements}
                       onChange={(e) => setSelfAchievements(e.target.value)}
-                      className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-3 text-[13px]"
+                      className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-4 type-body"
                     />
                   </div>
                   <Input
@@ -1158,9 +1158,9 @@ export default function PerformancePage() {
 
             {/* B. RELEASED APPRAISAL SUMMARY & ACKNOWLEDGEMENT FOR EMPLOYEE */}
             {isSelectedOwnReview && selectedReview.status === "released" && (
-              <Card className="space-y-3 p-4">
+              <Card className="space-y-4 p-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[14px] font-semibold">Final Released Appraisal</h3>
+                  <h3 className="type-body font-semibold">Final Released Appraisal</h3>
                   {selectedReview.employee_acknowledged_at ? (
                     <StatusBadge tone="success">Acknowledged</StatusBadge>
                   ) : (
@@ -1169,12 +1169,12 @@ export default function PerformancePage() {
                       loading={ackMut.isPending}
                       onClick={() => ackMut.mutate(selectedReview.id)}
                     >
-                      <CheckCircle size={14} />
+                      <CheckCircle size={16} />
                       <span>Acknowledge Review</span>
                     </Button>
                   )}
                 </div>
-                <p className="text-[13px] text-[var(--absquare-text-secondary)]">
+                <p className="type-body text-[var(--absquare-text-secondary)]">
                   Calibrated Score: <strong>{selectedReview.calibrated_rating}</strong> (
                   {formatLabel(selectedReview.final_band_code)})
                   {selectedReview.proposed_annual_ctc
@@ -1182,7 +1182,7 @@ export default function PerformancePage() {
                     : ""}
                 </p>
                 {selectedReview.manager_feedback && (
-                  <p className="rounded bg-[var(--absquare-bg-subtle)] p-3 text-[12.5px]">
+                  <p className="rounded bg-[var(--absquare-bg-subtle)] p-4 type-caption">
                     {selectedReview.manager_feedback}
                   </p>
                 )}
@@ -1193,19 +1193,19 @@ export default function PerformancePage() {
             {!isSelectedOwnReview &&
               (canManagerEdit || canCalibrate) &&
               selectedReview.status !== "released" && (
-                <Card className="space-y-3 p-4">
-                  <h3 className="text-[14px] font-semibold">1. Reporting Manager Evaluation</h3>
+                <Card className="space-y-4 p-4">
+                  <h3 className="type-body font-semibold">1. Reporting Manager Evaluation</h3>
                   {selectedReview.self_achievements && (
-                    <div className="rounded bg-[var(--absquare-bg-subtle)] p-3 text-[12.5px]">
+                    <div className="rounded bg-[var(--absquare-bg-subtle)] p-4 type-caption">
                       <div className="font-medium">
                         Employee Self-Review ({selectedReview.self_rating ?? "—"}):
                       </div>
-                      <p className="mt-0.5 text-[var(--absquare-text-secondary)]">
+                      <p className="mt-1 text-[var(--absquare-text-secondary)]">
                         {selectedReview.self_achievements}
                       </p>
                     </div>
                   )}
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-4">
                     <Input
                       label={`Manager Rating (1–${selectedReview.rating_scale_max})`}
                       value={mgrRating}
@@ -1218,7 +1218,7 @@ export default function PerformancePage() {
                       placeholder="12.00"
                     />
                   </div>
-                  <div className="flex items-center gap-4 text-[13px]">
+                  <div className="flex items-center gap-4 type-body">
                     <label className="flex items-center gap-2">
                       <input
                         type="checkbox"
@@ -1231,7 +1231,7 @@ export default function PerformancePage() {
                       <select
                         value={mgrDesigId}
                         onChange={(e) => setMgrDesigId(e.target.value)}
-                        className="h-9 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2.5 text-[12.5px]"
+                        className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 type-caption"
                       >
                         <option value="">Select New Designation</option>
                         {(desigsQ.data ?? []).map((d) => (
@@ -1242,13 +1242,13 @@ export default function PerformancePage() {
                       </select>
                     )}
                   </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[13px] font-medium">Manager Feedback *</label>
+                  <div className="flex flex-col gap-2">
+                    <label className="type-body font-medium">Manager Feedback *</label>
                     <textarea
                       rows={3}
                       value={mgrFeedback}
                       onChange={(e) => setMgrFeedback(e.target.value)}
-                      className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-3 text-[13px]"
+                      className="rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-4 type-body"
                     />
                   </div>
                   <Button
@@ -1265,32 +1265,32 @@ export default function PerformancePage() {
 
             {/* D. TEAM-LEAD / PEER FEEDBACK NOTE */}
             {!isSelectedOwnReview && canFeedback && (
-              <Card className="space-y-3 p-4">
-                <h3 className="flex items-center gap-2 text-[14px] font-semibold">
-                  <ChatCircleDots size={16} className="text-[var(--absquare-brand)]" />
+              <Card className="space-y-4 p-4">
+                <h3 className="flex items-center gap-2 type-body font-semibold">
+                  <ChatCircleDots size={16} className="text-[var(--accent-text)]" />
                   <span>Team-Lead / Peer Feedback Notes ({selectedReview.feedback_notes.length})</span>
                 </h3>
                 {selectedReview.feedback_notes.map((n) => (
                   <div
                     key={n.id}
-                    className="rounded border border-[var(--absquare-border-default)] p-2.5 text-[12px]"
+                    className="rounded border border-[var(--absquare-border-default)] p-2 type-caption"
                   >
                     <div className="font-medium">
                       {formatLabel(n.feedback_type).toUpperCase()}{" "}
                       {n.rating ? `• ${n.rating} ★` : ""}
                     </div>
-                    <p className="mt-0.5 text-[var(--absquare-text-secondary)]">{n.strengths}</p>
+                    <p className="mt-1 text-[var(--absquare-text-secondary)]">{n.strengths}</p>
                   </div>
                 ))}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[12.5px] font-medium">Feedback Type</label>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-2">
+                    <label className="type-caption font-medium">Feedback Type</label>
                     <select
                       value={fbType}
                       onChange={(e) =>
                         setFbType(e.target.value as "team_lead" | "peer" | "skip_level")
                       }
-                      className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[13px]"
+                      className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
                     >
                       <option value="team_lead">Team Leader</option>
                       <option value="peer">Peer Review</option>
@@ -1327,12 +1327,12 @@ export default function PerformancePage() {
 
             {/* E. CALIBRATION, RELEASE & COMPENSATION HANDOFF */}
             {!isSelectedOwnReview && canCalibrate && (
-              <Card className="space-y-3 p-4">
-                <h3 className="flex items-center gap-2 text-[14px] font-semibold">
-                  <Medal size={16} className="text-[var(--absquare-brand)]" />
+              <Card className="space-y-4 p-4">
+                <h3 className="flex items-center gap-2 type-body font-semibold">
+                  <Medal size={16} className="text-[var(--accent-text)]" />
                   <span>2. Dept / HR Calibration &amp; Merit Handoff</span>
                 </h3>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <Input
                     label="Calibrated Rating"
                     value={calRating}
@@ -1355,7 +1355,7 @@ export default function PerformancePage() {
                     </>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-4 text-[13px]">
+                <div className="flex flex-wrap items-center gap-4 type-body">
                   <label className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -1368,7 +1368,7 @@ export default function PerformancePage() {
                     <select
                       value={calDesigId}
                       onChange={(e) => setCalDesigId(e.target.value)}
-                      className="h-9 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2.5 text-[12.5px]"
+                      className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-2 type-caption"
                     >
                       <option value="">Select Promoted Designation</option>
                       {(desigsQ.data ?? []).map((d) => (
@@ -1411,7 +1411,7 @@ export default function PerformancePage() {
                         loading={applyCompMut.isPending}
                         onClick={() => applyCompMut.mutate()}
                       >
-                        <TrendUp size={14} />
+                        <TrendUp size={16} />
                         <span>Apply Effective-Dated CTC &amp; Promotion Revision</span>
                       </Button>
                     )}

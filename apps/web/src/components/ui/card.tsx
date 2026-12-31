@@ -9,12 +9,7 @@ export function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section
-      className={cn(
-        "rounded-xl border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] p-4 shadow-xs md:p-5",
-        className
-      )}
-    >
+    <section className={cn("glass-1 rounded-2xl p-4 md:p-6", className)}>
       {children}
     </section>
   );

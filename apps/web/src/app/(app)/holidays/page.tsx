@@ -44,7 +44,7 @@ interface HolidayPreview {
 }
 
 const selectClass =
-  "h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]";
+  "h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body";
 
 export default function HolidaysPage() {
   const { token, me } = useAuth();
@@ -191,13 +191,13 @@ export default function HolidaysPage() {
   return (
     <AppShell>
       <div className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <PageHeader
             title={optionalOnly ? "Optional Holiday" : "Holiday List"}
             description={`Company and branch holidays for ${year}.`}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <label className="text-[13px] font-medium" htmlFor="holiday-year">
+            <label className="type-body font-medium" htmlFor="holiday-year">
               Year
             </label>
             <select
@@ -231,9 +231,9 @@ export default function HolidaysPage() {
 
         <Card>
           {holidaysQ.isLoading ? (
-            <p className="text-[13px] text-[var(--absquare-text-muted)]">Loading holidays…</p>
+            <p className="type-body text-[var(--absquare-text-muted)]">Loading holidays…</p>
           ) : holidaysQ.isError ? (
-            <p className="text-[13px] text-[var(--absquare-danger-fg)]">
+            <p className="type-body text-[var(--absquare-danger-fg)]">
               {holidaysQ.error instanceof ApiError ? holidaysQ.error.message : "Could not load holidays."}
             </p>
           ) : holidays.length === 0 ? (
@@ -242,7 +242,7 @@ export default function HolidaysPage() {
               description={`No holidays have been added for ${year}.`}
             />
           ) : (
-            <div className="space-y-5">
+            <div className="space-y-6">
               {Object.entries(
                 holidays.reduce<Record<string, typeof holidays>>((groups, holiday) => {
                   const month = new Intl.DateTimeFormat("en-IN", {
@@ -260,10 +260,10 @@ export default function HolidaysPage() {
                     {items.map((holiday) => {
                       const upcoming = holiday.holiday_date >= new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
                       return (
-                        <li key={holiday.id} className="flex items-center justify-between gap-3 py-3">
+                        <li key={holiday.id} className="flex items-center justify-between gap-4 py-4">
                           <div>
-                            <p className="text-[14px] font-medium">{holiday.name}</p>
-                            <p className="text-[12px] text-[var(--absquare-text-secondary)]">
+                            <p className="type-body font-medium">{holiday.name}</p>
+                            <p className="type-caption text-[var(--absquare-text-secondary)]">
                               {holiday.holiday_date}
                               {" · "}
                               {holiday.branch_name ?? "All branches"}
@@ -315,8 +315,8 @@ export default function HolidaysPage() {
             onChange={(event) => setHolidayName(event.target.value)}
             placeholder="Republic Day"
           />
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="holiday-branch" className="text-[13px] font-medium">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="holiday-branch" className="type-body font-medium">
               Branch
             </label>
             <select
@@ -333,7 +333,7 @@ export default function HolidaysPage() {
               ))}
             </select>
           </div>
-          <label className="flex items-center gap-2 text-[13px]">
+          <label className="flex items-center gap-2 type-body">
             <input
               type="checkbox"
               checked={isOptional}
@@ -376,7 +376,7 @@ export default function HolidaysPage() {
               </span>
             </Button>
           </div>
-          <p className="text-[13px] text-[var(--absquare-text-secondary)]">
+          <p className="type-body text-[var(--absquare-text-secondary)]">
             Use columns holiday_date, name, branch_name, and is_optional. Leave branch_name blank
             for every office. Match branch_name to a branch already created under Organization.
           </p>
@@ -390,22 +390,22 @@ export default function HolidaysPage() {
               if (file) void uploadFile(file);
               event.currentTarget.value = "";
             }}
-            className="block w-full rounded-[var(--absquare-radius-sm)] border border-dashed border-[var(--absquare-border-strong)] p-4 text-[13px]"
+            className="block w-full rounded-[var(--absquare-radius-sm)] border border-dashed border-[var(--absquare-border-strong)] p-4 type-body"
           />
           {uploadName && (
-            <p className="text-[13px] text-[var(--absquare-text-secondary)]">Selected file: {uploadName}</p>
+            <p className="type-body text-[var(--absquare-text-secondary)]">Selected file: {uploadName}</p>
           )}
-          {uploading && <p className="text-[13px] text-[var(--absquare-text-muted)]">Checking the file…</p>}
+          {uploading && <p className="type-body text-[var(--absquare-text-muted)]">Checking the file…</p>}
           {preview && (
-            <div className="space-y-3">
-              <div className="flex gap-3 text-[13px]">
+            <div className="space-y-4">
+              <div className="flex gap-4 type-body">
                 <StatusBadge tone="success">Ready: {preview.valid_count}</StatusBadge>
                 <StatusBadge tone={preview.error_count > 0 ? "danger" : "neutral"}>
                   Errors: {preview.error_count}
                 </StatusBadge>
               </div>
               {preview.errors.length > 0 && (
-                <ul className="max-h-48 space-y-1 overflow-y-auto rounded bg-[var(--absquare-danger-bg)] p-3 text-[12px] text-[var(--absquare-danger-fg)]">
+                <ul className="max-h-48 space-y-1 overflow-y-auto rounded bg-[var(--absquare-danger-bg)] p-4 type-caption text-[var(--absquare-danger-fg)]">
                   {preview.errors.map((error, index) => (
                     <li key={`${error.row_number}-${error.field}-${index}`}>
                       Row {error.row_number} ({error.field}): {error.message}

@@ -34,10 +34,17 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Nonce CSP is applied during SSR. Reading request headers opts every route
   // into dynamic rendering so Next can stamp the per-request nonce on scripts.
-  await headers();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" data-theme="dark" className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="font-sans">
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('absquarehr-theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t)}}catch(e){}",
+          }}
+        />
         <Suspense fallback={null}>
           <NuqsAdapter>
             <MotionProvider>

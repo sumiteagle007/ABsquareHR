@@ -191,7 +191,7 @@ export default function ExpensesPage() {
   });
 
   const cols: DataColumn<ExpenseClaimRow>[] = [
-    { key: "no", header: "Claim #", render: (r) => <span className="font-mono text-[12px]">{r.claim_number}</span> },
+    { key: "no", header: "Claim #", render: (r) => <span className="font-mono type-caption">{r.claim_number}</span> },
     { key: "emp", header: "Employee", render: (r) => <span className="font-medium">{r.emp_name}</span> },
     { key: "total", header: "Claimed", align: "right", render: (r) => <span className="tabular-nums">₹{r.total_amount}</span> },
     { key: "approved", header: "Approved", align: "right", render: (r) => <span className="tabular-nums font-medium">₹{r.approved_amount}</span> },
@@ -206,7 +206,7 @@ export default function ExpensesPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <PageHeader
             title="Expenses"
             description="Submit claims, review policy limits, and track reimbursement."
@@ -226,11 +226,11 @@ export default function ExpensesPage() {
         </div>
 
         {(catsQ.data ?? []).length > 0 && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {(catsQ.data ?? []).map((c) => (
-              <Card key={c.id} className="p-3.5 text-[13px]">
+              <Card key={c.id} className="p-4 type-body">
                 <div className="font-semibold">{c.name} ({c.code})</div>
-                <div className="mt-1 tabular-nums text-[12px] text-[var(--absquare-text-secondary)]">
+                <div className="mt-1 tabular-nums type-caption text-[var(--absquare-text-secondary)]">
                   Per-Claim Cap: {c.max_per_claim ? `₹${c.max_per_claim}` : "No cap"} • Monthly:{" "}
                   {c.max_monthly ? `₹${c.max_monthly}` : "No cap"}
                 </div>
@@ -264,12 +264,12 @@ export default function ExpensesPage() {
 
       <Drawer open={submitOpen} onClose={() => setSubmitOpen(false)} title="Submit Expense Claim">
         <div className="space-y-4">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium">Category</label>
+          <div className="flex flex-col gap-2">
+            <label className="type-body font-medium">Category</label>
             <select
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-3 text-[14px]"
+              className="h-10 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] bg-[var(--absquare-bg-surface)] px-4 type-body"
             >
               {(catsQ.data ?? []).map((c) => (
                 <option key={c.id} value={c.id}>
@@ -302,7 +302,7 @@ export default function ExpensesPage() {
         {selectedClaim && (
           <div className="space-y-4">
             {selectedClaim.policy_warnings.length > 0 && (
-              <div className="rounded border border-amber-300 bg-amber-50 p-3 text-[12px] text-amber-950">
+              <div className="rounded border border-amber-300 bg-amber-50 p-4 type-caption text-amber-950">
                 <div className="font-semibold">Policy &amp; Duplicate Guardrail Alerts</div>
                 {selectedClaim.policy_warnings.map((w) => (
                   <div key={w} className="mt-1 font-mono">
@@ -315,11 +315,11 @@ export default function ExpensesPage() {
               {selectedClaim.items.map((it) => (
                 <div
                   key={it.id}
-                  className="flex items-center justify-between border-b border-[var(--absquare-border-default)] py-2 text-[13px]"
+                  className="flex items-center justify-between border-b border-[var(--absquare-border-default)] py-2 type-body"
                 >
                   <div>
                     <div className="font-medium">{it.description}</div>
-                    <div className="text-[12px] text-[var(--absquare-text-muted)]">
+                    <div className="type-caption text-[var(--absquare-text-muted)]">
                       {it.expense_date} {it.is_duplicate_flagged ? "• DUPLICATE FLAGGED" : ""}
                     </div>
                   </div>
