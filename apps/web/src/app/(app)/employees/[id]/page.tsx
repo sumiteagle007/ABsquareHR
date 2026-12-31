@@ -42,16 +42,29 @@ interface JobHistory {
   change_reason: string;
 }
 
+interface OrgRef {
+  id: string;
+  name: string;
+}
+
 interface EmployeeDetail {
   id: string;
   emp_code: string;
   first_name: string;
   last_name: string;
   work_email: string;
+  phone: string | null;
+  dob: string | null;
+  gender: string | null;
+  branch_id: string;
+  dept_id: string;
+  designation_id: string;
   employment_type: string;
+  employee_category: string | null;
   status: string;
   doj: string;
   probation_end_date: string | null;
+  contract_end_date: string | null;
   membership_id: string | null;
   assigned_roles: string[];
   manager_id: string | null;
@@ -91,11 +104,31 @@ export default function Employee360Page() {
   const [editManagerId, setEditManagerId] = React.useState("");
   const [editShiftId, setEditShiftId] = React.useState("");
   const [editShiftFrom, setEditShiftFrom] = React.useState("");
+  const [editFirstName, setEditFirstName] = React.useState("");
+  const [editLastName, setEditLastName] = React.useState("");
+  const [editEmail, setEditEmail] = React.useState("");
+  const [editPhone, setEditPhone] = React.useState("");
+  const [editDob, setEditDob] = React.useState("");
+  const [editGender, setEditGender] = React.useState("");
+  const [editBranchId, setEditBranchId] = React.useState("");
+  const [editDeptId, setEditDeptId] = React.useState("");
+  const [editDesignationId, setEditDesignationId] = React.useState("");
+  const [editEmploymentType, setEditEmploymentType] = React.useState("full_time");
+  const [editCategory, setEditCategory] = React.useState("");
+  const [editStatus, setEditStatus] = React.useState("active");
+  const [editDoj, setEditDoj] = React.useState("");
+  const [editProbationEnd, setEditProbationEnd] = React.useState("");
+  const [editContractEnd, setEditContractEnd] = React.useState("");
+  const [editJobFrom, setEditJobFrom] = React.useState("");
+  const [editChangeReason, setEditChangeReason] = React.useState("restructure");
 
-  const canEditManager = Boolean(
+  const canEditMaster = Boolean(
     me?.role_codes.some((role) =>
-      ["company_owner", "company_admin", "dept_head", "hr_head", "hr_executive"].includes(role)
+      ["company_owner", "company_admin", "hr_head", "hr_executive"].includes(role)
     )
+  );
+  const canEditManager = Boolean(
+    canEditMaster || me?.role_codes.includes("dept_head")
   );
   const managersQ = useQuery({
     queryKey: ["employees", "picker", me?.tenant_id],
@@ -111,6 +144,21 @@ export default function Employee360Page() {
     enabled: Boolean(token && editOpen && canEditManager),
     queryFn: () => apiFetch<{ id: string; name: string }[]>("/attendance/shifts", { token }),
   });
+  const branchesQ = useQuery({
+    queryKey: ["org", "branches", me?.tenant_id],
+    enabled: Boolean(token),
+    queryFn: () => apiFetch<OrgRef[]>("/org/branches", { token }),
+  });
+  const deptsQ = useQuery({
+    queryKey: ["org", "departments", me?.tenant_id],
+    enabled: Boolean(token),
+    queryFn: () => apiFetch<OrgRef[]>("/org/departments", { token }),
+  });
+  const desigsQ = useQuery({
+    queryKey: ["org", "designations", me?.tenant_id],
+    enabled: Boolean(token),
+    queryFn: () => apiFetch<OrgRef[]>("/org/designations", { token }),
+  });
   const saveEdit = useMutation({
     mutationFn: () =>
       apiFetch(`/employees/${params.id}`, {
@@ -121,6 +169,27 @@ export default function Employee360Page() {
           ...(canEditManager ? { manager_id: editManagerId || null } : {}),
           ...(canEditManager && editShiftId
             ? { shift_id: editShiftId, shift_effective_from: editShiftFrom || undefined }
+            : {}),
+          ...(canEditMaster
+            ? {
+                first_name: editFirstName,
+                last_name: editLastName,
+                work_email: editEmail,
+                phone: editPhone.trim() || null,
+                dob: editDob || null,
+                gender: editGender || null,
+                branch_id: editBranchId,
+                dept_id: editDeptId,
+                designation_id: editDesignationId,
+                employment_type: editEmploymentType,
+                employee_category: editCategory.trim() || null,
+                status: editStatus,
+                doj: editDoj,
+                probation_end_date: editProbationEnd || null,
+                contract_end_date: editContractEnd || null,
+                job_effective_from: editJobFrom || undefined,
+                change_reason: editChangeReason,
+              }
             : {}),
         }),
       }),
@@ -246,6 +315,8 @@ export default function Employee360Page() {
   }
 
   const emp = detailQ.data;
+  const orgName = (rows: OrgRef[] | undefined, id: string | null | undefined) =>
+    rows?.find((row) => row.id === id)?.name ?? "—";
   const canViewComp = emp.compensation_history !== null;
   const canCreateComp = Boolean(me?.permissions.includes("emp.compensation.create"));
 
@@ -288,6 +359,23 @@ export default function Employee360Page() {
                   setEditManagerId(emp.manager_id ?? "");
                   setEditShiftId(emp.shift_id ?? "");
                   setEditShiftFrom(new Date().toISOString().slice(0, 10));
+                  setEditFirstName(emp.first_name);
+                  setEditLastName(emp.last_name);
+                  setEditEmail(emp.work_email);
+                  setEditPhone(emp.phone ?? "");
+                  setEditDob(emp.dob ?? "");
+                  setEditGender(emp.gender ?? "");
+                  setEditBranchId(emp.branch_id);
+                  setEditDeptId(emp.dept_id);
+                  setEditDesignationId(emp.designation_id);
+                  setEditEmploymentType(emp.employment_type);
+                  setEditCategory(emp.employee_category ?? "");
+                  setEditStatus(emp.status);
+                  setEditDoj(emp.doj);
+                  setEditProbationEnd(emp.probation_end_date ?? "");
+                  setEditContractEnd(emp.contract_end_date ?? "");
+                  setEditJobFrom(new Date().toISOString().slice(0, 10));
+                  setEditChangeReason("restructure");
                   setEditOpen(true);
                 }}
               >
@@ -328,6 +416,30 @@ export default function Employee360Page() {
                   <dd className="font-mono font-medium">{emp.emp_code}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
+                  <dt className="text-[var(--absquare-text-secondary)]">Phone</dt>
+                  <dd className="text-right font-medium">{emp.phone ?? "—"}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[var(--absquare-text-secondary)]">Date of Birth</dt>
+                  <dd className="tabular-nums font-medium">{emp.dob ?? "—"}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[var(--absquare-text-secondary)]">Gender</dt>
+                  <dd className="text-right font-medium">{emp.gender ? formatLabel(emp.gender) : "—"}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[var(--absquare-text-secondary)]">Branch</dt>
+                  <dd className="text-right font-medium">{orgName(branchesQ.data, emp.branch_id)}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[var(--absquare-text-secondary)]">Department</dt>
+                  <dd className="text-right font-medium">{orgName(deptsQ.data, emp.dept_id)}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[var(--absquare-text-secondary)]">Designation</dt>
+                  <dd className="text-right font-medium">{orgName(desigsQ.data, emp.designation_id)}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
                   <dt className="text-[var(--absquare-text-secondary)]">Reporting Manager</dt>
                   <dd className="text-right font-medium">{emp.manager_name ?? "Not assigned"}</dd>
                 </div>
@@ -351,6 +463,14 @@ export default function Employee360Page() {
                 <div className="flex justify-between">
                   <dt className="text-[var(--absquare-text-secondary)]">Probation Ends</dt>
                   <dd className="tabular-nums font-medium">{emp.probation_end_date ?? "Confirmed"}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-[var(--absquare-text-secondary)]">Contract Ends</dt>
+                  <dd className="tabular-nums font-medium">{emp.contract_end_date ?? "—"}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[var(--absquare-text-secondary)]">Category</dt>
+                  <dd className="text-right font-medium">{emp.employee_category ?? "—"}</dd>
                 </div>
               </dl>
             </Card>
@@ -444,7 +564,12 @@ export default function Employee360Page() {
         )}
       </div>
 
-      <Drawer open={editOpen} onClose={() => setEditOpen(false)} title="Edit Employee">
+      <Drawer
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        title="Edit Employee"
+        width={canEditMaster ? "lg" : "md"}
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -452,7 +577,140 @@ export default function Employee360Page() {
           }}
           className="space-y-4"
         >
+          {canEditMaster && (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input label="First Name" required value={editFirstName} onChange={(e) => setEditFirstName(e.target.value)} />
+                <Input label="Last Name" required value={editLastName} onChange={(e) => setEditLastName(e.target.value)} />
+              </div>
+              <Input label="Work Email" type="email" required value={editEmail} onChange={(e) => setEditEmail(e.target.value)} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input label="Phone" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} />
+                <Input label="Date of Birth" type="date" value={editDob} onChange={(e) => setEditDob(e.target.value)} />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label htmlFor="edit-gender" className="type-body font-medium">Gender</label>
+                <select
+                  id="edit-gender"
+                  value={editGender}
+                  onChange={(e) => setEditGender(e.target.value)}
+                  className="h-12 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 type-body md:h-10"
+                >
+                  <option value="">Not specified</option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                  <option value="other">Other</option>
+                  <option value="prefer_not_to_say">Prefer not to say</option>
+                  {editGender && !["female", "male", "other", "prefer_not_to_say"].includes(editGender) && (
+                    <option value={editGender}>{formatLabel(editGender)}</option>
+                  )}
+                </select>
+              </div>
+            </>
+          )}
           <Input label="Employee Code" required value={editCode} onChange={(e) => setEditCode(e.target.value)} />
+          {canEditMaster && (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="edit-branch" className="type-body font-medium">Branch</label>
+                  <select
+                    id="edit-branch"
+                    required
+                    value={editBranchId}
+                    onChange={(e) => setEditBranchId(e.target.value)}
+                    className="h-12 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 type-body md:h-10"
+                  >
+                    {(branchesQ.data ?? []).map((branch) => (
+                      <option key={branch.id} value={branch.id}>{branch.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="edit-dept" className="type-body font-medium">Department</label>
+                  <select
+                    id="edit-dept"
+                    required
+                    value={editDeptId}
+                    onChange={(e) => setEditDeptId(e.target.value)}
+                    className="h-12 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 type-body md:h-10"
+                  >
+                    {(deptsQ.data ?? []).map((dept) => (
+                      <option key={dept.id} value={dept.id}>{dept.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <label htmlFor="edit-designation" className="type-body font-medium">Designation</label>
+                <select
+                  id="edit-designation"
+                  required
+                  value={editDesignationId}
+                  onChange={(e) => setEditDesignationId(e.target.value)}
+                  className="h-12 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 type-body md:h-10"
+                >
+                  {(desigsQ.data ?? []).map((designation) => (
+                    <option key={designation.id} value={designation.id}>{designation.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="edit-employment-type" className="type-body font-medium">Employment Type</label>
+                  <select
+                    id="edit-employment-type"
+                    value={editEmploymentType}
+                    onChange={(e) => setEditEmploymentType(e.target.value)}
+                    className="h-12 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 type-body md:h-10"
+                  >
+                    <option value="full_time">Full Time</option>
+                    <option value="part_time">Part Time</option>
+                    <option value="contract">Contract</option>
+                    <option value="intern">Intern</option>
+                    <option value="consultant">Consultant</option>
+                  </select>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="edit-status" className="type-body font-medium">Status</label>
+                  <select
+                    id="edit-status"
+                    value={editStatus}
+                    onChange={(e) => setEditStatus(e.target.value)}
+                    className="h-12 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 type-body md:h-10"
+                  >
+                    <option value="probation">Probation</option>
+                    <option value="active">Active</option>
+                    <option value="notice">Notice Period</option>
+                    <option value="exited">Exited</option>
+                  </select>
+                </div>
+              </div>
+              <Input label="Category" value={editCategory} onChange={(e) => setEditCategory(e.target.value)} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input label="Date of Joining" type="date" required value={editDoj} onChange={(e) => setEditDoj(e.target.value)} />
+                <Input label="Probation Ends" type="date" value={editProbationEnd} onChange={(e) => setEditProbationEnd(e.target.value)} />
+              </div>
+              <Input label="Contract Ends" type="date" value={editContractEnd} onChange={(e) => setEditContractEnd(e.target.value)} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input label="Job Change Effective From" type="date" value={editJobFrom} onChange={(e) => setEditJobFrom(e.target.value)} />
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="edit-change-reason" className="type-body font-medium">Job Change Reason</label>
+                  <select
+                    id="edit-change-reason"
+                    value={editChangeReason}
+                    onChange={(e) => setEditChangeReason(e.target.value)}
+                    className="h-12 rounded-[var(--absquare-radius-sm)] border border-[var(--absquare-border-default)] px-2 type-body md:h-10"
+                  >
+                    <option value="promotion">Promotion</option>
+                    <option value="transfer">Transfer</option>
+                    <option value="restructure">Restructure</option>
+                    <option value="pay_group_change">Pay Group Change</option>
+                  </select>
+                </div>
+              </div>
+            </>
+          )}
           {canEditManager ? (
             <SearchableSelect
               label="Reporting Manager"

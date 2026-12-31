@@ -71,15 +71,27 @@ class EmployeeAccessProvisionResponse(BaseModel):
 class EmployeeUpdateRequest(BaseModel):
     first_name: str | None = Field(default=None, min_length=1, max_length=120)
     last_name: str | None = Field(default=None, min_length=1, max_length=120)
+    work_email: EmailStr | None = None
     phone: str | None = Field(default=None, max_length=32)
+    dob: date | None = None
+    gender: str | None = Field(default=None, max_length=32)
     emp_code: str | None = Field(default=None, min_length=2, max_length=64)
+    branch_id: uuid.UUID | None = None
+    dept_id: uuid.UUID | None = None
+    designation_id: uuid.UUID | None = None
     manager_id: uuid.UUID | None = None
     dotted_manager_id: uuid.UUID | None = None
+    employment_type: Literal["full_time", "part_time", "contract", "intern", "consultant"] | None = None
     employee_category: str | None = Field(default=None, max_length=64)
+    status: Literal["probation", "active", "notice", "exited"] | None = None
+    doj: date | None = None
+    probation_end_date: date | None = None
     contract_end_date: date | None = None
     custom_fields: dict[str, Any] | None = None
     shift_id: uuid.UUID | None = None
     shift_effective_from: date | None = None
+    job_effective_from: date | None = None
+    change_reason: Literal["promotion", "transfer", "restructure", "pay_group_change"] | None = None
 
 
 class JobChangeRequest(BaseModel):
